@@ -126,19 +126,17 @@ kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.84em;background:#1a
 pre code{background:none}
 .latest{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}.latest .tag{margin-top:0;text-decoration:none}.latest .tag:hover{background:var(--lime);color:var(--bg)}
 .facts{font-size:15px;margin-top:14px}.facts b{color:var(--lime)}
-.tech{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:640px;margin:10px auto 0}
-.tech span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
 main{max-width:1040px;padding-top:16px}
 header{text-align:left}
 .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand .logo{width:58px;height:58px;border-radius:14px;box-shadow:0 0 24px rgba(212,247,22,.28)}
 .brand h1{margin:0;font-size:27px;line-height:1.15}
 header .brand .name p{margin:0;font-size:15px}
-.brand .latest{margin:0 0 0 auto;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.35}
+.brand .latest{margin:0 0 0 auto;gap:10px;white-space:nowrap}
 .brand .latest .mute{font-size:12px}
-header .tech{justify-content:flex-start;max-width:none;margin:10px 0 0}
-/* the tour is sized so that it fits on the first screen, under the header */
-main #demo{margin:14px auto 0;max-width:calc((100vh - 150px) * 1100 / 650);min-width:min(100%,560px)}
+header /* the tour is sized so that it fits on the first screen, under the header */
+header,main #demo{width:100%;max-width:max(min(100%,720px),min(100%,calc((100vh - 120px) * 1100 / 650)));margin-left:auto;margin-right:auto}
+main #demo{margin-top:14px}
 @media (max-width:640px){.brand .latest{margin:0;align-items:flex-start;width:100%}}
 </style>"""
 
@@ -195,8 +193,6 @@ for strip in (root / "page/media").glob("strip_*.jpg"):        # ten frames of a
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
-tech = "".join(f"<span>{t}</span>" for t in ["Swift", "SwiftUI + AppKit", "WebKit and HTML canvas (travel map)", "AVFoundation and ImageIO",
-                                              "libarchive", "ntfs-3g + FUSE-T", "Natural Earth map data"])
 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -207,10 +203,9 @@ page = f"""<!DOCTYPE html>
 <header>
 <div class="brand">
 <img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">
-<div class="name"><h1>Tomster Commander</h1><p>Much more than a file manager for macOS.</p></div>
-<div class="latest"><a class="tag" href="#notes">Version {version}</a><span class="mute">{date}</span><span class="mute">Apple Silicon · macOS 13 or later</span></div>
+<div class="name"><h1>Tomster Commander</h1><p>Much more than a file manager for macOS. <span class="mute">Apple Silicon · macOS 13 or later</span></p></div>
+<div class="latest"><span class="mute">{date}</span><a class="tag" href="#notes">Version {version}</a></div>
 </div>
-<p class="tech">{tech}</p>
 </header>
 {demo}
 {features}
