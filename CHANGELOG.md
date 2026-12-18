@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-18
+
+- Select all, Deselect all and Select special are now round buttons at the top
+
 ## [0.3.0] - 2026-12-18
 
 - Travel map: a globe button asks for a folder and draws the journeys in its photos and videos on a world map, with years, a time slider and playback

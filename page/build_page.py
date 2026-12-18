@@ -31,7 +31,7 @@ sections=[
 ("Selecting",[
 "<kbd>Space</kbd> marks an item and calculates the size of a folder",
 "<kbd>Shift</kbd> + arrows marks a range",
-"<b>Select all</b> and <b>Deselect all</b> buttons, also <kbd>⌘A</kbd> and <kbd>Esc</kbd>",
+"Round <b>Select all</b> and <b>Deselect all</b> buttons at the top, also <kbd>⌘A</kbd> and <kbd>Esc</kbd>",
 "<b>Select special</b>: a small window that starts with <code>*.*</code> and marks everything matching your mask",
 "The status line shows how many items are marked and their size"]),
 ("File operations",[

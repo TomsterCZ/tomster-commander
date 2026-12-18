@@ -43,6 +43,12 @@ struct ShortcutBar: View {
             Button { state.refresh() } label: { roundIcon { Image(systemName: "arrow.clockwise").font(.system(size: state.fontSize - 1, weight: .semibold)) } }
                 .buttonStyle(.plain).help("Refresh  ⌘R")
             sep
+            HStack(spacing: 4) {                                   // selecting in the active panel
+                action("checkmark.square.fill", "Select all  ⌘A") { state.current.markAll() }
+                action("square.dashed", "Deselect all  Esc") { state.current.clearMarks() }
+                action("asterisk", "Select special — mark by a mask such as *.jpg") { state.selectSpecial() }
+            }
+            sep
             HStack(spacing: 4) {                                   // look of the active pane's list
                 Button { state.cycleFont() } label: {
                     roundIcon {
@@ -75,6 +81,11 @@ struct ShortcutBar: View {
         }
         .frame(height: state.fontSize * 2.6)
         .sheet(item: $state.editing) { d in ShortcutEditor(draft: d).environmentObject(state) }
+    }
+
+    private func action(_ symbol: String, _ tip: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) { roundIcon { Image(systemName: symbol).font(.system(size: state.fontSize - 1, weight: .semibold)) } }
+            .buttonStyle(.plain).help(tip)
     }
 
     private var sep: some View {
