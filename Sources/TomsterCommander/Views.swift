@@ -180,6 +180,12 @@ private final class ChromeInstaller: NSView {
                 g.autoresizingMask = [.width, .height]
                 bar.addSubview(g, positioned: .below, relativeTo: nil)
             }
+            // every window comes back at the size and place it was left in
+            let memory = "Commander " + self.title
+            if w.frameAutosaveName != memory {
+                w.setFrameUsingName(memory)
+                w.setFrameAutosaveName(memory)
+            }
         }
     }
 }

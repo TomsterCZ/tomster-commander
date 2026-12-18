@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-18
+
+- Every window (main, search, disk analyzer, travel map) remembers its size and position, also after quitting
+
 ## [0.3.7] - 2026-12-18 13:46
 
 - Travel map keeps the whole route: no more merging within 25 km; positions are rounded to about 1 km

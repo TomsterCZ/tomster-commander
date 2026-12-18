@@ -83,6 +83,7 @@ sections=[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),
 ("Setup",[
+"Every window remembers its size and position",
 "A guided first-run screen for the Accessibility and Full Disk Access permissions",
 "Own app icon"]),
 ]
