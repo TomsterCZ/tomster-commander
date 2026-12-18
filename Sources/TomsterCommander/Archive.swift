@@ -53,7 +53,10 @@ enum Archive {
     static func isInside(_ url: URL) -> Bool { locate(url).map { !$0.inner.isEmpty } ?? false }
 
     /// The nearest real folder: for anything inside an archive, the folder that holds the archive.
-    static func realFolder(_ url: URL) -> URL { locate(url)?.archive.deletingLastPathComponent() ?? url }
+    static func realFolder(_ url: URL) -> URL {
+        if Phone.isPhone(url) { return FileManager.default.homeDirectoryForCurrentUser }
+        return locate(url)?.archive.deletingLastPathComponent() ?? url
+    }
 
     // MARK: Split archives
 

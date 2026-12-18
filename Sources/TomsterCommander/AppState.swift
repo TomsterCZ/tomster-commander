@@ -70,6 +70,17 @@ final class AppState: ObservableObject {
                 MainActor.assumeIsolated { self?.volumes = Volumes.all() }
             }
         }
+        Phone.shared.onChange = { [weak self] name in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.volumes = Volumes.all()
+                if let name { self.status = "\(name) is here" } else {
+                    let home = FileManager.default.homeDirectoryForCurrentUser
+                    for p in [self.left, self.right] where Phone.isPhone(p.dir) { p.go(to: home) }
+                }
+            }
+        }
+        Phone.shared.watch()
         queue.onFinish = { [weak self] job in MainActor.assumeIsolated { self?.jobFinished(job) } }
         queue.onTick = { [weak self] in MainActor.assumeIsolated { self?.refreshDestinations() } }
         queue.onStartFromIdle = { [weak self] in MainActor.assumeIsolated { self?.showQueue = true } }
@@ -146,7 +157,7 @@ final class AppState: ObservableObject {
         var items = pane.items.filter { pane.marked.contains($0.id) && !$0.isParent }
         if !items.contains(where: { $0.id == grabbed.id }) { items = [grabbed] }      // unmarked row: drag just that one
         FastTip.shared.hide(); HoverPreview.shared.hide()
-        if items.contains(where: { Archive.isInside($0.url) }) { status = "Copy files out of the archive first (F5), then drag them"; return }
+        if items.contains(where: { Archive.isInside($0.url) || Phone.isPhone($0.url) }) { status = "Copy the files to this Mac first (F5), then drag them"; return }
         let p = view.convert(event.locationInWindow, from: nil)
         let dragItems: [NSDraggingItem] = items.enumerated().map { (i, it) in
             let d = NSDraggingItem(pasteboardWriter: it.url as NSURL)
@@ -395,7 +406,7 @@ final class AppState: ObservableObject {
         guard let vlc = AppState.vlc else { status = "Cannot find VLC — install it from videolan.org"; return }
         let urls = targets(current).filter(AppState.playable).map { $0.url }
         guard !urls.isEmpty else { status = "Cannot play — no videos or music selected"; return }
-        if urls.contains(where: { Archive.isInside($0) }) { status = "Cannot play from inside an archive — copy the files out first (F5)"; return }
+        if urls.contains(where: { Archive.isInside($0) || Phone.isPhone($0) }) { status = "Cannot play from an archive or the iPhone — copy the files to this Mac first (F5)"; return }
         NSWorkspace.shared.open(urls, withApplicationAt: vlc, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             guard let error else { return }
             DispatchQueue.main.async { MainActor.assumeIsolated { AppState.shared.status = "Error: \(error.localizedDescription)" } }
@@ -448,6 +459,25 @@ final class AppState: ObservableObject {
         return true
     }
 
+    /// Fetches one file from the iPhone into a temporary folder and opens it.
+    func openFromPhone(_ url: URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TomsterCommander/" + UUID().uuidString)
+        let out = dir.appendingPathComponent(url.lastPathComponent)
+        status = "Fetching \(url.lastPathComponent)…"
+        Task {
+            let err: String? = await Task.detached {
+                do {
+                    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try Phone.shared.download(url, to: out) { _ in }
+                    return nil
+                } catch { return error.localizedDescription }
+            }.value
+            if let err { status = "Error: \(err)"; return }
+            status = "Opened a copy of \(url.lastPathComponent)"
+            NSWorkspace.shared.open(out)
+        }
+    }
+
     /// Unpacks one file to a temporary folder and opens it. Changes made to it are not written back.
     func openFromArchive(_ url: URL) {
         guard let loc = Archive.locate(url), unlock([url]) else { return }
@@ -470,6 +500,7 @@ final class AppState: ObservableObject {
 
     /// Archives can be read but not changed.
     private func refuseInArchive(_ dir: URL) -> Bool {
+        if Phone.isPhone(dir) { status = "The iPhone is read-only — copy the files off it with F5"; return true }
         guard Archive.locate(dir) != nil else { return false }
         status = "Cannot change an archive — copy the files out with F5"
         return true
@@ -534,6 +565,8 @@ final class AppState: ObservableObject {
         guard !items.isEmpty else { return }
         let verb = move ? "Move" : "Copy"
         let destDir = other.dir
+        if Phone.isPhone(destDir) { status = "Cannot \(verb.lowercased()) onto the iPhone — it is read-only here"; return }
+        if move && Phone.isPhone(current.dir) { status = "Cannot move off the iPhone — use F5 to copy"; return }
         if Archive.locate(destDir) != nil { status = "Cannot \(verb.lowercased()) into an archive — open a normal folder in the other panel"; return }
         if move && Archive.locate(current.dir) != nil { status = "Cannot move out of an archive — use F5 to copy"; return }
         if !FileManager.default.isWritableFile(atPath: destDir.path) {

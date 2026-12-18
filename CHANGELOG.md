@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+- Your iPhone appears as a drive over Wi-Fi or cable: browse the camera roll, hover to see photos, copy them off with F5 (read-only)
+
 ## [0.3.11] - 2026-12-18 14:44
 
 - Everything needed to write to NTFS drives now travels inside the app: nothing to download or install

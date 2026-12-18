@@ -44,6 +44,7 @@ final class HoverPreview {
     func show(_ url: URL, after delay: Double = 0.4) {
         hide()
         guard let kind = Self.kind(of: url) else { return }
+        if Phone.isPhone(url) && kind == .video { return }          // a whole video would have to travel first
         let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.start(url, kind) } }
         work = w
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: w)
@@ -63,6 +64,14 @@ final class HoverPreview {
         case .image:
             if let c = cache[key] { model.image = c; present(); return }
             task = Task { [weak self] in
+                var url = url
+                if Phone.isPhone(url) {            // fetch the picture, keeping the last one only
+                    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("tc-preview." + url.pathExtension)
+                    let source = url
+                    let fetched = await Task.detached { (try? Phone.shared.download(source, to: copy) { _ in try Task.checkCancellation() }) != nil }.value
+                    guard fetched, !Task.isCancelled else { return }
+                    url = copy
+                }
                 var img: NSImage?
                 let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 380, height: 380), scale: 2, representationTypes: .thumbnail)
                 if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { img = rep.nsImage }

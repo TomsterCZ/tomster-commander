@@ -29,6 +29,10 @@ Much more than a file manager for macOS. Written in Swift and SwiftUI.
 
 The script signs with a self-signed certificate named `Tomster Commander Dev` if one exists, so macOS permissions survive rebuilds. Otherwise it signs ad hoc.
 
+## iPhone
+
+A trusted iPhone on the same Wi-Fi (switch on “Show this iPhone when on Wi-Fi” in Finder) or on a cable appears as a drive with its camera roll, read-only.
+
 ## NTFS drives
 
 The pen next to an NTFS drive turns on writing. It asks for an administrator password. The app carries [FUSE-T](https://www.fuse-t.org) and ntfs-3g itself (Apple Silicon); licences are in `Vendor/ntfs`. FUSE-T is free for non-commercial use only.

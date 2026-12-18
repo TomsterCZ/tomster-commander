@@ -455,51 +455,59 @@ struct DriveBar: View {
 
     var body: some View {
         let here = state.volume(for: pane)
-        HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 5) {
-                    ForEach(state.volumes) { v in
-                        let on = v.id == here?.id
-                        HStack(spacing: 5) {
-                            Button {
-                                state.switchDrive(side, to: v)
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Image(systemName: v.ejectable ? "externaldrive.fill" : "internaldrive.fill")
-                                    Text(v.name)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            if let writable = v.ntfsWritable {
-                                PenButton(writable: writable, on: on) { state.enableWriting(v) }
-                            }
-                            if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
-                        }
-                        .padding(.horizontal, 9).padding(.vertical, 3)
-                        .background(RoundedRectangle(cornerRadius: 6)
-                            .fill(on ? tcBlue : tcBlue.opacity(0.22)))
-                        .foregroundColor(on ? .white : .primary)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-            HStack(spacing: 8) {
-                Text(pane.freeText).foregroundColor(.secondary).lineLimit(1)
-                if !pane.freeText.isEmpty {
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.black.opacity(0.10))
-                        GeometryReader { g in
-                            Capsule().fill(pane.usedFraction > 0.9 ? Color(red: 0.85, green: 0.30, blue: 0.25) : tcBlue)
-                                .frame(width: g.size.width * CGFloat(pane.usedFraction))
-                        }
-                    }
-                    .frame(width: 54, height: 6)
-                }
-            }
+        // every drive stays in view: when room runs short the free-space words go first, then the bar, and only then do drives scroll
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space(words: true) }
+            HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space(words: false) }
+            HStack(spacing: 6) { chips(here); Spacer(minLength: 0) }
+            ScrollView(.horizontal, showsIndicators: false) { chips(here) }
         }
         .font(tcFont(state.fontSize - 1))
         .padding(.horizontal, 8)
         .frame(height: state.fontSize * 2.3)
+    }
+
+    private func chips(_ here: Volume?) -> some View {
+        HStack(spacing: 5) {
+            ForEach(state.volumes) { v in
+                let on = v.id == here?.id
+                HStack(spacing: 5) {
+                    Button { state.switchDrive(side, to: v) } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: v.phone ? "iphone" : v.ejectable ? "externaldrive.fill" : "internaldrive.fill")
+                            Text(v.name).lineLimit(1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    if let writable = v.ntfsWritable {
+                        PenButton(writable: writable, on: on) { state.enableWriting(v) }
+                    }
+                    if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
+                }
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .background(RoundedRectangle(cornerRadius: 6).fill(on ? tcBlue : tcBlue.opacity(0.22)))
+                .foregroundColor(on ? .white : .primary)
+                .fixedSize()
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private func space(words: Bool) -> some View {
+        if !pane.freeText.isEmpty {
+            HStack(spacing: 8) {
+                if words { Text(pane.freeText).foregroundColor(.secondary).lineLimit(1).fixedSize() }
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.black.opacity(0.10))
+                    GeometryReader { g in
+                        Capsule().fill(pane.usedFraction > 0.9 ? Color(red: 0.85, green: 0.30, blue: 0.25) : tcBlue)
+                            .frame(width: g.size.width * CGFloat(pane.usedFraction))
+                    }
+                }
+                .frame(width: 54, height: 6)
+                .help(pane.freeText)
+            }
+        }
     }
 }
 

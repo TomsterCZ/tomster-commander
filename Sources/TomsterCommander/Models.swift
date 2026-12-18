@@ -36,6 +36,7 @@ enum Loader {
 
     static func folderSize(_ url: URL) -> Int64 {
         if Archive.locate(url) != nil { return Archive.size(url) }
+        if Phone.isPhone(url) { return (try? Phone.shared.files(url))?.reduce(0) { $0 + $1.size } ?? 0 }
         var total: Int64 = 0
         let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey]
         guard let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: []) else { return 0 }
@@ -51,7 +52,28 @@ enum Loader {
         let fm = FileManager.default
         var out: [FileItem] = []
         var note: String?
-        if let loc = Archive.locate(dir) {
+        if Phone.isPhone(dir) {
+            let showHidden = UserDefaults.standard.bool(forKey: "showHidden")
+            do {
+                if recursive {
+                    let prefix = dir.path + "/"
+                    out = try Phone.shared.files(dir).map {
+                        FileItem(url: $0.url, name: String($0.url.path.dropFirst(prefix.count)), isDir: false, size: $0.size, modified: $0.modified)
+                    }
+                } else {
+                    out = try Phone.shared.list(dir).filter { showHidden || !$0.name.hasPrefix(".") }.map {
+                        FileItem(url: dir.appendingPathComponent($0.name, isDirectory: $0.isDir), name: $0.name, isDir: $0.isDir,
+                                 size: $0.isDir ? nil : $0.size, modified: $0.modified)
+                    }
+                }
+                out.sort {
+                    if $0.isDir != $1.isDir { return $0.isDir }
+                    return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }
+            } catch {
+                note = error.localizedDescription
+            }
+        } else if let loc = Archive.locate(dir) {
             do {
                 let showHidden = UserDefaults.standard.bool(forKey: "showHidden")
                 for e in try Archive.children(loc, recursive: recursive) {
@@ -132,6 +154,7 @@ struct Volume: Identifiable, Hashable {
     let free: Int64?
     var ejectable = false
     var ntfsWritable: Bool? = nil    // nil: not an NTFS drive
+    var phone = false
 }
 
 enum Volumes {
@@ -147,11 +170,15 @@ enum Volumes {
                               free: volumeSpace(u)?.free ?? v?.volumeAvailableCapacityForImportantUsage, ejectable: ejectable,
                               ntfsWritable: NTFS.writable(u)))
         }
+        if let name = Phone.shared.name {
+            out.append(Volume(id: Phone.root, name: name, url: URL(fileURLWithPath: Phone.root), free: nil, phone: true))
+        }
         return out
     }
 
     /// Root path of the drive that contains `dir` (`/` or `/Volumes/Name`).
     static func rootPath(of dir: URL) -> String {
+        if Phone.isPhone(dir) { return Phone.root }
         let c = dir.pathComponents
         return (c.count >= 3 && c[1] == "Volumes") ? "/Volumes/" + c[2] : "/"
     }
@@ -159,7 +186,7 @@ enum Volumes {
     /// True for the top of a drive (`/` or `/Volumes/Name`): there is nothing above it.
     static func isRoot(_ dir: URL) -> Bool {
         let p = dir.path
-        return p == "/" || (p.hasPrefix("/Volumes/") && dir.pathComponents.count <= 3)
+        return p == "/" || p == Phone.root || (p.hasPrefix("/Volumes/") && dir.pathComponents.count <= 3)
     }
 
     /// The most specific volume (or Home) that contains `dir`.
@@ -261,7 +288,7 @@ final class Pane: ObservableObject {
         let f = files == 1 ? "1 file" : "\(files) files"
         let d = dirs == 1 ? "1 folder" : "\(dirs) folders"
         summary = branch ? "\(f) in all levels · \(size)" : "\(d), \(f) · \(size)"
-        if let sp = volumeSpace(Archive.realFolder(dir)) {
+        if !Phone.isPhone(dir), let sp = volumeSpace(Archive.realFolder(dir)) {
             freeText = "\(ByteCountFormatter.string(fromByteCount: sp.free, countStyle: .file)) free of "
                      + "\(ByteCountFormatter.string(fromByteCount: sp.total, countStyle: .file))"
             usedFraction = sp.total > 0 ? max(0, min(1, 1 - Double(sp.free) / Double(sp.total))) : 0
@@ -286,6 +313,7 @@ final class Pane: ObservableObject {
     }
 
     func go(to url: URL, select: URL? = nil) {
+        if Phone.isPhone(url) { items = [] }        // a phone can be slow: never show the old folder under its path
         dir = url
         branch = false
         selected = 0
@@ -305,6 +333,7 @@ final class Pane: ObservableObject {
         guard let it = selectedItem else { return }
         if it.isParent { if branch { exitBranch() } else { go(to: it.url, select: dir) } }
         else if it.isDir || Archive.isArchive(it.url) { go(to: it.url) }
+        else if Phone.isPhone(it.url) { AppState.shared.openFromPhone(it.url) }
         else if Archive.isInside(it.url) { AppState.shared.openFromArchive(it.url) }
         else { NSWorkspace.shared.open(it.url) }
     }

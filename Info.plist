@@ -30,7 +30,8 @@
 	<true/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
-	<key>NSRemovableVolumesUsageDescription</key>
+	<key>NSLocalNetworkUsageDescription</key><string>Tomster Commander shows the camera roll of your iPhone on this network.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
 	<string>Tomster Commander lists the files on this volume.</string>
 </dict>
 </plist>

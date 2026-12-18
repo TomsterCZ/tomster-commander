@@ -140,10 +140,18 @@ enum JobRunner {
         var prog = Array(repeating: ItemProgress(), count: items.count)
         var packed: [URL: [(item: Int, inner: String, dst: URL)]] = [:]     // items inside archives
         var packedBytes: Int64 = 0, packedFiles = 0
+        var phone: [(item: Int, src: URL, dst: URL, files: [(url: URL, size: Int64, modified: Date?)])] = []
         for (i, it) in items.enumerated() {
             try control.checkpoint()
             guard let dst = it.dst else { continue }
-            if let loc = Archive.locate(it.src), !loc.inner.isEmpty {
+            if Phone.isPhone(it.src) {
+                let files = try Phone.shared.files(it.src)
+                prog[i].total = files.reduce(0) { $0 + $1.size }
+                prog[i].filesTotal = files.count
+                packedBytes += prog[i].total
+                packedFiles += files.count
+                phone.append((i, it.src, dst, files))
+            } else if let loc = Archive.locate(it.src), !loc.inner.isEmpty {
                 let below = try Archive.entries(loc.archive).filter { !$0.isDir && ($0.path == loc.inner || $0.path.hasPrefix(loc.inner + "/")) }
                 prog[i].total = below.reduce(0) { $0 + $1.size }
                 prog[i].filesTotal = below.count
@@ -163,6 +171,22 @@ enum JobRunner {
         control.setTotals(bytes: totalBytes, files: renames.count + entries.filter { !$0.isDir }.count + packedFiles)
         control.setItemTotals(prog)
 
+        for p in phone {                                        // fetched over Wi-Fi or cable, file by file
+            control.setItem(p.item)
+            for f in p.files {
+                try control.checkpoint()
+                let rest = String(f.url.path.dropFirst(p.src.path.count).drop(while: { $0 == "/" }))
+                let out = rest.isEmpty ? p.dst : p.dst.appendingPathComponent(rest)
+                try fm.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: out.path) { try fm.removeItem(at: out) }
+                control.setCurrent(out.lastPathComponent)
+                control.setFile(f.size)
+                try Phone.shared.download(f.url, to: out) { n in try control.checkpoint(); control.addBytes(Int64(n)) }
+                if let d = f.modified { try? fm.setAttributes([.modificationDate: d], ofItemAtPath: out.path) }
+                control.addFile()
+            }
+            control.markItemDone(p.item)
+        }
         for (archive, list) in packed {                        // "copying" out of an archive is unpacking
             try Archive.extract(archive, targets: list.map { ($0.inner, $0.dst) },
                                 checkpoint: { try control.checkpoint() },

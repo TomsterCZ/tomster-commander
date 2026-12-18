@@ -77,6 +77,10 @@ sections=[
 "Rest the pointer on a point to see photos taken there",
 "A playhead on the time axis during playback",
 "Export the playback, with your filters, as an MP4 video"]),
+("iPhone",[
+"Your iPhone appears as a drive, over the same Wi-Fi or a cable, with its camera roll",
+"Browse, hover to see photos, open a file, or copy with F5; nothing on the phone is changed",
+"The phone must already trust this Mac, with “Show this iPhone when on Wi-Fi” switched on in Finder"]),
 ("NTFS drives",[
 "A pen next to an NTFS drive turns on writing, after your Mac password",
 "Everything it needs is inside the app; nothing else to install"]),

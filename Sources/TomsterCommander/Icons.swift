@@ -9,9 +9,10 @@ enum IconCache {
     static func icon(for item: FileItem) -> NSImage {
         let url = item.url
         let ext = url.pathExtension.lowercased()
-        if Archive.isInside(url) {          // not a real file on disk: go by the extension alone
-            let type = UTType(filenameExtension: ext) ?? .data
-            return make(NSWorkspace.shared.icon(for: type))
+        if Archive.isInside(url) || Phone.isPhone(url) {          // not a real file on disk: go by the extension alone
+            let type = UTType(filenameExtension: ext) ?? .data          // the same app icon a real file would get
+            return make(NSWorkspace.shared.urlForApplication(toOpen: type).map { NSWorkspace.shared.icon(forFile: $0.path) }
+                        ?? NSWorkspace.shared.icon(for: type))
         }
         if ext == "app" { return cached(path: url.path) { NSWorkspace.shared.icon(forFile: url.path) } }
         if !ext.isEmpty, let c = byExt[ext] { return c }
