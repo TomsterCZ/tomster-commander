@@ -107,7 +107,7 @@ header p{margin:6px 0;color:var(--mute);font-size:18px}
 h2{margin:56px 0 16px;font-size:24px}
 a{color:var(--lime)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
-.source{margin-top:36px}
+.source{margin-top:18px}
 .source p{margin:6px 0}
 pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;color:var(--lime)}
 .release{margin-bottom:14px}
@@ -136,7 +136,7 @@ header .brand .name p{margin:0;font-size:15px}
 .brand .latest{margin:0 0 0 auto;gap:10px;white-space:nowrap}
 .brand .latest .mute{font-size:12px}
 header /* the tour is sized so that it fits on the first screen, under the header */
-header,main #demo{width:100%;max-width:max(min(100%,720px),min(100%,calc((100vh - 120px) * 1100 / 650)));margin-left:auto;margin-right:auto}
+header,main .source,main #demo{width:100%;max-width:max(min(100%,720px),min(100%,calc((100vh - 120px) * 1100 / 650)));margin-left:auto;margin-right:auto}
 main #demo{margin-top:14px}
 @media (max-width:640px){.brand .latest{margin:0;align-items:flex-start;width:100%}}
 </style>"""
@@ -208,8 +208,6 @@ page = f"""<!DOCTYPE html>
 <div class="latest"><span class="mute">{date}</span><a class="tag" href="#notes">Version {version}</a></div>
 </div>
 </header>
-{demo}
-{features}
 <div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>
 <p>You need macOS 13 or later and Apple’s Command Line Tools (<code>xcode-select --install</code>). Then:</p>
@@ -218,6 +216,8 @@ cd tomster-commander
 ./build.sh</pre>
 <p class="mute">This builds the app and installs it in Applications.</p>
 </div>
+{demo}
+{features}
 <h2 id="notes">Release notes</h2>
 {notes}
 </main></body></html>"""
