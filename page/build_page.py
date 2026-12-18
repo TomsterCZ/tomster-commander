@@ -114,13 +114,12 @@ h3{margin:0 0 8px;font-size:17px}
 .jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0}
 .jump a{text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 16px;font-size:14px}
 .jump a:hover{border-color:var(--lime);color:var(--lime)}
-.columns{columns:2 400px;column-gap:14px}
-.feature{break-inside:avoid;margin-bottom:14px;display:inline-block;width:100%}
+.columns{display:flex;flex-direction:column;gap:14px}
+.feature{width:100%}
 .feature h3{display:flex;align-items:center;gap:10px;font-size:18px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .ico{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(212,247,22,.12);font-size:18px}
-.feature ul{list-style:none;padding:0;font-size:15px}
+.feature ul{list-style:none;padding:0;font-size:15px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));column-gap:28px}
 .feature li{position:relative;padding:7px 0 7px 20px;margin:0;border-bottom:1px solid rgba(255,255,255,.05)}
-.feature li:last-child{border-bottom:0}
 .feature li::before{content:"";position:absolute;left:2px;top:16px;width:7px;height:7px;border-radius:2px;background:var(--lime)}
 summary{cursor:pointer;color:var(--lime);margin:6px 0 16px}
 h2{scroll-margin-top:16px}
