@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.8] - 2026-12-18
+## [0.5.8] - 2026-12-18 23:06
 
 iPhone live browsing by OpenAI Codex (build 31).
 
