@@ -36,6 +36,7 @@ enum ShortcutStore {
 /// Row of folder shortcuts above the panes; click one and the active pane jumps there.
 struct ShortcutBar: View {
     @EnvironmentObject var state: AppState
+    @AppStorage("showHidden") private var showHidden = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -63,6 +64,9 @@ struct ShortcutBar: View {
                 }.buttonStyle(.plain).help("List font of the active panel: 5 sizes")
                 Button { state.current.compact.toggle() } label: { roundIcon { TwoColumnsIcon() } }
                     .buttonStyle(.plain).help("Active panel: names only, two columns")
+                Button { state.toggleHidden() } label: {
+                    roundIcon(on: showHidden) { Image(systemName: showHidden ? "eye" : "eye.slash").font(.system(size: state.fontSize - 1, weight: .semibold)) }
+                }.buttonStyle(.plain).help(showHidden ? "Hide hidden files and folders  ⌘⇧." : "Show hidden files and folders  ⌘⇧.")
             }
             sep
             HStack(spacing: 4) {
@@ -95,11 +99,11 @@ struct ShortcutBar: View {
         Rectangle().fill(Color.black.opacity(0.14)).frame(width: 1, height: state.fontSize * 1.5).padding(.horizontal, 8)
     }
 
-    private func roundIcon<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+    private func roundIcon<C: View>(on: Bool = false, @ViewBuilder _ content: () -> C) -> some View {
         content()
-            .foregroundColor(tcBlue)
+            .foregroundColor(on ? .white : tcBlue)
             .frame(width: state.fontSize * 2.1, height: state.fontSize * 2.1)
-            .background(Circle().fill(Color.white.opacity(0.65)))
+            .background(Circle().fill(on ? tcBlue : Color.white.opacity(0.65)))
             .overlay(Circle().strokeBorder(tcBlue.opacity(0.28), lineWidth: 1))
     }
 

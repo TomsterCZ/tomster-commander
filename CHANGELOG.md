@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.10] - 2026-12-18
+
+- An eye button on the top bar shows or hides hidden files and folders; it turns blue while they are shown
+
 ## [0.5.9] - 2026-12-18 23:25
 
 - ⇧F8 (or right-click "Delete Permanently…") deletes without the Trash, after asking; useful on drives that have none

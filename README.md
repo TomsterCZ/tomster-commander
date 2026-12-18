@@ -71,7 +71,7 @@ On a drive without a Trash, such as an NTFS one, `F8` says so and deletes perman
 | `⌘F` or `⌥F7` | Find files |
 | `⌘B` | Branch view |
 | `⌘R` | Refresh |
-| `⌘⇧.` | Show or hide hidden files |
+| `⌘⇧.` | Show or hide hidden files (also the eye button) |
 | `⌘F1` / `⌘F2` | Choose left / right drive |
 | `⌘+` / `⌘-` / `⌘0` | Font size |
 

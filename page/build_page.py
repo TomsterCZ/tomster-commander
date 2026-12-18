@@ -18,7 +18,7 @@ sections=[
 "Choosing the drive the other panel is on mirrors that panel’s folder",
 "Editable folder shortcuts above the panels, each with its own name and icon",
 "Sort by name, extension, size or date by clicking a column header",
-"Hidden files on or off with <kbd>⌘⇧.</kbd>; the top level of a drive always shows everything not starting with a dot",
+"Hidden files and folders on or off with the eye button or <kbd>⌘⇧.</kbd>; the top level of a drive always shows everything not starting with a dot",
 "Branch view (<kbd>⌘B</kbd>): all files from all subfolders in one list",
 "Refresh with <kbd>⌘R</kbd> or the refresh button"]),
 ("Look of the lists",[
