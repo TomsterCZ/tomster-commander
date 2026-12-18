@@ -74,7 +74,10 @@ final class AppState: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.volumes = Volumes.all()
-                if let name { self.status = "\(name) is here" } else {
+                if let name {
+                    self.status = "\(name) is here"
+                    for p in [self.left, self.right] where Phone.isPhone(p.dir) { p.reload() }   // back again: show it fresh
+                } else {
                     let home = FileManager.default.homeDirectoryForCurrentUser
                     for p in [self.left, self.right] where Phone.isPhone(p.dir) { p.go(to: home) }
                 }

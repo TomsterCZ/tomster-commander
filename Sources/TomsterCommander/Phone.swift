@@ -26,6 +26,10 @@ final class Phone: @unchecked Sendable {
     /// Called on the main thread when a phone appears or goes away; the value is its name, or nil.
     var onChange: ((String?) -> Void)?
 
+    /// A phone on Wi-Fi drops off whenever it dozes. Its drive stays for this long, so nothing jumps away from you.
+    private static let patience: TimeInterval = 15 * 60
+    private var giveUp: DispatchWorkItem?    // main thread only
+
     private let lock = NSRecursiveLock()
     private var device: UnsafeMutableRawPointer?
     private var devices: [UnsafeMutableRawPointer] = []
@@ -102,7 +106,30 @@ final class Phone: @unchecked Sendable {
             // shown as soon as it is there; a locked or sleeping phone says so when it is opened
             let name = self.device.map { self.name(of: $0) ?? self.name ?? "iPhone" }
             self.lock.unlock()
-            DispatchQueue.main.async { self.name = name; self.onChange?(name) }
+            DispatchQueue.main.async { self.announce(name) }
+        }
+    }
+
+    /// Main thread: a phone that is there is announced at once, a missing one only after a long wait.
+    private func announce(_ found: String?) {
+        giveUp?.cancel()
+        giveUp = nil
+        if let found {
+            name = found
+            onChange?(found)
+        } else if name != nil {
+            let work = DispatchWorkItem { [weak self] in self?.name = nil; self?.onChange?(nil) }
+            giveUp = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Phone.patience, execute: work)
+        }
+    }
+
+    /// A connection that went stale while the phone slept is thrown away and made again, once.
+    private func retrying<T>(_ body: () throws -> T) throws -> T {
+        do { return try body() } catch {
+            close()
+            Thread.sleep(forTimeInterval: 1.5)
+            return try body()
         }
     }
 
@@ -125,7 +152,7 @@ final class Phone: @unchecked Sendable {
 
     private func connection() throws -> (API, Ref) {
         if let api = Phone.api, let afc { return (api, afc) }
-        guard let d = device else { throw Failure(message: "No iPhone found on this Wi-Fi") }
+        guard let d = device else { throw Failure(message: "The iPhone is asleep or out of reach — wake it, then press ⌘R") }
         return try session(d) { api in
             var svc: Ref?
             guard api.startService(d, "com.apple.afc" as CFString, nil, &svc) == 0, let svc,
@@ -176,9 +203,11 @@ final class Phone: @unchecked Sendable {
     /// The content of one folder. `progress` reports how many files have been looked at.
     func list(_ url: URL, progress: ((Int, Int) -> Void)? = nil) throws -> [Entry] {
         lock.lock(); defer { lock.unlock() }
-        let (api, c) = try connection()
         let path = remote(url)
-        let all = try names(api, c, path)
+        let (api, c, all) = try retrying { () -> (API, Ref, [String]) in
+            let (api, c) = try connection()
+            return (api, c, try names(api, c, path))
+        }
         var out: [Entry] = []
         for (i, name) in all.enumerated() {
             if Task.isCancelled { break }
@@ -203,9 +232,12 @@ final class Phone: @unchecked Sendable {
     /// Copies one file off the phone, in pieces; `chunk` gets each piece's size and may throw to stop.
     func download(_ url: URL, to target: URL, chunk: (Int) throws -> Void) throws {
         lock.lock(); defer { lock.unlock() }
-        let (api, c) = try connection()
         var ref = 0
-        guard api.fileOpen(c, remote(url), 1, &ref) == 0, ref != 0 else { throw Failure(message: "Cannot read \(url.lastPathComponent) from the iPhone") }
+        let (api, c) = try retrying { () -> (API, Ref) in
+            let (api, c) = try connection()
+            guard api.fileOpen(c, remote(url), 1, &ref) == 0, ref != 0 else { throw Failure(message: "Cannot read \(url.lastPathComponent) from the iPhone") }
+            return (api, c)
+        }
         defer { _ = api.fileClose(c, ref) }
         guard FileManager.default.createFile(atPath: target.path, contents: nil), let out = FileHandle(forWritingAtPath: target.path) else {
             throw Failure(message: "Cannot write to \(target.deletingLastPathComponent().lastPathComponent)")
@@ -227,15 +259,16 @@ final class Phone: @unchecked Sendable {
 
 /// "+ iPhone" in the drive bar while no phone is there: says how to get it to appear.
 struct AddPhoneButton: View {
+    var small = false                        // just the signs, when the drive bar is short of room
     @State private var showing = false
 
     var body: some View {
         Button { showing.toggle() } label: {
             HStack(spacing: 4) {
                 Image(systemName: "plus")
-                Text("iPhone")
+                if small { Image(systemName: "iphone") } else { Text("iPhone") }
             }
-            .padding(.horizontal, 9).padding(.vertical, 3)
+            .padding(.horizontal, small ? 6 : 9).padding(.vertical, 3)
             .background(RoundedRectangle(cornerRadius: 6).strokeBorder(tcBlue.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
             .foregroundColor(tcBlue)
         }

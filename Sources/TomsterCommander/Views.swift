@@ -458,16 +458,17 @@ struct DriveBar: View {
         // every drive stays in view: when room runs short the free-space words go first, then the bar, and only then do drives scroll
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space(words: true) }
-            HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space(words: false) }
-            HStack(spacing: 6) { chips(here); Spacer(minLength: 0) }
-            ScrollView(.horizontal, showsIndicators: false) { chips(here) }
+            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space(words: true) }   // "+" shrinks first
+            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space(words: false) }
+            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 0) }
+            ScrollView(.horizontal, showsIndicators: false) { chips(here, small: true) }
         }
         .font(tcFont(state.fontSize - 1))
         .padding(.horizontal, 8)
         .frame(height: state.fontSize * 2.3)
     }
 
-    private func chips(_ here: Volume?) -> some View {
+    private func chips(_ here: Volume?, small: Bool = false) -> some View {
         HStack(spacing: 5) {
             ForEach(state.volumes) { v in
                 let on = v.id == here?.id
@@ -489,7 +490,7 @@ struct DriveBar: View {
                 .foregroundColor(on ? .white : .primary)
                 .fixedSize()
             }
-            if !state.volumes.contains(where: \.phone) { AddPhoneButton() }   // gone once the phone is a drive
+            if !state.volumes.contains(where: \.phone) { AddPhoneButton(small: small) }   // gone once the phone is a drive
         }
         .padding(.vertical, 2)
     }
