@@ -4,6 +4,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
 ### Added
 - "Select all / Deselect all" and "Select special" buttons
 - Right-click "Play in VLC" for one or many videos, music files or folders
@@ -14,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 - The queue button is drawn at the same size as the other top buttons
 - Less empty space below the bottom buttons
 - The search window now looks like the main window: blue title bar, grey background, same font and buttons
+
+### Fixed
+- The example text in the search field shows its `*` characters
 
 ## [0.1.0] - 2026-12-18
 
