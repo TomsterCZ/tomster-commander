@@ -489,6 +489,7 @@ struct DriveBar: View {
                 .foregroundColor(on ? .white : .primary)
                 .fixedSize()
             }
+            if !state.volumes.contains(where: \.phone) { AddPhoneButton() }   // gone once the phone is a drive
         }
         .padding(.vertical, 2)
     }

@@ -79,6 +79,7 @@ sections=[
 "Export the playback, with your filters, as an MP4 video"]),
 ("iPhone",[
 "Your iPhone appears as a drive, over the same Wi-Fi or a cable, with its camera roll",
+"A <b>+ iPhone</b> button in the drive bar shows how to set it up, and goes away once the phone is there",
 "Browse, hover to see photos, open a file, or copy with F5; nothing on the phone is changed",
 "The phone must already trust this Mac, with “Show this iPhone when on Wi-Fi” switched on in Finder"]),
 ("NTFS drives",[

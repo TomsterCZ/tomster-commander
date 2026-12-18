@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// An iPhone on the same Wi-Fi (or cable), shown like a drive: its camera roll, read-only.
 /// A place on it is written as /iPhone/100APPLE/IMG_0001.HEIC. Talks to the phone with the library macOS itself uses
@@ -222,5 +222,43 @@ final class Phone: @unchecked Sendable {
             try chunk(n)
         }
         complete = true
+    }
+}
+
+/// "+ iPhone" in the drive bar while no phone is there: says how to get it to appear.
+struct AddPhoneButton: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button { showing.toggle() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                Text("iPhone")
+            }
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background(RoundedRectangle(cornerRadius: 6).strokeBorder(tcBlue.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+            .foregroundColor(tcBlue)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("Add your iPhone")
+        .popover(isPresented: $showing, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Add your iPhone").font(.headline)
+                Text("Needed once:")
+                Text("1.  Connect it with a cable, unlock it and tap Trust.")
+                Text("2.  In Finder choose the iPhone in the sidebar, tick\n     “Show this iPhone when on Wi-Fi” and click Apply.")
+                Text("Afterwards, keep the Mac and the iPhone on the same Wi-Fi.\nIt appears here by itself as a drive with your photos.")
+                    .foregroundColor(.secondary)
+                Divider()
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Looking for an iPhone…").foregroundColor(.secondary)
+                }
+                Button("Open Finder") { NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser) }
+            }
+            .fixedSize()
+            .padding(16)
+        }
     }
 }
