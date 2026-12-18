@@ -10,26 +10,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [0.2.5] - 2026-12-18
 
-- This page shows the app at work in a looping animation: folders, previews, external drive, selecting, VLC, copying, archives, search and the disk analyzer
 - The queue button has a single circle line, also while a job is running
-
-## [0.2.4] - 2026-12-18
-
-- The screenshot on this page has clean rounded corners
-
-## [0.2.3] - 2026-12-18
-
-- This page now lives publicly on GitHub and updates itself with every release
-
-## [0.2.2] - 2026-12-18
-
-- Shorter release notes: one list per version
 
 ## [0.2.1] - 2026-12-18
 
 - The two sides are now called panels everywhere, in buttons, menus and tips
-- The source code is public on GitHub
-- New dark design of this page, with the app icon as its logo
 
 ## [0.2.0] - 2026-12-18
 

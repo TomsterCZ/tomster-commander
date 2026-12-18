@@ -11,7 +11,7 @@
   <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
   <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57"></i><span>Find Files</span></div><div class="row2">Search for: <div class="field" id="query"></div><b class="ok" id="go">Search</b></div><div id="hits"></div></div>
   <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div id="tiles"></div></div>
-  <svg id="mouse" viewBox="0 0 20 28" width="20" height="28"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
+  <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
 </div>
 <button id="pause" type="button">Pause</button>
 </div>
@@ -52,7 +52,9 @@
 #stage .hit{background:#9cc3e2!important;border-color:#2f6c9c!important;transform:translateY(1px)}
 #stage .pop{position:absolute;display:none;background:#f6f5ee;border:1px solid #b9b6a8;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.35);z-index:3}
 #preview{width:230px;padding:6px;background:#fff}
-#preview svg{display:block;width:100%;border-radius:6px}
+#preview img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:6px}
+#preview .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#preview .strip i{height:40px;background-size:auto 100%;opacity:0;transition:opacity .2s}
 #preview p{margin:4px 0 0;text-align:center}
 #dialog{left:400px;top:230px;width:300px;padding:16px;text-align:center}
 #stage .field{background:#fff;border:2px solid #8fb4e3;border-radius:6px;padding:3px 8px;margin:8px 0;min-height:26px;text-align:left;flex:1}
@@ -74,7 +76,7 @@
 #hits div{padding:3px 14px;display:flex;justify-content:space-between}
 #tiles{position:relative;height:420px;margin:8px}
 #tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
-#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .42s cubic-bezier(.45,.05,.25,1)}
+#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .72s cubic-bezier(.4,0,.2,1)}
 #mouse.click path{fill:#d4f716}
 #pause{position:absolute;right:0;bottom:-30px;background:none;border:0;color:#969cab;font:13px -apple-system,sans-serif;cursor:pointer}
 </style>
@@ -87,14 +89,14 @@ addEventListener('resize',fit);fit();
 $('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause'};
 if('IntersectionObserver' in window)new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(demo);
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
-async function wait(ms){await tick(ms*.76);      // overall pace: one loop is about 30 seconds
+async function wait(ms){await tick(ms*.8);      // overall pace
   while(paused||!visible)await tick(200)}
 
 /* the pretend disks: [name, extension or 'dir', size] */
 const up=['..','up',''], D=n=>[n,'dir','<DIR>'];
 const home=[up,D('definitely not cat videos'),D('Holiday Photos'),D('New Folder (37)'),D('Taxes (do not open)'),['Monday','zip','0 KB'],['budget_final_FINAL_v7','xlsx','96 KB'],['how to exit vim','txt','214 MB'],['password is password','txt','1 KB'],['todo (from 2019)','md','3 KB']];
-const photos=[up,['cat as CEO','jpg','3,2 MB'],['me pretending to hike','jpg','4,1 MB'],['sunset number 4000','jpg','2,8 MB'],['blurry but important','jpg','1,9 MB']];
-const videos=[up,['cat falls off table','mp4','48 MB'],['cat falls off table AGAIN','mp4','52 MB'],['cat discovers mirror','mkv','700 MB'],['cat vs cucumber','mp4','33 MB'],['director commentary','txt','2 KB'],['dog (guest star)','mp4','21 MB']];
+const photos=[up,['frozen but fine','jpg','3,2 MB'],['breakfast I did not cook','jpg','4,1 MB'],['pink house, no reason','jpg','2,8 MB'],['all the crayons','jpg','1,9 MB']];
+const videos=[up,['Alps, no drone was used','mp4','48 MB'],['cliffs, wind, regret','mp4','52 MB'],['green hills forever','mkv','700 MB'],['colourful street walk','mp4','33 MB'],['director commentary','txt','2 KB'],['the frozen summit','mp4','21 MB']];
 const work=[up,D('Meetings that were emails'),D('Ideas at 3 AM'),['New Document (12)','docx','14 KB'],['quarterly vibes','pptx','4,3 MB'],['resignation draft','docx','22 KB']];
 const usb=[up,D('Backup of Backup'),D('Backup of Backup of Backup'),D('Old laptop (haunted)'),['wedding video, final cut 2','mov','9,8 GB'],['DO NOT DELETE','bin','0 KB']];
 const zip=[up,['motivation','txt','0 bytes'],['coffee','exe','1 KB'],['excuses','docx','2,4 MB'],['is it Friday yet','txt','1 KB']];
@@ -113,7 +115,7 @@ const both=()=>{draw('L');draw('R')};
 function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,cur:0,marked:new Set(),usb:!!isUsb});draw(id)}
 const row=(id,i)=>$(id).querySelector(`[data-i="${i}"]`);
 function at(el,dx,dy){const a=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return[(a.left-s.left)/scale+(dx??a.width/scale*.4),(a.top-s.top)/scale+(dy??a.height/scale*.5)]}
-async function move(el,dx,dy){const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(600)}
+async function move(el,dx,dy){const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(960)}
 async function click(el,times=1){await move(el);for(let i=0;i<times;i++){$('mouse').classList.add('click');await wait(90);$('mouse').classList.remove('click');await wait(70)}}
 async function press(el){el.classList.add('hit');await wait(220);el.classList.remove('hit')}
 function point(id,i){active=id;P[id].cur=i;both()}
@@ -121,15 +123,19 @@ async function walk(id,to,ms=110){const p=P[id];while(p.cur!==to){point(id,p.cur
 async function type(el,text){el.textContent='';for(const c of text){el.textContent+=c;await wait(110)}}
 const show=(id,on=true)=>$(id).style.display=on?'block':'none';
 
-const art={
- 'cat as CEO':'<rect width="200" height="130" fill="#31405c"/><path d="M62 52 70 18l22 22h16l22-22 8 34v24q-38 30-76 0z" fill="#f0a04b"/><circle cx="84" cy="62" r="6"/><circle cx="116" cy="62" r="6"/><path d="M95 76h10l-5 6z" fill="#c4544a"/><path d="M80 100h40l14 30H66z" fill="#141a28"/><path d="M96 100h8l4 30h-16z" fill="#d4f716"/>',
- 'me pretending to hike':'<rect width="200" height="130" fill="#9fd3f5"/><path d="M0 130 60 45l35 45 30-35 75 75z" fill="#4c7a5a"/><path d="m60 45-14 20 14-6 14 8z" fill="#fff"/><circle cx="150" cy="96" r="8" fill="#e8b48c"/><path d="M144 104h12v18h-12z" fill="#d9483b"/>',
- 'sunset number 4000':'<rect width="200" height="130" fill="#f58a5b"/><rect width="200" height="40" fill="#8e5a9e"/><circle cx="100" cy="82" r="30" fill="#ffd65a"/><rect y="82" width="200" height="48" fill="#2c4a6e"/><path d="M70 92h60M82 102h36M90 112h20" stroke="#ffd65a" stroke-width="3"/>',
- 'blurry but important':'<rect width="200" height="130" fill="#8a8f99"/><g style="filter:blur(9px)"><circle cx="70" cy="60" r="30" fill="#d9a066"/><circle cx="130" cy="75" r="36" fill="#5b7fb5"/><rect x="60" y="88" width="90" height="30" fill="#c0504d"/></g>'};
+const pic={'frozen but fine':'%frost%','breakfast I did not cook':'%breakfast%','pink house, no reason':'%house%','all the crayons':'%street%'};
+const clip={'Alps, no drone was used':'%alps%','cliffs, wind, regret':'%cliffs%'};
+function popup(i,html){const pv=$('preview');pv.innerHTML=html;show('preview');const[x,y]=at(row('L',i),300,0);pv.style.left=x+'px';pv.style.top=Math.min(y-20,610-pv.offsetHeight)+'px'}
+/* video: a strip of ten frames that fill in one by one */
+async function frames(i){
+  await move(row('L',i),120);point('L',i);const name=P.L.items[i][0];
+  popup(i,`<div class="strip">${Array.from({length:10},(_,n)=>`<i style="background-image:url(${clip[name]});background-position:${n*100/9}% 50%"></i>`).join('')}</div><p>${name}.mp4</p>`);
+  for(const f of $('preview').querySelectorAll('i')){f.style.opacity=1;await wait(90)}
+  await wait(900);
+}
 async function hover(i){
-  const el=row('L',i);await move(el,120);point('L',i);const name=P.L.items[i][0],pv=$('preview');
-  pv.innerHTML=`<svg viewBox="0 0 200 130">${art[name]}</svg><p>${name}.jpg</p>`;
-  const[x,y]=at(row('L',i),300,0);pv.style.left=x+'px';pv.style.top=Math.min(y-20,420)+'px';show('preview');await wait(850);
+  await move(row('L',i),120);point('L',i);const name=P.L.items[i][0];
+  popup(i,`<img src="${pic[name]}" alt=""><p>${name}.jpg</p>`);await wait(1150);
 }
 
 function reset(){
@@ -148,15 +154,16 @@ async function loop(){
   await walk('R',4,200);await wait(500);
   /* the important videos */
   await click(row('L',1),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
-  await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'cat*.m*');await click($('ok'));await press($('ok'));show('dialog',false);
-  P.L.marked=new Set([1,2,3,4]);point('L',1);await wait(500);
+  for(const i of[1,2])await frames(i);show('preview',false);
+  await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await click($('ok'));await press($('ok'));show('dialog',false);
+  P.L.marked=new Set([1,2,3,4,6]);point('L',1);await wait(500);
   await click(row('L',3));point('L',3);const[mx,my]=at(row('L',3),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
-  $('vlist').innerHTML=[1,2,3,4].map(i=>(i===1?'▶ ':'&nbsp;&nbsp;&nbsp;')+videos[i][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
+  $('vlist').innerHTML=[1,2,3,4,6].map(i=>(i===1?'▶ ':'&nbsp;&nbsp;&nbsp;')+videos[i][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
   /* F5 to the drive */
-  await click($('k5'));await press($('k5'));$('qtitle').textContent='Copy 4 items → Junk Drawer';show('queue');
-  for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. The cats are safe.';
-    if(n%5===0){P.R.items.push(videos[n/5]);draw('R')}await wait(95)}
+  await click($('k5'));await press($('k5'));$('qtitle').textContent='Copy 5 items → Junk Drawer';show('queue');
+  for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. No drone was harmed.';
+    if(n%4===0){P.R.items.push(videos[[1,2,3,4,6][n/4-1]]);draw('R')}await wait(95)}
   await wait(700);show('queue',false);P.L.marked=new Set();
   /* an archive opens like a folder */
   await click(row('L',0),2);open('L','\\Users\\you',home.slice());await wait(200);

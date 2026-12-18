@@ -125,6 +125,8 @@ notes = "".join(block(*r) for r in releases)
 features = "".join(f"<section class='card'><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
 logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 demo = (root / "page/demo.html").read_text()      # the animated 30-second tour
+for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
+    demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
