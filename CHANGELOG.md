@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.3.8] - 2026-12-18
+## [0.3.8] - 2026-12-18 13:54
 
 - Every window (main, search, disk analyzer, travel map) remembers its size and position, also after quitting
 
