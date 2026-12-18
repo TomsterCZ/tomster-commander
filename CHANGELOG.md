@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.9] - 2026-12-18
+## [0.5.9] - 2026-12-18 23:25
 
 - ⇧F8 (or right-click "Delete Permanently…") deletes without the Trash, after asking; useful on drives that have none
 - F8 on a drive without a Trash (such as NTFS) says the files will be deleted permanently, and does so once you confirm
