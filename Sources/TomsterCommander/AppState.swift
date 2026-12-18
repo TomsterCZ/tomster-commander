@@ -355,6 +355,31 @@ final class AppState: ObservableObject {
 
     func openFind() { FindWindow.shared.open(folder: Archive.realFolder(current.dir), otherFolder: Archive.realFolder(other.dir)) }
 
+    // MARK: VLC
+
+    static let vlc = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "org.videolan.vlc")
+
+    /// Videos, music and folders: what VLC can take.
+    static func playable(_ item: FileItem) -> Bool {
+        if item.isDir { return !item.isParent }
+        if ["mkv", "avi", "wmv", "flv", "webm", "ts", "m2ts", "vob", "ogm", "rmvb", "divx", "flac", "ogg", "opus"].contains(item.ext.lowercased()) { return true }
+        let cat = Cat.of(item.url)
+        return cat == .videos || cat == .music
+    }
+
+    /// Hands the marked items (or the one under the cursor) to VLC as one playlist, in list order.
+    func playInVLC() {
+        guard let vlc = AppState.vlc else { status = "Cannot find VLC — install it from videolan.org"; return }
+        let urls = targets(current).filter(AppState.playable).map { $0.url }
+        guard !urls.isEmpty else { status = "Cannot play — no videos or music selected"; return }
+        if urls.contains(where: { Archive.isInside($0) }) { status = "Cannot play from inside an archive — copy the files out first (F5)"; return }
+        NSWorkspace.shared.open(urls, withApplicationAt: vlc, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { AppState.shared.status = "Error: \(error.localizedDescription)" } }
+        }
+        status = urls.count == 1 ? "Playing \(urls[0].lastPathComponent) in VLC" : "Playing \(urls.count) items in VLC"
+    }
+
     /// Unpacks one file to a temporary folder and opens it. Changes made to it are not written back.
     func openFromArchive(_ url: URL) {
         guard let loc = Archive.locate(url) else { return }

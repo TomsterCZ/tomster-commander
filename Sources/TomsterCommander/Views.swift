@@ -354,6 +354,9 @@ struct PaneView: View {
             Button("New Folder") { state.active = side; state.newFolder() }
         } else {
             Button("Open") { state.select(side, idx); pane.open() }
+            if AppState.vlc != nil && (AppState.playable(item) || (pane.marked.contains(item.id) && pane.items.contains { pane.marked.contains($0.id) && AppState.playable($0) })) {
+                Button("Play in VLC") { state.select(side, idx); state.playInVLC() }
+            }
             Button("Show in Finder") { state.reveal(item.url) }
             Button("Copy Path") { state.copyPath(item.url) }
             Divider()
