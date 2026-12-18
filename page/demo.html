@@ -1,0 +1,177 @@
+<div id="demo" aria-label="Animated demonstration of Tomster Commander">
+<div id="stage">
+  <div class="title"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wintitle">Tomster Commander</span></div>
+  <div class="bar"><b>🏠 Home</b><b>🖥 Desktop</b><b>📄 Documents</b><b>⬇️ Downloads</b><span class="sp"></span><em>↻</em><em>AA</em><em id="bMap">▦</em><em id="bFind">⌕</em><em>≣</em><em id="bQueue">⇅</em></div>
+  <div class="panels"><div class="panel" id="L"></div><div class="panel" id="R"></div></div>
+  <div class="keys"><b id="k5">F5 Copy</b><b>F6 Move</b><b>F7 New folder</b><b>F8 Delete</b><b id="kAll">Select all</b><b id="kSpec">Select special</b><b>⌘B Branch</b><b>⌘F1 / ⌘F2 Drives</b></div>
+  <div id="preview" class="pop"></div>
+  <div id="dialog" class="pop">Select special<div class="field" id="mask"></div><b class="ok" id="ok">Select</b></div>
+  <div id="menu" class="pop"><p>Open</p><p>Show in Finder</p><p id="mVlc">Play in VLC</p><p>Copy to Other Panel</p><p>Rename…</p><p>Move to Trash</p></div>
+  <div id="vlc" class="pop"><div class="vtitle">VLC · playlist</div><div class="screen"><span>▶</span></div><div id="vlist"></div></div>
+  <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
+  <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57"></i><span>Find Files</span></div><div class="row2">Search for: <div class="field" id="query"></div><b class="ok" id="go">Search</b></div><div id="hits"></div></div>
+  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div id="tiles"></div></div>
+  <svg id="mouse" viewBox="0 0 20 28" width="20" height="28"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
+</div>
+<button id="pause" type="button">Pause</button>
+</div>
+<style>
+#demo{position:relative;margin-top:40px;width:100%;overflow:visible}
+#stage{position:absolute;left:0;top:0;width:1100px;height:650px;transform-origin:0 0;background:#ece9d8;border-radius:14px;overflow:hidden;color:#111;font:13px/1.4 Tahoma,Verdana,sans-serif;box-shadow:0 22px 60px rgba(0,0,0,.65);user-select:none;text-align:left}
+#stage *{box-sizing:border-box}
+#stage .title{height:32px;background:linear-gradient(#72a3cf,#5987b4);color:#fff;display:flex;align-items:center;gap:8px;padding:0 14px;position:relative}
+#stage .title i{width:12px;height:12px;border-radius:50%}
+#stage .title span{position:absolute;left:0;right:0;text-align:center}
+#stage .bar{display:flex;gap:8px;align-items:center;padding:12px 10px 8px}
+#stage .bar b{font-weight:400;background:#f7f6ee;border:1px solid #cfdae3;border-radius:8px;padding:4px 11px}
+#stage .sp{flex:1}
+#stage em{font-style:normal;width:28px;height:28px;border-radius:50%;border:1px solid #bfd0de;background:#f7f6ee;color:#4f8dbd;display:grid;place-items:center;font-weight:bold}
+#stage .panels{display:flex;gap:8px;padding:0 10px;height:524px}
+#stage .panel{flex:1;min-width:0;border:1px solid #c9c6b6;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+#stage .panel.on{border-color:#8a887c}
+.drives{display:flex;gap:6px;padding:6px 8px}
+.drives span{border-radius:6px;padding:2px 9px;background:#cbd9e2}
+.drives span.sel{background:#4f8dbd;color:#fff}
+.path{padding:5px 10px;background:#cbdde9;color:#38597f;white-space:nowrap;overflow:hidden}
+.on .path{background:linear-gradient(#6ea2cc,#4b86b6);color:#fff}
+.cols,.r{display:grid;grid-template-columns:20px 1fr 44px 76px;gap:6px;align-items:center;padding:0 10px}
+.cols{height:22px;color:#777;border-bottom:1px solid #d7d4c6}
+.list{flex:1;background:#fff;padding:3px 0;overflow:hidden}
+.r{height:22px;white-space:nowrap;margin:0 4px;padding:0 6px;border-radius:5px}
+.r span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.r.cur{background:#d9d9dc}
+.on .r.cur{background:#4f8dbd;color:#fff}
+.r.mk{color:#e0342c}
+.on .r.cur.mk{color:#ffb0aa}
+.foot{padding:4px 10px;color:#77756a}
+.fi{width:15px;height:15px;border-radius:4px}
+.fo{width:17px;height:13px;background:linear-gradient(#fff29e,#f5c738);border:1px solid #b88514;border-radius:2px;position:relative}
+.fo:before{content:"";position:absolute;left:-1px;top:-4px;width:7px;height:3px;background:#f9dc6a;border:1px solid #b88514;border-bottom:0;border-radius:2px 2px 0 0}
+#stage .keys{display:flex;gap:8px;padding:8px 10px}
+#stage .keys b,#stage .ok{flex:1;font-weight:400;text-align:center;background:linear-gradient(#fdfdfd,#e1e1e1);border:1px solid #c4c4c4;border-radius:7px;padding:5px 8px;white-space:nowrap}
+#stage .hit{background:#9cc3e2!important;border-color:#2f6c9c!important;transform:translateY(1px)}
+#stage .pop{position:absolute;display:none;background:#f6f5ee;border:1px solid #b9b6a8;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.35);z-index:3}
+#preview{width:230px;padding:6px;background:#fff}
+#preview svg{display:block;width:100%;border-radius:6px}
+#preview p{margin:4px 0 0;text-align:center}
+#dialog{left:400px;top:230px;width:300px;padding:16px;text-align:center}
+#stage .field{background:#fff;border:2px solid #8fb4e3;border-radius:6px;padding:3px 8px;margin:8px 0;min-height:26px;text-align:left;flex:1}
+#dialog .ok{display:inline-block;padding:4px 30px}
+#menu{width:180px;padding:5px}
+#menu p{margin:0;padding:3px 10px;border-radius:5px}
+#menu p.hit{color:#fff;transform:none}
+#vlc{left:330px;top:150px;width:440px;overflow:hidden;background:#222;color:#eee}
+.vtitle{padding:5px 10px;background:#3a3a3a}
+.screen{height:180px;display:grid;place-items:center;font-size:54px;color:#ff8800;background:#000}
+#vlist{padding:8px 12px}
+#queue{right:14px;top:80px;width:330px;padding:12px}
+.track{height:7px;background:#d6d3c6;border-radius:4px;margin:8px 0;overflow:hidden}
+#qbar{height:100%;width:0;background:#4f8dbd}
+#stage .win{left:190px;top:80px;width:720px;height:470px;overflow:hidden}
+#find .row2{display:flex;gap:10px;align-items:center;padding:10px 14px}
+#find .row2 .ok{flex:0 0 90px}
+#hits{margin:0 14px;background:#fff;border-radius:8px;height:350px;padding:8px 0}
+#hits div{padding:3px 14px;display:flex;justify-content:space-between}
+#tiles{position:relative;height:420px;margin:8px}
+#tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
+#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .42s cubic-bezier(.45,.05,.25,1)}
+#mouse.click path{fill:#d4f716}
+#pause{position:absolute;right:0;bottom:-30px;background:none;border:0;color:#969cab;font:13px -apple-system,sans-serif;cursor:pointer}
+</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), demo=$('demo'), stage=$('stage');
+let scale=1, paused=false, visible=true;
+const fit=()=>{scale=demo.clientWidth/1100;stage.style.transform=`scale(${scale})`;demo.style.height=650*scale+'px'};
+addEventListener('resize',fit);fit();
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause'};
+if('IntersectionObserver' in window)new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(demo);
+const tick=ms=>new Promise(r=>setTimeout(r,ms));
+async function wait(ms){await tick(ms*.76);      // overall pace: one loop is about 30 seconds
+  while(paused||!visible)await tick(200)}
+
+/* the pretend disks: [name, extension or 'dir', size] */
+const up=['..','up',''], D=n=>[n,'dir','<DIR>'];
+const home=[up,D('definitely not cat videos'),D('Holiday Photos'),D('New Folder (37)'),D('Taxes (do not open)'),['Monday','zip','0 KB'],['budget_final_FINAL_v7','xlsx','96 KB'],['how to exit vim','txt','214 MB'],['password is password','txt','1 KB'],['todo (from 2019)','md','3 KB']];
+const photos=[up,['cat as CEO','jpg','3,2 MB'],['me pretending to hike','jpg','4,1 MB'],['sunset number 4000','jpg','2,8 MB'],['blurry but important','jpg','1,9 MB']];
+const videos=[up,['cat falls off table','mp4','48 MB'],['cat falls off table AGAIN','mp4','52 MB'],['cat discovers mirror','mkv','700 MB'],['cat vs cucumber','mp4','33 MB'],['director commentary','txt','2 KB'],['dog (guest star)','mp4','21 MB']];
+const work=[up,D('Meetings that were emails'),D('Ideas at 3 AM'),['New Document (12)','docx','14 KB'],['quarterly vibes','pptx','4,3 MB'],['resignation draft','docx','22 KB']];
+const usb=[up,D('Backup of Backup'),D('Backup of Backup of Backup'),D('Old laptop (haunted)'),['wedding video, final cut 2','mov','9,8 GB'],['DO NOT DELETE','bin','0 KB']];
+const zip=[up,['motivation','txt','0 bytes'],['coffee','exe','1 KB'],['excuses','docx','2,4 MB'],['is it Friday yet','txt','1 KB']];
+const colors={jpg:'#c061cb',mp4:'#f08c3a',mkv:'#f08c3a',mov:'#f08c3a',zip:'#5cc46a',xlsx:'#2e9e54',docx:'#3b6fd0',pptx:'#d9603b',txt:'#9aa4ad',md:'#6b7785',exe:'#444',bin:'#444'};
+
+const P={L:{},R:{}};let active='L';
+function draw(id){
+  const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'');
+  const rows=p.items.map((f,i)=>{
+    const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'↰':`<i class="fi" style="background:${colors[f[1]]||'#999'}"></i>`;
+    const name=f[1]==='dir'?`[${f[0]}]`:f[1]==='up'?'[..]':f[0];
+    return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span></div>`}).join('');
+  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}">⛁ Macintosh HD</span><span class="usb ${p.usb?'sel':''}">⛃ Junk Drawer ⏏</span></div><div class="path">${p.path}</div><div class="cols"><span></span><span>Name ^</span><span>Ext</span><span>Size</span></div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
+}
+const both=()=>{draw('L');draw('R')};
+function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,cur:0,marked:new Set(),usb:!!isUsb});draw(id)}
+const row=(id,i)=>$(id).querySelector(`[data-i="${i}"]`);
+function at(el,dx,dy){const a=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return[(a.left-s.left)/scale+(dx??a.width/scale*.4),(a.top-s.top)/scale+(dy??a.height/scale*.5)]}
+async function move(el,dx,dy){const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(600)}
+async function click(el,times=1){await move(el);for(let i=0;i<times;i++){$('mouse').classList.add('click');await wait(90);$('mouse').classList.remove('click');await wait(70)}}
+async function press(el){el.classList.add('hit');await wait(220);el.classList.remove('hit')}
+function point(id,i){active=id;P[id].cur=i;both()}
+async function walk(id,to,ms=110){const p=P[id];while(p.cur!==to){point(id,p.cur+Math.sign(to-p.cur));await wait(ms)}}
+async function type(el,text){el.textContent='';for(const c of text){el.textContent+=c;await wait(110)}}
+const show=(id,on=true)=>$(id).style.display=on?'block':'none';
+
+const art={
+ 'cat as CEO':'<rect width="200" height="130" fill="#31405c"/><path d="M62 52 70 18l22 22h16l22-22 8 34v24q-38 30-76 0z" fill="#f0a04b"/><circle cx="84" cy="62" r="6"/><circle cx="116" cy="62" r="6"/><path d="M95 76h10l-5 6z" fill="#c4544a"/><path d="M80 100h40l14 30H66z" fill="#141a28"/><path d="M96 100h8l4 30h-16z" fill="#d4f716"/>',
+ 'me pretending to hike':'<rect width="200" height="130" fill="#9fd3f5"/><path d="M0 130 60 45l35 45 30-35 75 75z" fill="#4c7a5a"/><path d="m60 45-14 20 14-6 14 8z" fill="#fff"/><circle cx="150" cy="96" r="8" fill="#e8b48c"/><path d="M144 104h12v18h-12z" fill="#d9483b"/>',
+ 'sunset number 4000':'<rect width="200" height="130" fill="#f58a5b"/><rect width="200" height="40" fill="#8e5a9e"/><circle cx="100" cy="82" r="30" fill="#ffd65a"/><rect y="82" width="200" height="48" fill="#2c4a6e"/><path d="M70 92h60M82 102h36M90 112h20" stroke="#ffd65a" stroke-width="3"/>',
+ 'blurry but important':'<rect width="200" height="130" fill="#8a8f99"/><g style="filter:blur(9px)"><circle cx="70" cy="60" r="30" fill="#d9a066"/><circle cx="130" cy="75" r="36" fill="#5b7fb5"/><rect x="60" y="88" width="90" height="30" fill="#c0504d"/></g>'};
+async function hover(i){
+  const el=row('L',i);await move(el,120);point('L',i);const name=P.L.items[i][0],pv=$('preview');
+  pv.innerHTML=`<svg viewBox="0 0 200 130">${art[name]}</svg><p>${name}.jpg</p>`;
+  const[x,y]=at(row('L',i),300,0);pv.style.left=x+'px';pv.style.top=Math.min(y-20,420)+'px';show('preview');await wait(850);
+}
+
+function reset(){
+  ['preview','dialog','menu','vlc','queue','find','map'].forEach(i=>show(i,false));
+  active='L';open('R','\\Users\\you\\Work',work.slice());open('L','\\Users\\you',home.slice());
+}
+
+async function loop(){
+  reset();$('mouse').style.transform='translate(560px,330px)';await wait(700);
+  /* walk down, open the photos, look at them */
+  await walk('L',2);await click(row('L',2),2);open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
+  for(const i of[1,2,3,4])await hover(i);
+  show('preview',false);await click(row('L',0),2);open('L','\\Users\\you',home.slice());
+  /* other panel, external drive */
+  point('R',0);await wait(300);await click($('R').querySelector('.usb'));open('R','\\Volumes\\Junk Drawer',usb.slice(),true);
+  await walk('R',4,200);await wait(500);
+  /* the important videos */
+  await click(row('L',1),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
+  await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'cat*.m*');await click($('ok'));await press($('ok'));show('dialog',false);
+  P.L.marked=new Set([1,2,3,4]);point('L',1);await wait(500);
+  await click(row('L',3));point('L',3);const[mx,my]=at(row('L',3),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
+  await click($('mVlc'));await press($('mVlc'));show('menu',false);
+  $('vlist').innerHTML=[1,2,3,4].map(i=>(i===1?'▶ ':'&nbsp;&nbsp;&nbsp;')+videos[i][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
+  /* F5 to the drive */
+  await click($('k5'));await press($('k5'));$('qtitle').textContent='Copy 4 items → Junk Drawer';show('queue');
+  for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. The cats are safe.';
+    if(n%5===0){P.R.items.push(videos[n/5]);draw('R')}await wait(95)}
+  await wait(700);show('queue',false);P.L.marked=new Set();
+  /* an archive opens like a folder */
+  await click(row('L',0),2);open('L','\\Users\\you',home.slice());await wait(200);
+  await walk('L',5,90);await click(row('L',5),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',4,240);await wait(600);
+  /* search */
+  await click($('bFind'));await press($('bFind'));$('hits').innerHTML='';$('query').textContent='*.*';show('find');await wait(400);await type($('query'),'*final*');await click($('go'));await press($('go'));
+  for(const[n,s]of[['budget_final_FINAL_v7.xlsx','96 KB'],['final_FINAL_v8_no_really.xlsx','97 KB'],['thesis FINAL (2) use this one.docx','1,1 MB'],['final boss.sav','12 KB'],['wedding video, final cut 2.mov','9,8 GB']]){$('hits').insertAdjacentHTML('beforeend',`<div><span>${n}</span><span>${s}</span></div>`);await wait(220)}
+  await wait(900);show('find',false);
+  /* what eats the disk */
+  await click($('bMap'));await press($('bMap'));
+  $('tiles').innerHTML=[[0,0,46,100,'#a86bc4','Screenshots of things to remember<br>212 GB'],[46,0,32,62,'#4c8dcc','Games I will finish<br>98 GB'],[78,0,22,62,'#ee8c4d','Cat videos<br>64 GB'],[46,62,24,38,'#5cad66','node_modules<br>41 GB'],[70,62,19,38,'#b38c61','Downloads<br>???'],[89,62,11,38,'#9d9da3','Work<br>3 KB']]
+    .map(t=>`<div style="left:${t[0]}%;top:${t[1]}%;width:${t[2]}%;height:${t[3]}%;background:${t[4]};opacity:0;transform:scale(.8)">${t[5]}</div>`).join('');
+  show('map');for(const d of $('tiles').children){await wait(130);d.style.opacity=1;d.style.transform='none'}
+  await move($('tiles').children[0]);await wait(1200);await click($('mapClose'));show('map',false);await wait(400);
+}
+(async()=>{for(;;)await loop()})();
+})();
+</script>

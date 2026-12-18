@@ -11,12 +11,12 @@ struct QueueButton: View {
             ZStack(alignment: .bottomTrailing) {
                 ZStack {
                     Circle().fill(n > 0 ? tcBlue.opacity(0.14) : Color.white.opacity(0.65))
-                    Circle().strokeBorder(tcBlue.opacity(n > 0 ? 0.5 : 0.28), lineWidth: 1)
+                    if n == 0 { Circle().strokeBorder(tcBlue.opacity(0.28), lineWidth: 1) }     // one line only, ever
                     if n > 0 {                                  // the ring sits on the edge, so the circle keeps its full size
-                        Circle().stroke(tcBlue.opacity(0.22), lineWidth: 2.5).padding(1.25)
+                        Circle().strokeBorder(tcBlue.opacity(0.28), lineWidth: 2)
                         Circle().trim(from: 0, to: CGFloat(max(0.03, queue.overallFraction)))
-                            .stroke(tcBlue, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                            .rotationEffect(.degrees(-90)).padding(1.25)
+                            .stroke(tcBlue, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90)).padding(1)
                     }
                     Image(systemName: queue.paused && n > 0 ? "pause.fill" : "arrow.up.arrow.down")
                         .font(.system(size: state.fontSize - 1, weight: .semibold)).foregroundColor(tcBlue)
