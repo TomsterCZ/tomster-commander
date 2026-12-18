@@ -7,7 +7,7 @@ struct QueueButton: View {
 
     var body: some View {
         let n = queue.activeJobs.count
-        Button { state.showQueue.toggle() } label: {
+        Button { state.pinQueue(); state.showQueue.toggle() } label: {
             ZStack(alignment: .bottomTrailing) {
                 ZStack {
                     Circle().fill(n > 0 ? tcBlue.opacity(0.14) : Color.white.opacity(0.65))
@@ -34,7 +34,13 @@ struct QueueButton: View {
         }
         .buttonStyle(.plain)
         .help("Copy, move and delete jobs")
-        .popover(isPresented: $state.showQueue, arrowEdge: .bottom) { QueueView(queue: queue) }
+        .popover(isPresented: $state.showQueue, arrowEdge: .bottom) {
+            QueueView(queue: queue)
+                .onHover { inside in
+                    guard state.queuePoppedUp else { return }
+                    inside ? state.keepQueueOpen() : state.closeQueueSoon()
+                }
+        }
     }
 }
 

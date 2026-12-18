@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.11] - 2026-12-18
+
+- The queue pop-up that opens by itself closes again after two seconds (it stays while the pointer is on it, and comes back if something fails)
+
 ## [0.5.10] - 2026-12-18 23:26
 
 - An eye button on the top bar shows or hides hidden files and folders; it turns blue while they are shown

@@ -49,6 +49,19 @@ final class AppState: ObservableObject {
     @Published var showSetup = false
     let queue = JobQueue()
     @Published var showQueue = false
+    private var queueCloser: DispatchWorkItem?
+    private(set) var queuePoppedUp = false          // it opened by itself, so it also goes away by itself
+
+    /// Closes the queue pop-up two seconds from now, unless the pointer is on it.
+    func closeQueueSoon() {
+        keepQueueOpen()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.showQueue = false; self?.queuePoppedUp = false } }
+        queueCloser = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+    }
+    func keepQueueOpen() { queueCloser?.cancel(); queueCloser = nil }
+    /// Opened by the button or for a failure: it stays until it is dismissed.
+    func pinQueue() { keepQueueOpen(); queuePoppedUp = false }
     @Published var showLog = false
     /// Font button: changes the list font of the active pane only.
     func cycleFont() { current.cycleFont() }
@@ -109,7 +122,10 @@ final class AppState: ObservableObject {
         Phone.shared.watch()
         queue.onFinish = { [weak self] job in MainActor.assumeIsolated { self?.jobFinished(job) } }
         queue.onTick = { [weak self] in MainActor.assumeIsolated { self?.refreshDestinations() } }
-        queue.onStartFromIdle = { [weak self] in MainActor.assumeIsolated { self?.showQueue = true } }
+        queue.onStartFromIdle = { [weak self] in MainActor.assumeIsolated {
+            guard let self, !self.showQueue else { return }          // already open: leave it as it is
+            self.showQueue = true; self.queuePoppedUp = true; self.closeQueueSoon()
+        } }
     }
 
     // MARK: Queue and refresh
@@ -128,7 +144,9 @@ final class AppState: ObservableObject {
         }
         switch job.state {
         case .done: status = "\(job.kind.verb) finished: \(job.title)"
-        case .failed: status = "Error: \(job.error ?? "the job failed")"
+        case .failed:
+            status = "Error: \(job.error ?? "the job failed")"
+            if job.control.noTrash.isEmpty { pinQueue(); showQueue = true }     // a failure stays on screen
         case .cancelled: status = "\(job.kind.verb) cancelled"
         default: break
         }
