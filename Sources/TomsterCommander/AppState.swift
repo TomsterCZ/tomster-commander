@@ -309,15 +309,24 @@ final class AppState: ObservableObject {
     func enableWriting(_ v: Volume) {
         if v.ntfsWritable == true { status = "Writing is already on for \(v.name)"; return }
         if queue.hasActive { status = "Cannot remount while jobs are running"; return }
+        if let missing = NTFS.missing {
+            let a = NSAlert()
+            a.messageText = "Writing to NTFS needs one more thing"
+            a.informativeText = "Install \(missing), then click the pen again."
+            a.addButton(withTitle: "OK")
+            a.runModal()
+            return
+        }
         guard confirm("Enable writing on “\(v.name)”?",
-                      "All NTFS drives are unmounted for a moment and mounted again with writing on. Close any files open on them first.",
+                      "The drive is unmounted for a moment and mounted again with writing on. Close any files open on it first.",
                       ok: "Enable") else { return }
         let home = FileManager.default.homeDirectoryForCurrentUser
         let moved = [left, right].compactMap { p in Volumes.owner(of: p.dir, in: volumes)?.ntfsWritable != nil ? (p, p.dir) : nil }
         for (p, _) in moved { p.go(to: home) }
         status = "Enabling writing…"
         Task {
-            let err = await Task.detached { NTFS.enableWriting() }.value
+            let url = v.url, name = v.name
+            let err = await Task.detached { NTFS.enableWriting(url, name: name) }.value
             volumes = Volumes.all()
             for (p, dir) in moved where FileManager.default.fileExists(atPath: dir.path) { p.go(to: dir) }
             status = err.map { "Cannot enable writing: \($0)" } ?? "Writing is on"

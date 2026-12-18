@@ -29,6 +29,10 @@ Much more than a file manager for macOS. Written in Swift and SwiftUI.
 
 The script signs with a self-signed certificate named `Tomster Commander Dev` if one exists, so macOS permissions survive rebuilds. Otherwise it signs ad hoc.
 
+## NTFS drives
+
+The pen next to an NTFS drive turns on writing. It needs [FUSE-T](https://www.fuse-t.org) and ntfs-3g built for it, and asks for an administrator password.
+
 ## Permissions
 
 - **Accessibility** (optional): lets the top-row keys act as F5–F8 without holding `fn`.

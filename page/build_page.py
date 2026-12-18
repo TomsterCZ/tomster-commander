@@ -78,7 +78,8 @@ sections=[
 "A playhead on the time axis during playback",
 "Export the playback, with your filters, as an MP4 video"]),
 ("NTFS drives",[
-"A pen next to the drive enables writing (needs your own NTFS mount helper)"]),
+"A pen next to an NTFS drive turns on writing, after your Mac password",
+"Needs FUSE-T and ntfs-3g installed; the app tells you if one is missing"]),
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),

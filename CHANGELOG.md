@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-18
+
+- Enabling writing on NTFS drives is built into the app: no separate script needed, and it says what to install if the driver is missing
+
 ## [0.3.9] - 2026-12-18 14:05
 
 - Hover previews of pictures and videos always stay inside the Commander window, shrinking if the window is small; the same for the travel map's pictures

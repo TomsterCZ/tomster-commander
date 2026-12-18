@@ -470,7 +470,7 @@ struct DriveBar: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            if let writable = v.ntfsWritable, NTFS.hasHelper {
+                            if let writable = v.ntfsWritable {
                                 PenButton(writable: writable, on: on) { state.enableWriting(v) }
                             }
                             if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
