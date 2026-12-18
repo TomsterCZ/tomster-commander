@@ -5,6 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 ## [Unreleased]
 
 ### Added
+- Right-click "Play in VLC" for one or many videos, music files or folders
 - ZIP, RAR, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane
 
 ### Changed

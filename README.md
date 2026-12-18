@@ -9,6 +9,7 @@ A two-pane file manager for macOS in the spirit of Total Commander, written in S
 - Archives (ZIP, RAR, 7z, TAR) open like folders; copying out unpacks them. Read-only, no passwords
 - File search with masks such as `*.jpg;*.png`
 - Disk analyzer showing what takes up space, by file category
+- Right-click **Play in VLC** for the marked videos or music
 - Hover previews for images and videos
 
 ## Requirements
