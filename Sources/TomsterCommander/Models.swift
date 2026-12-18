@@ -368,6 +368,16 @@ final class Pane: ObservableObject {
 
     func clearMarks() { marked = []; anchor = nil }
 
+    /// Adds everything whose name fits the mask to the marked items; returns how many fit.
+    func mark(matching mask: String) -> Int {
+        let patterns = FindModel.patterns(mask)
+        let hits = items.filter { item in
+            !item.isParent && patterns.contains { fnmatch($0, item.url.lastPathComponent, FNM_CASEFOLD) == 0 }
+        }
+        marked.formUnion(hits.map { $0.id })
+        return hits.count
+    }
+
     func markAll() { marked = Set(items.filter { !$0.isParent }.map { $0.id }) }
 
     /// Space: mark / unmark the item under the cursor, calculate a folder's size, move down.

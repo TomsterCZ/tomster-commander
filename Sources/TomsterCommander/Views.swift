@@ -204,11 +204,13 @@ struct ContentView: View {
                 PaneView(pane: state.left, side: .left)
                 PaneView(pane: state.right, side: .right)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 fButton("F5 Copy") { state.copyOrMove(move: false) }
                 fButton("F6 Move") { state.copyOrMove(move: true) }
                 fButton("F7 New folder") { state.newFolder() }
                 fButton("F8 Delete") { state.delete() }
+                SelectAllButton(left: state.left, right: state.right)
+                fButton("Select special") { state.selectSpecial() }
                 fButton("⌘B Branch") { state.current.toggleBranch() }
                 fButton("⌘F1 / ⌘F2 Drives") { state.showDrives(state.active) }
             }
@@ -233,7 +235,24 @@ struct ContentView: View {
     }
 
     private func fButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(title, action: action).buttonStyle(GlossButtonStyle(size: state.fontSize))
+        Button(action: action) { Text(title).lineLimit(1).minimumScaleFactor(0.8) }
+            .buttonStyle(GlossButtonStyle(size: state.fontSize))
+    }
+}
+
+/// "Select all", or "Deselect all" while something in the active pane is marked.
+struct SelectAllButton: View {
+    @ObservedObject var left: Pane
+    @ObservedObject var right: Pane
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        let pane = state.active == .left ? left : right
+        let none = pane.marked.isEmpty
+        Button { if none { pane.markAll() } else { pane.clearMarks() } } label: {
+            Text(none ? "Select all" : "Deselect all").lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .buttonStyle(GlossButtonStyle(size: state.fontSize))
     }
 }
 

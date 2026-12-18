@@ -5,10 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 ## [Unreleased]
 
 ### Added
+- "Select all / Deselect all" and "Select special" buttons
 - Right-click "Play in VLC" for one or many videos, music files or folders
 - ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane. Split archives are read as one; password-protected ZIP and ARJ ask for the password
 
 ### Changed
+- Search and "Select special" start with `*.*`, which means everything
 - The queue button is drawn at the same size as the other top buttons
 - Less empty space below the bottom buttons
 - The search window now looks like the main window: blue title bar, grey background, same font and buttons

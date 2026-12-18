@@ -30,7 +30,7 @@ final class FindBox: @unchecked Sendable {
 @MainActor
 final class FindModel: ObservableObject {
     @Published var searchIn = "/"
-    @Published var mask = ""
+    @Published var mask = "*.*"
     @Published var subfolders = true
     @Published var hidden = false
     @Published var results: [FoundFile] = []
@@ -43,9 +43,10 @@ final class FindModel: ObservableObject {
     nonisolated static let limit = 20_000
 
     /// "*.jpg;*.png", "report*", "name" (plain text = contains). Several masks separated by ; , or space.
+    /// As in Total Commander, "*.*" means everything, names without a dot included.
     nonisolated static func patterns(_ mask: String) -> [String] {
         mask.split(whereSeparator: { ";, ".contains($0) }).map(String.init).filter { !$0.isEmpty }.map {
-            $0.contains("*") || $0.contains("?") ? $0 : "*\($0)*"
+            $0 == "*.*" ? "*" : $0.contains("*") || $0.contains("?") ? $0 : "*\($0)*"
         }
     }
 

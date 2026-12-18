@@ -41,7 +41,7 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 | `Return` / `Backspace` | Open / Go up |
 | `Space` | Mark item (and calculate folder size) |
 | `Shift` + arrows | Mark a range |
-| `⌘A` / `Esc` | Mark all / Clear marks |
+| `⌘A` / `Esc` | Mark all / Clear marks (also the **Select all** button) |
 | `⌘F` or `⌥F7` | Find files |
 | `⌘B` | Branch view |
 | `⌘R` | Refresh |

@@ -380,6 +380,23 @@ final class AppState: ObservableObject {
         status = urls.count == 1 ? "Playing \(urls[0].lastPathComponent) in VLC" : "Playing \(urls.count) items in VLC"
     }
 
+    /// "Select special": mark by a mask typed into a small window.
+    func selectSpecial() {
+        let pane = current
+        let alert = NSAlert()
+        alert.messageText = "Select special"
+        alert.informativeText = "*.jpg;*.png   report*   or just part of a name"
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = "*.*"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Select")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let n = pane.mark(matching: field.stringValue)
+        status = n == 1 ? "Selected 1 item" : "Selected \(n) items"
+    }
+
     /// Asks for the password of every locked archive the items come from. False: give up.
     private func unlock(_ urls: [URL]) -> Bool {
         var wanted: [URL: [String]] = [:]
