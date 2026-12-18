@@ -23,6 +23,7 @@ cp .build/release/TomsterCommander "$APP/Contents/MacOS/"
 cp Info.plist "$APP/Contents/"
 cp build/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/map "$APP/Contents/Resources/"
+cp -R Vendor/ntfs "$APP/Contents/Resources/"            # NTFS writing: ntfs-3g and FUSE-T, see Vendor/ntfs/NOTICE.txt
 # Stable self-signed identity keeps the Accessibility / Full Disk Access permissions across rebuilds.
 if security find-identity -p codesigning | grep -q "Tomster Commander Dev"; then
   codesign --force --sign "Tomster Commander Dev" "$APP"

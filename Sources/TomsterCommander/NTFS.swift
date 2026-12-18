@@ -1,24 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// NTFS drives are read-only in macOS. The pen next to such a drive mounts it again with writing on, using the
-/// ntfs-3g driver on top of FUSE-T (both installed separately). macOS asks for an administrator password.
+/// NTFS drives are read-only in macOS. The pen next to such a drive mounts it again with writing on. Everything
+/// needed (the ntfs-3g driver and FUSE-T) travels inside the app; macOS asks for an administrator password.
 enum NTFS {
     /// A helper the user may have set up to do this without a password; used when it is there.
     static let helper = "/usr/local/bin/mount-elements"
 
-    static var driver: String? {
-        ["/usr/local/bin/ntfs-3g", "/opt/homebrew/bin/ntfs-3g"].first { FileManager.default.isExecutableFile(atPath: $0) }
-    }
-    static var hasFuse: Bool {
-        ["/usr/local/lib/libfuse-t.dylib", "/Library/Application Support/fuse-t"].contains { FileManager.default.fileExists(atPath: $0) }
-    }
-    /// What still has to be installed before writing can work, nil when nothing.
-    static var missing: String? {
-        if FileManager.default.isExecutableFile(atPath: helper) { return nil }
-        let parts = [hasFuse ? nil : "FUSE-T (fuse-t.org)", driver == nil ? "ntfs-3g built for FUSE-T" : nil].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " and ")
-    }
+    static var bundled: URL? { Bundle.main.url(forResource: "ntfs", withExtension: nil) }
 
     /// nil when the drive is not NTFS, else whether it can be written to.
     static func writable(_ url: URL) -> Bool? {
@@ -38,7 +27,7 @@ enum NTFS {
             return run("/usr/bin/sudo", ["-n", helper])
         }
         var s = statfs()
-        guard let driver, statfs(url.path, &s) == 0 else { return "the drive or the NTFS driver is not there" }
+        guard let driver = bundled?.appendingPathComponent("ntfs-3g").path, statfs(url.path, &s) == 0 else { return "the drive or the driver is not there" }
         let device = withUnsafeBytes(of: s.f_mntfromname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         guard device.hasPrefix("/dev/disk") else { return "this drive cannot be remounted" }
         // Arguments travel separately from the script, so a drive's name is never read as a command.
@@ -58,6 +47,7 @@ enum NTFS {
     /// $1 device, $2 drive name, $3 driver, $4 user, $5 group. If mounting fails, the drive is put back read-only.
     static let script = """
     set -u
+    export FUSE_NFSSRV_PATH="${3:h}/go-nfsv4"          # the FUSE-T server shipped beside the driver
     name=${2//\\//-}
     [[ -z "$name" || "$name" == "." || "$name" == ".." ]] && name=${1:t}
     point="/Volumes/$name"

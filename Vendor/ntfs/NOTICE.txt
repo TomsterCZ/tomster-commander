@@ -1,0 +1,4 @@
+Bundled so that writing to NTFS drives needs nothing else installed. Unmodified builds; only library paths were changed.
+
+ntfs-3g and libntfs-3g: GPL-2.0, source https://github.com/macos-fuse-t/ntfs-3g (commit f0e5cb02)
+FUSE-T 1.2.7 (libfuse-t, go-nfsv4): https://www.fuse-t.org - free for non-commercial use; commercial use or bundling needs a licence from its authors

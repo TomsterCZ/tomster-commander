@@ -31,7 +31,7 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 
 ## NTFS drives
 
-The pen next to an NTFS drive turns on writing. It needs [FUSE-T](https://www.fuse-t.org) and ntfs-3g built for it, and asks for an administrator password.
+The pen next to an NTFS drive turns on writing. It asks for an administrator password. The app carries [FUSE-T](https://www.fuse-t.org) and ntfs-3g itself (Apple Silicon); licences are in `Vendor/ntfs`. FUSE-T is free for non-commercial use only.
 
 ## Permissions
 

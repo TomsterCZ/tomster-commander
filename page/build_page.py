@@ -79,7 +79,7 @@ sections=[
 "Export the playback, with your filters, as an MP4 video"]),
 ("NTFS drives",[
 "A pen next to an NTFS drive turns on writing, after your Mac password",
-"Needs FUSE-T and ntfs-3g installed; the app tells you if one is missing"]),
+"Everything it needs is inside the app; nothing else to install"]),
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),
@@ -112,6 +112,9 @@ ul{margin:0;padding-left:18px} li{margin:4px 0} li::marker{color:var(--lime)}
 .mute{color:var(--mute);font-size:14px;font-weight:400}
 kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.84em;background:#1a1e2a;border-radius:5px;padding:1px 5px}
 pre code{background:none}
+.facts{font-size:15px;margin-top:14px}.facts b{color:var(--lime)}
+.tech{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:640px;margin:10px auto 0}
+.tech span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
 </style>"""
 
 def inline(s):
@@ -148,6 +151,10 @@ demo = demo.replace("%appicon%", "data:image/png;base64," + base64.b64encode((ro
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
+size = (root / "page/size.txt").read_text().strip()
+tech = "".join(f"<span>{t}</span>" for t in ["Swift", "SwiftUI + AppKit", "WebKit and HTML canvas (travel map)", "AVFoundation and ImageIO",
+                                              "libarchive", "ntfs-3g + FUSE-T", "Natural Earth map data", "Built with Claude Code"])
+
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomster Commander</title>
@@ -159,6 +166,8 @@ page = f"""<!DOCTYPE html>
 <h1>Tomster Commander</h1>
 <p>Much more than a file manager for macOS.</p>
 <span class="tag">Version {version} · {date}</span>
+<p class="facts"><b>{size}</b> app · native for Apple Silicon Macs · macOS 13 or later</p>
+<p class="tech">{tech}</p>
 </header>
 <div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>

@@ -309,14 +309,6 @@ final class AppState: ObservableObject {
     func enableWriting(_ v: Volume) {
         if v.ntfsWritable == true { status = "Writing is already on for \(v.name)"; return }
         if queue.hasActive { status = "Cannot remount while jobs are running"; return }
-        if let missing = NTFS.missing {
-            let a = NSAlert()
-            a.messageText = "Writing to NTFS needs one more thing"
-            a.informativeText = "Install \(missing), then click the pen again."
-            a.addButton(withTitle: "OK")
-            a.runModal()
-            return
-        }
         guard confirm("Enable writing on “\(v.name)”?",
                       "The drive is unmounted for a moment and mounted again with writing on. Close any files open on it first.",
                       ok: "Enable") else { return }

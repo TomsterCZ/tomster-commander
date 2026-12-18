@@ -25,6 +25,11 @@ if grep -qE "^## \[$V\] - [0-9-]+$" CHANGELOG.md; then
 fi
 
 ./build.sh --no-install
+# the web page tells how big the app is
+du -sk "build/Tomster Commander.app" | awk '{printf "%d MB\n", ($1 + 512) / 1024}' > page/size.txt
+git add page/size.txt
+git diff --cached --quiet || git commit -qm "Size of $V"
+
 ZIP="build/Tomster-Commander-$V.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "build/Tomster Commander.app" "$ZIP"
