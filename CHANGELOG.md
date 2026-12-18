@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.0] - 2026-12-18
+## [0.5.0] - 2026-12-18 20:34
 
 - A game button opens Spire Sprinter, a tower-climbing game, in its own window
 
