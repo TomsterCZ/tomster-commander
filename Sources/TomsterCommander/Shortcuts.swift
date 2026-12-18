@@ -69,12 +69,12 @@ struct ShortcutBar: View {
                 Button { AnalyzerWindow.shared.open() } label: {
                     roundIcon { Image(systemName: "square.grid.2x2.fill").font(.system(size: state.fontSize - 1, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Disk analyzer — what takes the space")
-                Button { TravelWindow.shared.choose() } label: {
+                Button {
+                    if NSEvent.modifierFlags.contains(.option) { SpireWindow.shared.open() }
+                    else { TravelWindow.shared.choose() }
+                } label: {
                     roundIcon { Image(systemName: "globe").font(.system(size: state.fontSize, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Travel map — draw the journeys in a folder of photos")
-                Button { SpireWindow.shared.open() } label: {
-                    roundIcon { Image(systemName: "gamecontroller.fill").font(.system(size: state.fontSize - 2, weight: .semibold)) }
-                }.buttonStyle(.plain).help("Spire Sprinter — a tower-climbing game")
             }
             sep
             HStack(spacing: 4) {

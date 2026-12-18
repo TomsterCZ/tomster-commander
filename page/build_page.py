@@ -87,12 +87,6 @@ sections=[
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),
-("Spire Sprinter, a game for the break",[
-"A game-controller button opens an endless tower-climbing game in its own window; it is inside the app, nothing else to install",
-"Run to build speed and height; <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↑</kbd> jumps, also in mid-air",
-"Three climbers with their own worlds and bosses, coins, gems, keys and magic chests",
-"Three magic berries, then <kbd>Space</kbd>: a 100-floor flight",
-"The game pauses when you switch to another window, and stops when you close it"]),
 ("Setup",[
 "Every window remembers its size and position",
 "A guided first-run screen for the Accessibility and Full Disk Access permissions",
@@ -169,7 +163,7 @@ groups = [
     ("files", "Working with files", [("Panels and navigation", "🗂"), ("Selecting", "✅"), ("File operations", "📦"), ("Right-click menu", "🖱"), ("Job queue and action log", "⏱"), ("Archives", "🗜")]),
     ("find", "Finding and viewing", [("Search", "🔍"), ("Look of the lists", "🔤"), ("Previews", "🖼")]),
     ("tools", "Built-in tools", [("Disk analyzer", "📊"), ("Travel map", "🌍"), ("iPhone", "📱"), ("NTFS drives", "💽")]),
-    ("more", "Setup and a break", [("Setup", "⚙️"), ("Spire Sprinter, a game for the break", "🎮")]),
+    ("more", "Setup", [("Setup", "⚙️")]),
 ]
 lists = dict(sections)
 assert sorted(lists) == sorted(t for _, _, members in groups for t, _ in members), "a feature section is missing from groups"

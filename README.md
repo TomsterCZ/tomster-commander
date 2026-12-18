@@ -13,22 +13,6 @@ Much more than a file manager for macOS. Written in Swift and SwiftUI.
 - Disk analyzer showing what takes up space, by file category
 - Right-click **Play in VLC** for the marked videos or music
 - Hover previews for images and videos
-- A break button: [Spire Sprinter](https://github.com/TomsterCZ/spire-sprinter), a tower-climbing game, in its own window
-
-## Spire Sprinter
-
-The game-controller button next to the Travel Map opens [Spire Sprinter](https://github.com/TomsterCZ/spire-sprinter), an endless tower-climbing game, in its own window. It is part of the app: the build copies `Resources/spire` into it, so there is nothing else to install.
-
-| Key | Action |
-| --- | --- |
-| `←` `→` / `A` `D` | Run, and steer in the air |
-| `↑` / `W` | Jump, again in the air |
-| `↓` / `S` | Fast fall |
-| `Space` | Berry flight (3 berries, or 6 for the mega flight) |
-| `X` | Shoot, in a boss fight |
-| `P` `M` `F` | Pause, music, full screen |
-
-To update the game, copy `index.html` and `js/` from its repository over `Resources/spire`.
 
 ## Requirements
 
