@@ -10,7 +10,7 @@
   <div id="vlc" class="pop"><div class="vtitle">VLC · playlist</div><div class="screen"><span>▶</span></div><div id="vlist"></div></div>
   <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
   <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57"></i><span>Find Files</span></div><div class="row2">Search for: <div class="field" id="query"></div><b class="ok" id="go">Search</b></div><div id="hits"></div></div>
-  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div id="tiles"></div></div>
+  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">This folder</b><b class="ok">Whole drive</b><b class="ok">▲ Up</b><span>you</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div id="tiles"></div></div><div class="abox info"><b>/Users/you</b><span>415 GB · mostly screenshots</span></div></div>
   <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
 </div>
 <button id="pause" type="button">Pause</button>
@@ -74,7 +74,13 @@
 #find .row2 .ok{flex:0 0 90px}
 #hits{margin:0 14px;background:#fff;border-radius:8px;height:350px;padding:8px 0}
 #hits div{padding:3px 14px;display:flex;justify-content:space-between}
-#tiles{position:relative;height:420px;margin:8px}
+.abar{display:flex;gap:8px;align-items:center;padding:8px 10px}
+#stage .abar .ok{flex:0 0 auto}
+.abar .chosen{font-weight:400;background:#4f8dbd;color:#fff;border-radius:7px;padding:5px 9px}
+.abox{margin:0 10px;background:#fff;border:1px solid #d5d2c2;border-radius:12px;padding:8px}
+.abox.info{margin-top:8px;background:#ece9d8;display:flex;justify-content:space-between}
+.legend{display:flex;gap:1px;height:8px;border-radius:3px;overflow:hidden;margin-bottom:6px}
+#tiles{position:relative;height:308px}
 #tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
 #mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .72s cubic-bezier(.4,0,.2,1)}
 #mouse.click path{fill:#d4f716}
