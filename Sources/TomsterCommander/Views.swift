@@ -455,13 +455,12 @@ struct DriveBar: View {
 
     var body: some View {
         let here = state.volume(for: pane)
-        // every drive stays in view: when room runs short the free-space words go first, then the bar, and only then do drives scroll
+        // free and total size always stand next to the bar: when room runs short they get shorter, then the drives scroll
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space(words: true) }
-            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space(words: true) }   // "+" shrinks first
-            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space(words: false) }
-            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 0) }
-            ScrollView(.horizontal, showsIndicators: false) { chips(here, small: true) }
+            HStack(spacing: 6) { chips(here); Spacer(minLength: 6); space() }
+            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space() }              // "+" shrinks first
+            HStack(spacing: 6) { chips(here, small: true); Spacer(minLength: 6); space(short: true) }
+            HStack(spacing: 6) { ScrollView(.horizontal, showsIndicators: false) { chips(here, small: true) }; space(short: true) }
         }
         .font(tcFont(state.fontSize - 1))
         .padding(.horizontal, 8)
@@ -495,10 +494,11 @@ struct DriveBar: View {
         .padding(.vertical, 2)
     }
 
-    @ViewBuilder private func space(words: Bool) -> some View {
+    @ViewBuilder private func space(short: Bool = false) -> some View {
         if !pane.freeText.isEmpty {
             HStack(spacing: 8) {
-                if words { Text(pane.freeText).foregroundColor(.secondary).lineLimit(1).fixedSize() }
+                Text(short ? pane.freeText.replacingOccurrences(of: " free of ", with: " of ") : pane.freeText)
+                    .foregroundColor(.secondary).lineLimit(1).fixedSize()
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.black.opacity(0.10))
                     GeometryReader { g in

@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-18
+
+- Free space and drive size are always written next to the usage bar, in a shorter form when the window is narrow
+- "Export video" on the travel map opens a "Saving video" pop-up: choose where to save, watch it being saved, and you are back on the map
+
 ## [0.5.5] - 2026-12-18 21:08
 
 - The free space of a drive stays visible next to the "+ iPhone" button

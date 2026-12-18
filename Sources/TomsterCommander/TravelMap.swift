@@ -174,38 +174,58 @@ final class TravelModel: ObservableObject {
     var photos: [[URL]] = []              // per stop, for the pictures on hover
     weak var web: WKWebView?
     @Published var progress: Double?      // of a video being made
-    @Published var saving = false         // the video is ready and needs a place
+    @Published var saving = false         // the "Saving video" pop-up is open
     @Published var videoName = ""
     @Published var note = ""
+    @Published private(set) var destination: URL?     // where the video goes
     var video: VideoWriter?
+    private var filmed = false            // the video is complete and only has to be moved
 
-    /// Films the playback of the map as it is filtered now.
+    /// Opens the pop-up that asks where the video should be saved.
     func exportVideo() {
-        guard let web, progress == nil else { return }
+        guard web != nil, !saving else { return }
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"
+        videoName = "Travel map \(folder?.lastPathComponent ?? "") \(day.string(from: Date())).mp4"
+        note = ""; saving = true
+        picking = Archive.realFolder(AppState.shared.current.dir)
+    }
+
+    /// The place is chosen: film the playback of the map as it is filtered now, then put it there.
+    func saveVideo(to dir: URL) {
+        guard saving, progress == nil else { return }
+        guard FileManager.default.isWritableFile(atPath: dir.path) else { note = "Cannot save there: the folder is read-only"; return }
+        destination = dir; picking = nil; note = ""
+        if filmed { moveVideo(); return }
+        guard let web else { return }
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("travel-\(UUID().uuidString).mp4")
-        guard let writer = try? VideoWriter(temp, width: 1920, height: 1080, fps: 30) else { note = "Cannot start the video"; return }
-        video = writer; progress = 0; note = ""
+        guard let writer = try? VideoWriter(temp, width: 1920, height: 1080, fps: 30) else { fail("Cannot start the video"); return }
+        video = writer; progress = 0
         web.callAsyncJavaScript("return await exportVideo(1920, 1080, 30)", in: nil, in: .page) { [weak self] result in
             MainActor.assumeIsolated {
                 guard let self, self.video === writer else { return }
-                self.progress = nil
-                if case .failure(let e) = result { writer.cancel(); self.video = nil; self.note = "Video failed: \(e.localizedDescription)"; return }
+                if case .failure(let e) = result { self.fail("Video failed: \(e.localizedDescription)"); return }
                 Task {
-                    guard await writer.finish() else { self.note = "Video failed"; self.video = nil; return }
-                    let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"
-                    self.videoName = "Travel map \(self.folder?.lastPathComponent ?? "") \(day.string(from: Date())).mp4"
-                    self.saving = true
-                    self.picking = Archive.realFolder(AppState.shared.current.dir)
+                    let done = await writer.finish()
+                    guard self.video === writer else { return }          // cancelled meanwhile
+                    guard done else { self.fail("Video failed"); return }
+                    self.filmed = true
+                    self.moveVideo()
                 }
             }
         }
     }
 
-    func cancelVideo() { video?.cancel(); video = nil; progress = nil; saving = false; picking = nil }
+    private func fail(_ message: String) { cancelVideo(); note = message }
 
-    /// Moves the finished video into the chosen folder, never over an existing file.
-    func saveVideo(to dir: URL) {
-        guard let video else { return }
+    func cancelVideo() {
+        video?.cancel(); video = nil; filmed = false; progress = nil; destination = nil
+        if saving { saving = false; picking = nil }
+    }
+
+    /// Moves the finished video into the chosen folder, never over an existing file, and returns to the map.
+    private func moveVideo() {
+        guard let video, let dir = destination else { return }
+        progress = nil
         var name = videoName.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/", with: "-")
         if name.isEmpty { name = "Travel map" }
         if !name.lowercased().hasSuffix(".mp4") { name += ".mp4" }
@@ -215,11 +235,12 @@ final class TravelModel: ObservableObject {
         }
         do {
             try FileManager.default.moveItem(at: video.url, to: target)
-            self.video = nil; saving = false; picking = nil
+            self.video = nil; filmed = false; saving = false; destination = nil
             note = "Saved \(target.lastPathComponent)"
             AppState.shared.refresh()
         } catch {
             note = "Cannot save there: \(error.localizedDescription)"
+            picking = dir                                                // ask again, the video is kept
         }
     }
     @Published var status = ""
@@ -434,7 +455,7 @@ private struct FolderPicker: View {
                 let place = target.lastPathComponent == "/" ? "the top of the drive" : "“\(target.lastPathComponent)”"
                 Button(saving ? "Save video in \(place)" : "Draw map of \(place)") { saving ? model.saveVideo(to: target) : model.load(target) }
                     .buttonStyle(GlossButtonStyle(size: state.fontSize, tinted: true))
-                Button(saving ? "Discard video" : "Cancel") { cancel() }
+                Button("Cancel") { cancel() }
             }
             .buttonStyle(GlossButtonStyle(size: state.fontSize))
         }
@@ -487,6 +508,37 @@ private struct FolderPicker: View {
     }
 }
 
+/// The pop-up of a video export: first where to save it, then the saving itself.
+private struct SaveVideoPopup: View {
+    @ObservedObject var model: TravelModel
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.35).contentShape(Rectangle())
+            VStack(spacing: 10) {
+                Text("Saving video").font(tcFont(state.fontSize * 1.4)).bold()
+                if let dir = model.picking {
+                    Text("Select where you want to save the video.")
+                    FolderPicker(model: model, dir: dir, saving: true)
+                } else {
+                    Text("Saving the video to “\(model.destination?.lastPathComponent ?? "")”… \(Int((model.progress ?? 1) * 100))%")
+                        .lineLimit(1).truncationMode(.middle)
+                    ProgressView(value: model.progress ?? 1).tint(tcBlue)
+                    Button("Cancel") { model.cancelVideo() }.buttonStyle(GlossButtonStyle(size: state.fontSize))
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: 620, maxHeight: model.picking == nil ? nil : 560)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color(nsColor: .windowBackgroundColor)))
+            .shadow(radius: 24)
+            .padding(20)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
 struct TravelView: View {
     @ObservedObject var model: TravelModel
     @EnvironmentObject var state: AppState
@@ -496,27 +548,23 @@ struct TravelView: View {
             HStack(spacing: 8) {
                 Button("Choose folder…") { model.picking = model.folder ?? Archive.realFolder(state.current.dir) }
                     .buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
-                    .disabled(model.picking != nil || model.progress != nil)
+                    .disabled(model.picking != nil || model.saving)
                 Text(model.folder?.path.replacingOccurrences(of: "/", with: "\\") ?? "").lineLimit(1).truncationMode(.head)
                 Spacer()
-                if let p = model.progress {
-                    ProgressView(value: p).tint(tcBlue).frame(width: 180)
-                    Text("Making the video… \(Int(p * 100))%")
-                    Button("Cancel") { model.cancelVideo() }.buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
-                } else {
-                    Text(model.note).lineLimit(1).foregroundColor(.secondary)
-                    Button("Export video…") { model.exportVideo() }
-                        .buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
-                        .disabled(model.page == nil || model.picking != nil)
-                }
+                Text(model.note).lineLimit(1).foregroundColor(.secondary)
+                    .opacity(model.saving ? 0 : 1)          // while the pop-up is open it shows the note itself
+                Button("Export video…") { model.exportVideo() }
+                    .buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
+                    .disabled(model.page == nil || model.picking != nil || model.saving)
             }
             if let page = model.page {
                 // the map stays alive under the chooser, so it keeps its filters
                 ZStack {
                     MapWeb(page: page, photos: model.photos, model: model).id(page.hashValue).card(radius: 12)
-                        .opacity(model.picking == nil ? 1 : 0)
-                        .allowsHitTesting(model.picking == nil && model.progress == nil)
-                    if let dir = model.picking { FolderPicker(model: model, dir: dir, saving: model.saving) }
+                        .opacity(model.picking == nil || model.saving ? 1 : 0)
+                        .allowsHitTesting(model.picking == nil && !model.saving)
+                    if model.saving { SaveVideoPopup(model: model) }
+                    else if let dir = model.picking { FolderPicker(model: model, dir: dir) }
                 }
             } else if let dir = model.picking {
                 FolderPicker(model: model, dir: dir)
