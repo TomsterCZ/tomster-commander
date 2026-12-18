@@ -6,9 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ### Added
 - Right-click "Play in VLC" for one or many videos, music files or folders
-- ZIP, RAR, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane
+- ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane
 
 ### Changed
+- The queue button is drawn at the same size as the other top buttons
 - Less empty space below the bottom buttons
 - The search window now looks like the main window: blue title bar, grey background, same font and buttons
 

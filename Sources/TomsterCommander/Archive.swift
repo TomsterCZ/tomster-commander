@@ -3,7 +3,7 @@ import Foundation
 /// Archives shown as folders. A place inside one is written as a normal path that runs through the file:
 /// `/Users/me/photos.zip/2024/a.jpg`. Reading uses libarchive, which is part of macOS.
 enum Archive {
-    static let extensions = [".zip", ".rar", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz", ".tar.xz", ".txz", ".cab", ".lzh", ".lha"]
+    static let extensions = [".zip", ".rar", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz", ".tar.xz", ".txz", ".cab", ".lzh", ".lha", ".arj"]
 
     struct Location {
         let archive: URL
@@ -71,10 +71,10 @@ enum Archive {
         var found: [String: Entry] = [:]
         try read(archive) { r in
             while let e = try r.next() {
-                guard let path = safePath(r.path(e)) else { continue }
-                let isDir = r.type(e) == S_IFDIR
-                found[path] = Entry(path: path, isDir: isDir, size: isDir ? 0 : r.size(e),
-                                    modified: r.modified(e), encrypted: r.encrypted(e))
+                guard let path = safePath(e.path) else { continue }
+                let isDir = e.type == S_IFDIR
+                found[path] = Entry(path: path, isDir: isDir, size: isDir ? 0 : e.size,
+                                    modified: e.modified, encrypted: e.encrypted)
                 var parent = (path as NSString).deletingLastPathComponent
                 while !parent.isEmpty && found[parent] == nil {
                     found[parent] = Entry(path: parent, isDir: true, size: 0, modified: nil)
@@ -130,27 +130,27 @@ enum Archive {
         try read(archive) { r in
             while let e = try r.next() {
                 try checkpoint()
-                guard let path = safePath(r.path(e)),
+                guard let path = safePath(e.path),
                       let i = targets.firstIndex(where: { path == $0.inner || path.hasPrefix($0.inner + "/") }) else { continue }
                 let rest = String(path.dropFirst(targets[i].inner.count).drop(while: { $0 == "/" }))
                 let out = rest.isEmpty ? targets[i].dst : targets[i].dst.appendingPathComponent(rest)
-                let type = r.type(e)
+                let type = e.type
                 if type == S_IFDIR {
                     try fm.createDirectory(at: out, withIntermediateDirectories: true)
-                    if let d = r.modified(e) { folderDates.append((out, d)) }
+                    if let d = e.modified { folderDates.append((out, d)) }
                     continue
                 }
                 try fm.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if type == S_IFLNK {
-                    let to = r.linkTarget(e)
+                    let to = e.linkTarget
                     // only links that stay inside what is being unpacked
                     if !to.hasPrefix("/") && !to.split(separator: "/").contains("..") { links.append((out, to)) } else { skipped += 1 }
                     continue
                 }
-                guard type == S_IFREG, !r.isHardLink(e) else { skipped += 1; continue }
-                if r.encrypted(e) { throw Failure(message: "\(archive.lastPathComponent) is password protected, which is not supported yet") }
+                guard type == S_IFREG, !e.isHardLink else { skipped += 1; continue }
+                if e.encrypted { throw Failure(message: "\(archive.lastPathComponent) is password protected, which is not supported yet") }
 
-                startFile(i, out.lastPathComponent, r.size(e))
+                startFile(i, out.lastPathComponent, e.size)
                 try? fm.removeItem(at: out)
                 guard fm.createFile(atPath: out.path, contents: nil), let file = FileHandle(forWritingAtPath: out.path) else {
                     throw Failure(message: "Cannot write to \(out.deletingLastPathComponent().lastPathComponent) — is the drive read-only or full?")
@@ -162,14 +162,14 @@ enum Archive {
                 }
                 while true {
                     try checkpoint()
-                    let chunk = try r.data()
+                    let chunk = try r.read()
                     if chunk.isEmpty { break }
                     try file.write(contentsOf: chunk)
                     wrote(Int64(chunk.count))
                 }
                 complete = true
-                var attrs: [FileAttributeKey: Any] = [.posixPermissions: Int(r.permissions(e) & 0o777) | 0o600]
-                if let d = r.modified(e) { attrs[.modificationDate] = d }
+                var attrs: [FileAttributeKey: Any] = [.posixPermissions: Int(e.permissions & 0o777) | 0o600]
+                if let d = e.modified { attrs[.modificationDate] = d }
                 try? fm.setAttributes(attrs, ofItemAtPath: out.path)
                 if let q = quarantine { writeQuarantine(q, out) }
                 endFile()
@@ -200,19 +200,37 @@ enum Archive {
 
     // MARK: libarchive
 
-    private static func read(_ archive: URL, _ body: (Reader) throws -> Void) throws {
+    private static func read(_ archive: URL, _ body: (ArchiveReader) throws -> Void) throws {
         // Names inside archives are converted using the thread's locale, which in an app is plain ASCII.
         let utf8 = newlocale(LC_CTYPE_MASK, "en_US.UTF-8", nil)
         let previous = uselocale(utf8)
         defer { uselocale(previous); if let utf8 { freelocale(utf8) } }
-        let reader = try Reader(archive)
+        let reader: ArchiveReader = archive.pathExtension.lowercased() == "arj" ? try ARJReader(archive) : try Reader(archive)
         defer { reader.close() }
         try body(reader)
     }
 }
 
+struct ArchiveItem {
+    let path: String
+    let type: mode_t
+    let size: Int64
+    let modified: Date?
+    let permissions: mode_t
+    var encrypted = false
+    var linkTarget = ""
+    var isHardLink = false
+}
+
+/// One pass through an archive: `next` moves to an entry, `read` returns its content piece by piece.
+protocol ArchiveReader {
+    func next() throws -> ArchiveItem?
+    func read() throws -> Data
+    func close()
+}
+
 /// The few libarchive calls the app needs. The system ships the library without headers, so they are looked up by name.
-private final class Reader {
+private final class Reader: ArchiveReader {
     typealias P = OpaquePointer
     private struct API {
         let new: @convention(c) () -> P?
@@ -270,26 +288,21 @@ private final class Reader {
     }
 
     /// The next entry, or nil at the end.
-    func next() throws -> P? {
+    func next() throws -> ArchiveItem? {
         var entry: P?
         let code = api.next(handle, &entry)
         if code == 1 { return nil }                       // ARCHIVE_EOF
-        if code < -20 { throw failure() }                 // below ARCHIVE_WARN
-        return entry
+        guard code >= -20, let e = entry else { throw failure() }     // below ARCHIVE_WARN
+        func text(_ p: UnsafePointer<CChar>?) -> String? { p.map { String(cString: $0) } }
+        return ArchiveItem(path: text(api.pathUTF8(e) ?? api.path(e)) ?? "", type: api.type(e), size: api.size(e),
+                           modified: api.mtimeSet(e) != 0 ? Date(timeIntervalSince1970: TimeInterval(api.mtime(e))) : nil,
+                           permissions: api.perm(e), encrypted: api.encrypted(e) != 0,
+                           linkTarget: text(api.symlink(e)) ?? "", isHardLink: api.hardlink(e) != nil)
     }
 
-    func data() throws -> Data {
+    func read() throws -> Data {
         let n = buffer.withUnsafeMutableBytes { api.data(handle, $0.baseAddress!, $0.count) }
         if n < 0 { throw failure() }
         return Data(buffer[0..<n])
     }
-
-    func path(_ e: P) -> String { (api.pathUTF8(e) ?? api.path(e)).map { String(cString: $0) } ?? "" }
-    func linkTarget(_ e: P) -> String { api.symlink(e).map { String(cString: $0) } ?? "" }
-    func isHardLink(_ e: P) -> Bool { api.hardlink(e) != nil }
-    func size(_ e: P) -> Int64 { api.size(e) }
-    func modified(_ e: P) -> Date? { api.mtimeSet(e) != 0 ? Date(timeIntervalSince1970: TimeInterval(api.mtime(e))) : nil }
-    func type(_ e: P) -> mode_t { api.type(e) }
-    func permissions(_ e: P) -> mode_t { api.perm(e) }
-    func encrypted(_ e: P) -> Bool { api.encrypted(e) != 0 }
 }
