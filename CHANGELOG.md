@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com), and versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- Less empty space below the bottom buttons
+- The search window now looks like the main window: blue title bar, grey background, same font and buttons
+
 ## [0.1.0] - 2026-12-18
 
 First versioned release.

@@ -53,6 +53,7 @@ private struct GlossButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let size: Double
     @State private var hover = false
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         let r: CGFloat = 7
@@ -80,6 +81,7 @@ private struct GlossButtonBody: View {
             )
             .shadow(color: hover ? blue.opacity(0.22) : Color.black.opacity(0.08), radius: hover ? 4 : 1, x: 0, y: 1)
             .offset(y: pressed ? 1 : 0)
+            .opacity(enabled ? 1 : 0.45)
             .onHover { hover = $0 }
             .animation(.easeOut(duration: 0.12), value: hover)
     }
@@ -119,9 +121,10 @@ struct VisualEffect: NSViewRepresentable {
 /// Blue title bar like Total Commander's, sitting behind the traffic-light buttons.
 final class TitleGradientView: NSView {
     private let grad = CAGradientLayer()
-    private let label = NSTextField(labelWithString: "Tomster Commander")
+    private let label: NSTextField
 
-    override init(frame: NSRect) {
+    init(frame: NSRect, title: String) {
+        label = NSTextField(labelWithString: title)
         super.init(frame: frame)
         wantsLayer = true
         grad.colors = [NSColor(red: 0.39, green: 0.64, blue: 0.82, alpha: 1).cgColor,
@@ -146,10 +149,21 @@ final class TitleGradientView: NSView {
 }
 
 struct WindowTransparency: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView {
-        let v = NSView()
-        DispatchQueue.main.async {
-            guard let w = v.window else { return }
+    var title = "Tomster Commander"
+    func makeNSView(context: Context) -> NSView { ChromeInstaller(title: title) }
+    func updateNSView(_ v: NSView, context: Context) {}
+}
+
+/// Styles the window as soon as the view lands in it (a hand-made window may not be there any earlier).
+private final class ChromeInstaller: NSView {
+    private let title: String
+    init(title: String) { self.title = title; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let w = self.window else { return }
             w.isOpaque = false
             w.backgroundColor = .clear
             w.titlebarAppearsTransparent = true
@@ -157,14 +171,25 @@ struct WindowTransparency: NSViewRepresentable {
             w.styleMask.insert(.fullSizeContentView)
             if let bar = w.standardWindowButton(.closeButton)?.superview,
                !bar.subviews.contains(where: { $0 is TitleGradientView }) {
-                let g = TitleGradientView(frame: bar.bounds)
+                let g = TitleGradientView(frame: bar.bounds, title: self.title)
                 g.autoresizingMask = [.width, .height]
                 bar.addSubview(g, positioned: .below, relativeTo: nil)
             }
         }
-        return v
     }
-    func updateNSView(_ v: NSView, context: Context) {}
+}
+
+/// The look every Commander window shares: blue title bar, grey translucent chrome, same margins.
+struct CommanderChrome: ViewModifier {
+    let title: String
+    func body(content: Content) -> some View {
+        content
+            .padding(EdgeInsets(top: 18, leading: 10, bottom: 8, trailing: 10))
+            .background(tcGray.opacity(0.94).ignoresSafeArea())
+            .background(VisualEffect().ignoresSafeArea())
+            .background(WindowTransparency(title: title))
+            .preferredColorScheme(.light)
+    }
 }
 
 // MARK: Views
@@ -201,11 +226,7 @@ struct ContentView: View {
                 .padding(.horizontal, 4)
             }
         }
-        .padding(EdgeInsets(top: 18, leading: 10, bottom: 18, trailing: 10))
-        .background(tcGray.opacity(0.94).ignoresSafeArea())
-        .background(VisualEffect().ignoresSafeArea())
-        .background(WindowTransparency())
-        .preferredColorScheme(.light)
+        .modifier(CommanderChrome(title: "Tomster Commander"))
         .frame(minWidth: 900, minHeight: 500)
         .onAppear { state.installKeyMonitor() }
         .sheet(isPresented: $state.showSetup) { SetupView(perms: state.perms).environmentObject(state) }

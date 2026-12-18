@@ -123,7 +123,8 @@ final class FindWindow {
                               styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Find Files"
             w.isReleasedWhenClosed = false
-            w.contentView = NSHostingView(rootView: FindView(model: model, otherFolder: { AppState.shared.other.dir }, thisFolder: { AppState.shared.current.dir }))
+            w.contentView = NSHostingView(rootView: FindView(model: model, otherFolder: { AppState.shared.other.dir }, thisFolder: { AppState.shared.current.dir })
+                .environmentObject(AppState.shared))
             w.center()
             window = w
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { [weak self] _ in
@@ -138,6 +139,7 @@ final class FindWindow {
 
 struct FindView: View {
     @ObservedObject var model: FindModel
+    @EnvironmentObject var state: AppState
     let otherFolder: () -> URL
     let thisFolder: () -> URL
     @FocusState private var maskFocus: Bool
@@ -150,16 +152,16 @@ struct FindView: View {
             HStack(spacing: 8) {
                 Text("Search in:").frame(width: 78, alignment: .trailing)
                 TextField("Folder", text: $model.searchIn).textFieldStyle(.roundedBorder)
-                Button("Browse…") { browse() }
-                Button("Left/active pane") { model.searchIn = thisFolder().path }
-                Button("Other pane") { model.searchIn = otherFolder().path }
+                button("Browse…") { browse() }
+                button("Active pane") { model.searchIn = thisFolder().path }
+                button("Other pane") { model.searchIn = otherFolder().path }
             }
             HStack(spacing: 8) {
                 Text("Search for:").frame(width: 78, alignment: .trailing)
-                TextField("*.jpg;*.png   report*   IMG_????.heic   or just part of a name", text: $model.mask)
+                TextField("", text: $model.mask, prompt: Text(verbatim: "*.jpg;*.png   report*   IMG_????.heic   or just part of a name"))
                     .textFieldStyle(.roundedBorder).focused($maskFocus)
                     .onSubmit { model.start() }
-                Button(model.running ? "Stop" : "Search") { model.running ? model.stop() : model.start() }
+                button(model.running ? "Stop" : "Search") { model.running ? model.stop() : model.start() }
                     .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 16) {
@@ -189,18 +191,24 @@ struct FindView: View {
             } primaryAction: { ids in
                 if let f = first(ids) { model.goTo(f) }
             }
+            .card()
             HStack {
                 Text(model.statusText).font(tcFont(11)).foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                Button("Go to file") { if let f = first(model.selection) { model.goTo(f) } }
+                button("Go to file") { if let f = first(model.selection) { model.goTo(f) } }
                     .disabled(model.selection.isEmpty)
             }
         }
-        .padding(14)
+        .font(tcFont(state.fontSize))
+        .modifier(CommanderChrome(title: "Find Files"))
         .frame(minWidth: 700, minHeight: 440)
         .onAppear { maskFocus = true }
         .onChange(of: model.focusMask) { _ in maskFocus = true }
         .onExitCommand { NSApp.keyWindow?.close() }
+    }
+
+    private func button(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
     }
 
     private func first(_ ids: Set<UUID>) -> FoundFile? { model.results.first { ids.contains($0.id) } }
