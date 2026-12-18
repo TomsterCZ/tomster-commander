@@ -87,6 +87,12 @@ sections=[
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),
+("Spire Sprinter, a game for the break",[
+"A game-controller button opens an endless tower-climbing game in its own window; it is inside the app, nothing else to install",
+"Run to build speed and height; <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↑</kbd> jumps, also in mid-air",
+"Three climbers with their own worlds and bosses, coins, gems, keys and magic chests",
+"Three magic berries, then <kbd>Space</kbd>: a 100-floor flight",
+"The game pauses when you switch to another window, and stops when you close it"]),
 ("Setup",[
 "Every window remembers its size and position",
 "A guided first-run screen for the Accessibility and Full Disk Access permissions",
@@ -111,7 +117,19 @@ a{color:var(--lime)}
 pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;color:var(--lime)}
 .release{margin-bottom:14px}
 h3{margin:0 0 8px;font-size:17px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0}
+.jump a{text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 16px;font-size:14px}
+.jump a:hover{border-color:var(--lime);color:var(--lime)}
+.columns{columns:2 400px;column-gap:14px}
+.feature{break-inside:avoid;margin-bottom:14px;display:inline-block;width:100%}
+.feature h3{display:flex;align-items:center;gap:10px;font-size:18px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.ico{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(212,247,22,.12);font-size:18px}
+.feature ul{list-style:none;padding:0;font-size:15px}
+.feature li{position:relative;padding:7px 0 7px 20px;margin:0;border-bottom:1px solid rgba(255,255,255,.05)}
+.feature li:last-child{border-bottom:0}
+.feature li::before{content:"";position:absolute;left:2px;top:16px;width:7px;height:7px;border-radius:2px;background:var(--lime)}
+summary{cursor:pointer;color:var(--lime);margin:6px 0 16px}
+h2{scroll-margin-top:16px}
 ul{margin:0;padding-left:18px} li{margin:4px 0} li::marker{color:var(--lime)}
 .mute{color:var(--mute);font-size:14px;font-weight:400}
 kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.84em;background:#1a1e2a;border-radius:5px;padding:1px 5px}
@@ -141,8 +159,26 @@ def block(version, date, lines):
     return f'<section class="card release"><h3><a href="{REPO}/releases/tag/v{version}">Version {version}</a> <span class="mute">{date}</span></h3>{body}</section>'
 
 version, date, _ = releases[0]
-notes = "".join(block(*r) for r in releases)
-features = "".join(f"<section class='card'><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
+notes = "".join(block(*r) for r in releases[:3])
+older = "".join(block(*r) for r in releases[3:])
+if older:
+    notes += f'<details><summary>Older versions ({len(releases) - 3})</summary>{older}</details>'
+# Features by theme; every section above must be listed here once.
+groups = [
+    ("files", "Working with files", [("Panels and navigation", "🗂"), ("Selecting", "✅"), ("File operations", "📦"), ("Right-click menu", "🖱"), ("Job queue and action log", "⏱"), ("Archives", "🗜")]),
+    ("find", "Finding and viewing", [("Search", "🔍"), ("Look of the lists", "🔤"), ("Previews", "🖼")]),
+    ("tools", "Built-in tools", [("Disk analyzer", "📊"), ("Travel map", "🌍"), ("iPhone", "📱"), ("NTFS drives", "💽")]),
+    ("more", "Setup and a break", [("Setup", "⚙️"), ("Spire Sprinter, a game for the break", "🎮")]),
+]
+lists = dict(sections)
+assert sorted(lists) == sorted(t for _, _, members in groups for t, _ in members), "a feature section is missing from groups"
+
+def feature(title, icon):
+    items = "".join(f"<li>{i}</li>" for i in lists[title])
+    return f'<section class="card feature"><h3><span class="ico" aria-hidden="true">{icon}</span>{title}</h3><ul>{items}</ul></section>'
+
+jump = "".join(f'<a href="#{key}">{name}</a>' for key, name, _ in groups) + '<a href="#notes">Release notes</a>'
+features = "".join(f'<h2 id="{key}">{name}</h2><div class="columns">{"".join(feature(*m) for m in members)}</div>' for key, name, members in groups)
 logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 demo = (root / "page/demo.html").read_text()      # the animated 30-second tour
 for icon in (root / "page/icons").glob("*.png"):              # the icons the app itself shows
@@ -157,9 +193,8 @@ for strip in (root / "page/media").glob("strip_*.jpg"):        # ten frames of a
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
-size = (root / "page/size.txt").read_text().strip()
 tech = "".join(f"<span>{t}</span>" for t in ["Swift", "SwiftUI + AppKit", "WebKit and HTML canvas (travel map)", "AVFoundation and ImageIO",
-                                              "libarchive", "ntfs-3g + FUSE-T", "Natural Earth map data", "Built with Claude Code"])
+                                              "libarchive", "ntfs-3g + FUSE-T", "Natural Earth map data"])
 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -172,22 +207,23 @@ page = f"""<!DOCTYPE html>
 <h1>Tomster Commander</h1>
 <p>Much more than a file manager for macOS.</p>
 <span class="tag">Version {version} · {date}</span>
-<p class="facts"><b>{size}</b> app · native for Apple Silicon Macs · macOS 13 or later</p>
+<p class="facts">Native for Apple Silicon Macs · macOS 13 or later</p>
 <p class="tech">{tech}</p>
 </header>
+<nav class="jump">{jump}</nav>
+{features}
+<h2>See it in action</h2>
+{demo}
 <div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>
 <p>You need macOS 13 or later and Apple’s Command Line Tools (<code>xcode-select --install</code>). Then:</p>
 <pre>git clone {REPO}
 cd tomster-commander
 ./build.sh</pre>
-<p class="mute">This builds the app and installs it in Applications. You can also ask Claude Code to do it for you.</p>
+<p class="mute">This builds the app and installs it in Applications.</p>
 </div>
-{demo}
-<h2>Release notes</h2>
+<h2 id="notes">Release notes</h2>
 {notes}
-<h2>All features</h2>
-<div class="grid">{features}</div>
 </main></body></html>"""
 (root / "build").mkdir(exist_ok=True)
 (root / "build/page.html").write_text(page)

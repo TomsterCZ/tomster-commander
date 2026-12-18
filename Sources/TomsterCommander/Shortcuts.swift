@@ -72,6 +72,9 @@ struct ShortcutBar: View {
                 Button { TravelWindow.shared.choose() } label: {
                     roundIcon { Image(systemName: "globe").font(.system(size: state.fontSize, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Travel map — draw the journeys in a folder of photos")
+                Button { SpireWindow.shared.open() } label: {
+                    roundIcon { Image(systemName: "gamecontroller.fill").font(.system(size: state.fontSize - 2, weight: .semibold)) }
+                }.buttonStyle(.plain).help("Spire Sprinter — a tower-climbing game")
             }
             sep
             HStack(spacing: 4) {

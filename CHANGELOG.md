@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
+- A game button opens Spire Sprinter, a tower-climbing game, in its own window
+
 ## [0.4.0] - 2026-12-18 15:10
 
 - Your iPhone appears as a drive over Wi-Fi or cable: browse the camera roll, hover to see photos, copy them off with F5 (read-only)
