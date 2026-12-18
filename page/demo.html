@@ -108,7 +108,7 @@
 #stage #find{left:110px;top:44px;width:880px;height:580px}
 #stage #travel{left:14px;top:14px;width:1072px;height:622px;visibility:hidden;display:block}
 #travel .row2{padding:8px 10px}
-#world{display:block;margin:0 10px;width:1050px;height:534px;border:0;border-radius:12px;background:#0a141c;pointer-events:none}
+#world{display:block;margin:0 10px;width:1050px;height:534px;border:0;border-radius:12px;background:#ece9d8;pointer-events:none}
 #chooser{left:390px;top:200px;width:320px;padding:16px;text-align:center;z-index:4}
 .pick{display:flex;gap:8px;align-items:center;justify-content:center;background:#4f8dbd;color:#fff;border-radius:6px;padding:4px;margin:10px 0}
 #chooser .ok{display:inline-block;padding:4px 26px}
@@ -292,7 +292,11 @@ async function loop(){
   try{const w=$('world').contentWindow;w.eval("speed=4.5;head=null;playing=false;document.getElementById('all').click()");await wait(900);
     const b=w.document.getElementById('play'),[fx,fy]=at($('world'),0,0),r=b.getBoundingClientRect();
     $('mouse').style.transform=`translate(${fx+r.left+30}px,${fy+r.top+14}px)`;await wait(960);b.click();
-    await wait(7500);w.eval("playing=false;head=null;document.getElementById('all').click()");await wait(1800);
+    await wait(6500);w.eval("playing=false;head=null;document.getElementById('all').click()");await wait(900);
+    for(const i of[1,10,23]){const[qx,qy]=w.eval(`[sx(stopXY[${i}][0]),sy(stopXY[${i}][1])]`);
+      $('mouse').style.transform=`translate(${fx+qx}px,${fy+qy}px)`;await wait(960);
+      w.document.getElementById('c').dispatchEvent(new w.PointerEvent('pointermove',{clientX:qx,clientY:qy,bubbles:true}));await wait(1500)}
+    w.document.getElementById('c').dispatchEvent(new w.PointerEvent('pointerleave'));
   }catch(e){await wait(3000)}
   await click($('travelClose'));$('travel').style.visibility='hidden';await wait(400);
 }

@@ -4,6 +4,12 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-18
+
+- Travel map wears the Commander's look: light map, grey panels, blue accents
+- Its folder is chosen in a Commander-style list that starts where you are, with the same keys as the panels
+- Resting the pointer on a point of the map shows photos taken there, loaded as you look
+
 ## [0.3.2] - 2026-12-18
 
 - Two-column view: files run top to bottom and continue to the right; the list scrolls sideways only, and the arrow keys move in the direction they point

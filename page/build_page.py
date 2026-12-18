@@ -71,7 +71,9 @@ sections=[
 ("Travel map",[
 "A globe button: pick a folder and its photos and videos are drawn as journeys on a world map",
 "Curved arrows from stop to stop in time order, coloured by year; visited countries light up",
-"Time slider, years list, playback, zoom and three map projections; everything stays on your Mac"]),
+"Time slider, years list, playback, zoom and three map projections; everything stays on your Mac",
+"Choose the folder in a Commander-style list, starting where you are",
+"Rest the pointer on a point to see photos taken there"]),
 ("NTFS drives",[
 "A pen next to the drive enables writing (needs your own NTFS mount helper)"]),
 ("Previews",[
@@ -168,6 +170,7 @@ cd tomster-commander
 (root / "build/page.html").write_text(page)
 # The travel map in the animation is the app's own map page, fed with a made-up trip.
 import json, shutil, datetime as dt
+(root / "build/map").mkdir(parents=True, exist_ok=True)
 TRIP = [(50.08,14.43,"2019-03-02","CZE"),(48.86,2.35,"2019-05-11","FRA"),(51.51,-0.13,"2019-05-19","GBR"),(64.13,-21.9,"2019-08-02","ISL"),
         (50.08,14.43,"2019-09-01","CZE"),(41.39,2.17,"2020-02-14","ESP"),(38.72,-9.14,"2020-02-20","PRT"),(50.08,14.43,"2020-03-01","CZE"),
         (37.98,23.73,"2021-06-05","GRC"),(50.08,14.43,"2021-06-20","CZE"),(40.71,-74.0,"2022-09-01","USA"),(25.76,-80.19,"2022-09-08","USA"),
@@ -179,8 +182,10 @@ TRIP = [(50.08,14.43,"2019-03-02","CZE"),(48.86,2.35,"2019-05-11","FRA"),(51.51,
 day = lambda d: (dt.date.fromisoformat(d) - dt.date(2000, 1, 1)).days
 stops = [[la, lo, day(d), day(d) + 3, 12 + (i * 37) % 260, cc] for i, (la, lo, d, cc) in enumerate(TRIP)]
 data = json.dumps({"stops": stops, "epoch": "2000-01-01", "points": sum(s[4] for s in stops)}, separators=(",", ":"))
+shutil.copytree(root / "page/photos", root / "build/map/photos", dirs_exist_ok=True)
+samples = json.dumps([f"photos/{p.name}" for p in sorted((root / "page/photos").glob("*.jpg"))])
+data = data[:-1] + ',"samples":' + samples + "}"
 world = (root / "Resources/map/index.html").read_text().replace("/*__DATA__*/null", data).replace("__PRIVACY__", "A made-up trip")
-(root / "build/map").mkdir(exist_ok=True)
 (root / "build/map/index.html").write_text(world)
 shutil.copytree(root / "Resources/map/data", root / "build/map/data", dirs_exist_ok=True)
 print(version, len(releases), "releases,", len(page), "bytes")
