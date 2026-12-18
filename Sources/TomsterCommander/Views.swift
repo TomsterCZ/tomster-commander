@@ -44,14 +44,16 @@ struct FolderIcon: View {
 /// Unified silver button with a soft vertical gradient; brightens with a blue edge on hover.
 struct GlossButtonStyle: ButtonStyle {
     var size: Double = 12
+    var tinted = false            // a soft blue surface for the main action of a window
     func makeBody(configuration: Configuration) -> some View {
-        GlossButtonBody(configuration: configuration, size: size)
+        GlossButtonBody(configuration: configuration, size: size, tinted: tinted)
     }
 }
 
 private struct GlossButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let size: Double
+    var tinted = false
     @State private var hover = false
     @Environment(\.isEnabled) private var enabled
 
@@ -68,15 +70,18 @@ private struct GlossButtonBody: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: r)
                         .fill(LinearGradient(
-                            colors: pressed ? [Color(white: 0.82), Color(white: 0.90)]
-                                            : [Color(white: hover ? 1.0 : 0.985), Color(white: hover ? 0.92 : 0.88)],
+                            colors: tinted ? (pressed ? [Color(red: 0.62, green: 0.77, blue: 0.89), Color(red: 0.72, green: 0.84, blue: 0.93)]
+                                                      : [Color(red: hover ? 0.90 : 0.85, green: hover ? 0.95 : 0.92, blue: 1.0),
+                                                         Color(red: hover ? 0.71 : 0.66, green: hover ? 0.84 : 0.80, blue: hover ? 0.95 : 0.92)])
+                                   : pressed ? [Color(white: 0.82), Color(white: 0.90)]
+                                             : [Color(white: hover ? 1.0 : 0.985), Color(white: hover ? 0.92 : 0.88)],
                             startPoint: .top, endPoint: .bottom))
                     RoundedRectangle(cornerRadius: r - 1)            // soft inner highlight
                         .strokeBorder(LinearGradient(colors: [Color.white.opacity(pressed ? 0 : 0.70), Color.white.opacity(0)],
                                                      startPoint: .top, endPoint: .bottom), lineWidth: 1)
                         .padding(1)
                     RoundedRectangle(cornerRadius: r)
-                        .strokeBorder(hover ? blue.opacity(0.55) : Color(white: 0.77), lineWidth: 1)
+                        .strokeBorder(hover ? blue.opacity(0.55) : tinted ? blue.opacity(0.6) : Color(white: 0.77), lineWidth: 1)
                 }
             )
             .shadow(color: hover ? blue.opacity(0.22) : Color.black.opacity(0.08), radius: hover ? 4 : 1, x: 0, y: 1)

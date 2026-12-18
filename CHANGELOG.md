@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-18
+
+- The travel map button at the top looks like the other round buttons again
+- "Draw map" is a Commander button with a soft blue surface
+
 ## [0.3.5] - 2026-12-18 13:40
 
 - Travel map reads folders and shows hover pictures faster

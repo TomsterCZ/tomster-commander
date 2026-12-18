@@ -411,19 +411,9 @@ private struct FolderPicker: View {
             }
             HStack(spacing: 12) {
                 let place = target.lastPathComponent == "/" ? "the top of the drive" : "“\(target.lastPathComponent)”"
-                Button { saving ? model.saveVideo(to: target) : model.load(target) } label: {
-                    HStack(spacing: 10) {
-                        GlobeIcon().frame(width: state.fontSize * 2.4, height: state.fontSize * 2.4)
-                        Text(saving ? "Save video in \(place)" : "Draw map of \(place)").font(tcFont(state.fontSize + 2, bold: true))
-                    }
-                    .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(LinearGradient(
-                        colors: [Color(red: 0.38, green: 0.63, blue: 0.81), Color(red: 0.19, green: 0.40, blue: 0.62)],
-                        startPoint: .top, endPoint: .bottom)))
-                    .shadow(color: tcBlue.opacity(0.45), radius: 5, y: 2)
-                }
-                .buttonStyle(.plain)
-                Button(saving ? "Discard video" : "Cancel") { cancel() }.fixedSize()
+                Button(saving ? "Save video in \(place)" : "Draw map of \(place)") { saving ? model.saveVideo(to: target) : model.load(target) }
+                    .buttonStyle(GlossButtonStyle(size: state.fontSize, tinted: true))
+                Button(saving ? "Discard video" : "Cancel") { cancel() }
             }
             .buttonStyle(GlossButtonStyle(size: state.fontSize))
         }

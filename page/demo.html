@@ -1,7 +1,7 @@
 <div id="demo" aria-label="Animated demonstration of Tomster Commander">
 <div id="stage">
   <div class="title"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wintitle">Tomster Commander</span></div>
-  <div class="bar"><b><img src="%s_house-fill%" alt="">Home</b><b><img src="%s_display%" alt="">Desktop</b><b><img src="%s_doc-text-fill%" alt="">Documents</b><b><img src="%s_arrow-down-circle-fill%" alt="">Downloads</b><b><img src="%s_square-grid-2x2-fill%" alt="">Applications</b><span class="sp"></span><em id="bFind"><img src="%s_magnifyingglass%" alt=""></em><em id="kAll"><img src="%s_checkmark-square-fill%" alt=""></em><em id="kNone"><img src="%s_square-dashed%" alt=""></em><em id="kSpec"><img src="%s_asterisk%" alt=""></em><s></s><em><img src="%s_arrow-clockwise%" alt=""></em><s></s><em id="bAA"><span><u>A</u>A</span></em><em id="bCols"><q></q></em><s></s><em id="bMap"><img src="%s_square-grid-2x2-fill%" alt=""></em><em id="bGlobe"><svg viewBox="0 0 28 28" width="24" height="24"><defs><radialGradient id="sea" cx=".35" cy=".3" r=".85"><stop stop-color="#8cccf5"/><stop offset="1" stop-color="#296bb2"/></radialGradient></defs><circle cx="14" cy="14" r="11" fill="url(#sea)" stroke="#1f528c"/><path d="M4 10 8 5l6 1-2 4-3 1 1 3-4-1zM11 16l4 .5 1 3-3 5-1.5-3.500zM17 6l5 1 3 5-4 0-1-2-3 0zM18 13l5 .5 1 3-3 4.500-2-4z" fill="#73bd5c"/><g transform="rotate(-26 14 14)"><path d="M27 12.6A13.5 5.3 0 0 1 3 17" fill="none" stroke="#ee6b2e" stroke-width="1.6"/><circle cx="3" cy="17" r="2.2" fill="#ee6b2e"/></g></svg></em><s></s><em><img src="%s_list-bullet-rectangle%" alt=""></em><em id="bQueue"><img src="%s_arrow-up-arrow-down%" alt=""></em></div>
+  <div class="bar"><b><img src="%s_house-fill%" alt="">Home</b><b><img src="%s_display%" alt="">Desktop</b><b><img src="%s_doc-text-fill%" alt="">Documents</b><b><img src="%s_arrow-down-circle-fill%" alt="">Downloads</b><b><img src="%s_square-grid-2x2-fill%" alt="">Applications</b><span class="sp"></span><em id="bFind"><img src="%s_magnifyingglass%" alt=""></em><em id="kAll"><img src="%s_checkmark-square-fill%" alt=""></em><em id="kNone"><img src="%s_square-dashed%" alt=""></em><em id="kSpec"><img src="%s_asterisk%" alt=""></em><s></s><em><img src="%s_arrow-clockwise%" alt=""></em><s></s><em id="bAA"><span><u>A</u>A</span></em><em id="bCols"><q></q></em><s></s><em id="bMap"><img src="%s_square-grid-2x2-fill%" alt=""></em><em id="bGlobe"><img src="%s_globe%" alt=""></em><s></s><em><img src="%s_list-bullet-rectangle%" alt=""></em><em id="bQueue"><img src="%s_arrow-up-arrow-down%" alt=""></em></div>
   <div class="panels"><div class="panel" id="L"></div><div class="panel" id="R"></div></div>
   <div class="keys"><b id="k5">F5 Copy</b><b>F6 Move</b><b>F7 New folder</b><b>F8 Delete</b><b>⌘B Branch</b><b>⌘F1 / ⌘F2 Drives</b></div>
   <div id="preview" class="pop"></div>
@@ -35,7 +35,6 @@
 #stage .bar b img{width:14px;height:14px}#stage .bar em img{width:15px;height:15px}
 #stage .bar{gap:5px}#stage .bar s{width:1px;height:18px;background:#cfccbd;margin:0 4px}
 #stage .bar u{text-decoration:none;font-size:9px}
-.bar #bGlobe{border:0;background:none}
 #stage .bar q{width:14px;height:13px;quotes:none;background:repeating-linear-gradient(#4f8dbd 0 2px,transparent 2px 4px);-webkit-mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px);mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px)}
 #stage .drives span img{width:12px;height:12px;vertical-align:-1px;margin-right:5px}
 #stage .drives span.sel img.dk{filter:invert(1)}#stage .drives img.tail{margin:0 0 0 7px}
@@ -112,7 +111,7 @@
 #world{display:block;margin:0 10px;width:1050px;height:534px;border:0;border-radius:12px;background:#ece9d8;pointer-events:none}
 #chooser{left:390px;top:200px;width:320px;padding:16px;text-align:center;z-index:4}
 .pick{display:flex;gap:8px;align-items:center;justify-content:center;background:#4f8dbd;color:#fff;border-radius:6px;padding:4px;margin:10px 0}
-#chooser .ok{display:inline-block;padding:4px 26px}
+#stage #chooser .ok{display:inline-block;padding:4px 26px;background:linear-gradient(#d9ebff,#a8ccea);border-color:#7ba7cd}
 #which{display:none;position:absolute;inset:80px 10px 60px;background:#ece9d8;border-radius:12px;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:2}
 #stage #which .ok{flex:0 0 auto;width:220px}
 #menu hr{border:0;border-top:1px solid #d5d2c2;margin:4px 6px}

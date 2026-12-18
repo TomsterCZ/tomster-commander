@@ -70,7 +70,7 @@ struct ShortcutBar: View {
                     roundIcon { Image(systemName: "square.grid.2x2.fill").font(.system(size: state.fontSize - 1, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Disk analyzer — what takes the space")
                 Button { TravelWindow.shared.choose() } label: {
-                    GlobeIcon().frame(width: state.fontSize * 2.1, height: state.fontSize * 2.1)
+                    roundIcon { Image(systemName: "globe").font(.system(size: state.fontSize, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Travel map — draw the journeys in a folder of photos")
             }
             sep
@@ -242,43 +242,6 @@ struct TwoColumnsIcon: View {
                     ForEach(0..<4, id: \.self) { _ in Capsule().frame(width: 5.5, height: 1.8) }
                 }
             }
-        }
-    }
-}
-
-/// The travel map's button: a little blue planet with a flight looping round it.
-struct GlobeIcon: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, r = w * 0.40, c = CGPoint(x: w / 2, y: size.height / 2)
-            let sphere = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-            ctx.fill(sphere, with: .radialGradient(
-                Gradient(colors: [Color(red: 0.55, green: 0.80, blue: 0.96), Color(red: 0.16, green: 0.42, blue: 0.70)]),
-                center: CGPoint(x: c.x - r * 0.35, y: c.y - r * 0.4), startRadius: 0, endRadius: r * 1.7))
-            var land = ctx
-            land.clip(to: sphere)
-            func blob(_ points: [(Double, Double)]) {
-                var p = Path()
-                p.addLines(points.map { CGPoint(x: c.x + $0.0 * r, y: c.y + $0.1 * r) })
-                p.closeSubpath()
-                land.fill(p, with: .color(Color(red: 0.45, green: 0.74, blue: 0.36)))
-            }
-            blob([(-0.95, -0.35), (-0.5, -0.75), (-0.05, -0.62), (-0.2, -0.28), (-0.45, -0.2), (-0.42, 0.05), (-0.75, -0.02)])
-            blob([(-0.35, 0.18), (-0.05, 0.22), (0.05, 0.45), (-0.18, 0.85), (-0.3, 0.55)])
-            blob([(0.25, -0.7), (0.72, -0.62), (0.98, -0.2), (0.62, -0.18), (0.5, -0.38), (0.2, -0.4)])
-            blob([(0.3, -0.05), (0.68, 0.0), (0.78, 0.3), (0.52, 0.66), (0.36, 0.3)])
-            var meridian = Path(ellipseIn: CGRect(x: c.x - r * 0.45, y: c.y - r, width: r * 0.9, height: 2 * r))
-            meridian.move(to: CGPoint(x: c.x - r, y: c.y)); meridian.addLine(to: CGPoint(x: c.x + r, y: c.y))
-            land.stroke(meridian, with: .color(.white.opacity(0.35)), lineWidth: 0.7)
-            ctx.stroke(sphere, with: .color(Color(red: 0.12, green: 0.32, blue: 0.55)), lineWidth: 0.8)
-            // the flight path, with the traveller on it
-            var flight = Path()
-            flight.addArc(center: .zero, radius: 1, startAngle: .degrees(-15), endAngle: .degrees(215), clockwise: false)
-            let tilt = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: -0.45).scaledBy(x: w * 0.49, y: w * 0.19)
-            ctx.stroke(flight.applying(tilt), with: .color(Color(red: 0.93, green: 0.42, blue: 0.18)), lineWidth: 1.4)
-            let dot = CGPoint(x: cos(215 * Double.pi / 180), y: sin(215 * Double.pi / 180)).applying(tilt)
-            ctx.fill(Path(ellipseIn: CGRect(x: dot.x - 2.3, y: dot.y - 2.3, width: 4.6, height: 4.6)),
-                     with: .color(Color(red: 0.93, green: 0.42, blue: 0.18)))
         }
     }
 }
