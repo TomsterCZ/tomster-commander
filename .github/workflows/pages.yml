@@ -18,7 +18,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 page/build_page.py && mkdir site && cp build/page.html site/index.html
+      - run: python3 page/build_page.py && mkdir site && cp build/page.html site/index.html && cp -R build/map site/map
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

@@ -326,6 +326,10 @@ final class Pane: ObservableObject {
     func cycleFont() { fontLevel = (fontLevel + 1) % 5 }
     /// Names only, flowed into two columns.
     @Published var compact = UserDefaults.standard.bool(forKey: "compact") { didSet { UserDefaults.standard.set(compact, forKey: "compact." + key) } }
+    var columnRows = 1          // rows per column in the two-column view, measured by the list
+    /// Left and right: the neighbouring column in the two-column view, else the top or bottom of the list.
+    var sideStep: Int { compact ? columnRows : 1_000_000 }
+    var pageStep: Int { compact ? columnRows * 2 : 15 }
     @Published var renamingID: String?
     var lastClickID: String?
     var lastClickTime = Date.distantPast

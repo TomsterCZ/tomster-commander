@@ -201,10 +201,12 @@ final class AppState: ObservableObject {
             switch e.keyCode {
             case 126: current.move(-1, extend: true)
             case 125: current.move(1, extend: true)
-            case 116: current.move(-15, extend: true)
-            case 121: current.move(15, extend: true)
-            case 123, 115: current.move(-1_000_000, extend: true)
-            case 124, 119: current.move(1_000_000, extend: true)
+            case 116: current.move(-current.pageStep, extend: true)
+            case 121: current.move(current.pageStep, extend: true)
+            case 123: current.move(-current.sideStep, extend: true)
+            case 115: current.move(-1_000_000, extend: true)
+            case 124: current.move(current.sideStep, extend: true)
+            case 119: current.move(1_000_000, extend: true)
             default: return false
             }
             return true
@@ -214,10 +216,10 @@ final class AppState: ObservableObject {
         switch e.keyCode {
         case 126: current.move(-1)
         case 125: current.move(1)
-        case 116: current.move(-15)          // Page Up
-        case 121: current.move(15)           // Page Down
-        case 123: current.move(-1_000_000)   // Left arrow: jump to the top
-        case 124: current.move(1_000_000)    // Right arrow: jump to the bottom
+        case 116: current.move(-current.pageStep)          // Page Up
+        case 121: current.move(current.pageStep)           // Page Down
+        case 123: current.move(-current.sideStep)   // Left: a column back in two-column view, else the top
+        case 124: current.move(current.sideStep)    // Right: a column on in two-column view, else the bottom
         case 115: current.move(-1_000_000)   // Home
         case 119: current.move(1_000_000)    // End
         case 36, 76: current.open()          // Return / Enter

@@ -23,7 +23,7 @@ sections=[
 "Refresh with <kbd>⌘R</kbd> or the refresh button"]),
 ("Look of the lists",[
 "Font button: five list sizes, set for each panel separately",
-"Names-only view in two columns",
+"Names-only view in two columns: runs top to bottom, then to the right, scrolls sideways; arrows move as they point",
 "<kbd>⌘+</kbd>, <kbd>⌘−</kbd>, <kbd>⌘0</kbd> change the text size of the whole window",
 "Full name shown on hover when it is cut off",
 "Files carry the icon of the app that opens them",
@@ -133,6 +133,8 @@ logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 demo = (root / "page/demo.html").read_text()      # the animated 30-second tour
 for icon in (root / "page/icons").glob("*.png"):              # the icons the app itself shows
     demo = demo.replace(f"%i_{icon.stem}%", "data:image/png;base64," + base64.b64encode(icon.read_bytes()).decode())
+for sym in (root / "page/sym").glob("*.png"):                # the app's button symbols
+    demo = demo.replace(f"%s_{sym.stem}%", "data:image/png;base64," + base64.b64encode(sym.read_bytes()).decode())
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
@@ -164,4 +166,21 @@ cd tomster-commander
 </main></body></html>"""
 (root / "build").mkdir(exist_ok=True)
 (root / "build/page.html").write_text(page)
+# The travel map in the animation is the app's own map page, fed with a made-up trip.
+import json, shutil, datetime as dt
+TRIP = [(50.08,14.43,"2019-03-02","CZE"),(48.86,2.35,"2019-05-11","FRA"),(51.51,-0.13,"2019-05-19","GBR"),(64.13,-21.9,"2019-08-02","ISL"),
+        (50.08,14.43,"2019-09-01","CZE"),(41.39,2.17,"2020-02-14","ESP"),(38.72,-9.14,"2020-02-20","PRT"),(50.08,14.43,"2020-03-01","CZE"),
+        (37.98,23.73,"2021-06-05","GRC"),(50.08,14.43,"2021-06-20","CZE"),(40.71,-74.0,"2022-09-01","USA"),(25.76,-80.19,"2022-09-08","USA"),
+        (21.16,-86.85,"2022-09-15","MEX"),(19.43,-99.13,"2022-09-25","MEX"),(37.77,-122.42,"2023-04-03","USA"),(21.31,-157.86,"2023-04-12","USA"),
+        (35.68,139.69,"2023-04-25","JPN"),(50.08,14.43,"2023-05-05","CZE"),(30.04,31.24,"2024-01-11","EGY"),(-1.29,36.82,"2024-01-19","KEN"),
+        (-33.92,18.42,"2024-02-02","ZAF"),(50.08,14.43,"2024-02-15","CZE"),(13.75,100.5,"2025-01-10","THA"),(-8.65,115.22,"2025-01-18","IDN"),
+        (-33.87,151.21,"2025-02-03","AUS"),(-36.85,174.76,"2025-02-12","NZL"),(-33.45,-70.67,"2025-02-25","CHL"),(-22.91,-43.17,"2025-03-08","BRA"),
+        (50.08,14.43,"2025-03-20","CZE")]
+day = lambda d: (dt.date.fromisoformat(d) - dt.date(2000, 1, 1)).days
+stops = [[la, lo, day(d), day(d) + 3, 12 + (i * 37) % 260, cc] for i, (la, lo, d, cc) in enumerate(TRIP)]
+data = json.dumps({"stops": stops, "epoch": "2000-01-01", "points": sum(s[4] for s in stops)}, separators=(",", ":"))
+world = (root / "Resources/map/index.html").read_text().replace("/*__DATA__*/null", data).replace("__PRIVACY__", "A made-up trip")
+(root / "build/map").mkdir(exist_ok=True)
+(root / "build/map/index.html").write_text(world)
+shutil.copytree(root / "Resources/map/data", root / "build/map/data", dirs_exist_ok=True)
 print(version, len(releases), "releases,", len(page), "bytes")

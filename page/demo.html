@@ -1,16 +1,24 @@
 <div id="demo" aria-label="Animated demonstration of Tomster Commander">
 <div id="stage">
   <div class="title"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wintitle">Tomster Commander</span></div>
-  <div class="bar"><b>🏠 Home</b><b>🖥 Desktop</b><b>📄 Documents</b><b>⬇️ Downloads</b><span class="sp"></span><em>☑</em><em>⬚</em><em id="kSpec">✱</em><em>↻</em><em id="bAA">AA</em><em id="bCols">☷</em><em id="bMap">▦</em><em>🌐</em><em id="bFind">⌕</em><em>≣</em><em id="bQueue">⇅</em></div>
+  <div class="bar"><b><img src="%s_house-fill%" alt="">Home</b><b><img src="%s_display%" alt="">Desktop</b><b><img src="%s_doc-text-fill%" alt="">Documents</b><b><img src="%s_arrow-down-circle-fill%" alt="">Downloads</b><b><img src="%s_square-grid-2x2-fill%" alt="">Applications</b><span class="sp"></span><em id="kAll"><img src="%s_checkmark-square-fill%" alt=""></em><em id="kNone"><img src="%s_square-dashed%" alt=""></em><em id="kSpec"><img src="%s_asterisk%" alt=""></em><s></s><em><img src="%s_arrow-clockwise%" alt=""></em><s></s><em id="bAA"><span><u>A</u>A</span></em><em id="bCols"><q></q></em><s></s><em id="bMap"><img src="%s_square-grid-2x2-fill%" alt=""></em><em id="bGlobe"><img src="%s_globe%" alt=""></em><em id="bFind"><img src="%s_magnifyingglass%" alt=""></em><s></s><em><img src="%s_list-bullet-rectangle%" alt=""></em><em id="bQueue"><img src="%s_arrow-up-arrow-down%" alt=""></em></div>
   <div class="panels"><div class="panel" id="L"></div><div class="panel" id="R"></div></div>
   <div class="keys"><b id="k5">F5 Copy</b><b>F6 Move</b><b>F7 New folder</b><b>F8 Delete</b><b>⌘B Branch</b><b>⌘F1 / ⌘F2 Drives</b></div>
   <div id="preview" class="pop"></div>
   <div id="dialog" class="pop">Select special<div class="field" id="mask"></div><b class="ok" id="ok">Select</b></div>
-  <div id="menu" class="pop"><p>Open</p><p>Show in Finder</p><p id="mVlc">Play in VLC</p><p>Copy to Other Panel</p><p>Rename…</p><p>Move to Trash</p></div>
+  <div id="menu" class="pop"><p>Open</p><p id="mVlc">Play in VLC</p><p>Show in Finder</p><p>Copy Path</p><hr><p>Copy to Other Panel</p><p>Move to Other Panel</p><p>Rename…</p><hr><p>New Folder</p><hr><p>Move to Trash</p></div>
   <div id="vlc" class="pop"><div class="vtitle">VLC · playlist</div><div class="screen"><span>▶</span></div><div id="vlist"></div></div>
   <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
-  <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57"></i><span>Find Files</span></div><div class="row2">Search for: <div class="field" id="query"></div><b class="ok" id="go">Search</b></div><div id="hits"></div></div>
-  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">Macintosh HD</b><b class="ok">Junk Drawer</b><b class="ok">▲ Up</b><span>Macintosh HD</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div class="stats"><p><b>● <span>Photos</span></b>212 GB · 47%</p><p><b>● <span>Programs</span></b>98 GB · 22%</p><p><b>● <span>Videos</span></b>64 GB · 14%</p><p><b>● <span>Other</span></b>41 GB · 9%</p><p><b>● <span>Archives</span></b>36 GB · 8%</p></div><div id="tiles"></div></div><div class="abox info"><b>Macintosh HD · 451 GB</b><span>Screenshots of things to remember</span><span>212 GB</span><span>Games I will finish</span><span>98 GB</span><span>Cat videos</span><span>64 GB</span></div></div>
+  <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57" id="findClose"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Find Files</span></div>
+    <div class="row2"><label>Search in:</label><div class="field" id="where">/Users/you</div><b class="ok">Browse…</b><b class="ok">Active panel</b><b class="ok">Other panel</b></div>
+    <div class="row2"><label>Search for:</label><div class="field" id="query"></div><b class="ok" id="go">Search</b></div>
+    <div class="row3"><label></label><span class="chk on">✓</span>Subfolders<span class="chk"></span>Hidden files<small>*  any characters&nbsp;&nbsp;&nbsp;?  one character&nbsp;&nbsp;&nbsp;;  separates masks</small></div>
+    <div class="table"><div class="th"><span>Name</span><span>Folder</span><span>Size</span><span>Modified</span></div><div id="hits"></div></div>
+    <div class="row4"><small id="fstat"></small><b class="ok" id="gofile">Go to file</b></div></div>
+  <div id="travel" class="pop win"><div class="title"><i style="background:#ff5f57" id="travelClose"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Travel Map</span></div>
+    <div class="row2"><b class="ok">Choose folder…</b><span>\Users\you\Holiday Photos</span></div><iframe id="world" src="map/index.html" title="Travel map with a made-up trip" scrolling="no" tabindex="-1"></iframe></div>
+  <div id="chooser" class="pop">Choose a folder with photos and videos<div class="pick"><i class="fo"></i>Holiday Photos</div><b class="ok" id="draw">Draw map</b></div>
+  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">Macintosh HD</b><b class="ok">Junk Drawer</b><b class="ok">▲ Up</b><span>Macintosh HD</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div class="stats"><p><b>● <span>Photos</span></b>212 GB · 47%</p><p><b>● <span>Programs</span></b>98 GB · 22%</p><p><b>● <span>Videos</span></b>64 GB · 14%</p><p><b>● <span>Other</span></b>41 GB · 9%</p><p><b>● <span>Archives</span></b>36 GB · 8%</p></div><div id="tiles"></div></div><div id="which"><strong>Which drive?</strong><b class="ok" id="hd">Macintosh HD</b><b class="ok">Junk Drawer</b></div><div class="abox info"><b>Macintosh HD · 451 GB</b><span>Screenshots of things to remember</span><span>212 GB</span><span>Games I will finish</span><span>98 GB</span><span>Cat videos</span><span>64 GB</span></div></div>
   <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
 </div>
 <button id="pause" type="button">Pause</button>
@@ -23,7 +31,14 @@
 #stage .title i{width:12px;height:12px;border-radius:50%}
 #stage .title span{position:absolute;left:0;right:0;text-align:center}
 #stage .bar{display:flex;gap:8px;align-items:center;padding:12px 10px 8px}
-#stage .bar b{font-weight:400;background:#f7f6ee;border:1px solid #cfdae3;border-radius:8px;padding:4px 11px}
+#stage .bar b{font-weight:400;background:#f7f6ee;border:1px solid #cfdae3;border-radius:8px;padding:4px 9px;display:flex;align-items:center;gap:5px}
+#stage .bar b img{width:14px;height:14px}#stage .bar em img{width:15px;height:15px}
+#stage .bar{gap:5px}#stage .bar s{width:1px;height:18px;background:#cfccbd;margin:0 4px}
+#stage .bar u{text-decoration:none;font-size:9px}
+#stage .bar q{width:14px;height:13px;quotes:none;background:repeating-linear-gradient(#4f8dbd 0 2px,transparent 2px 4px);-webkit-mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px);mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px)}
+#stage .drives span img{width:12px;height:12px;vertical-align:-1px;margin-right:5px}
+#stage .drives span.sel img.dk{filter:invert(1)}#stage .drives img.tail{margin:0 0 0 7px}
+#stage .r img.upi{width:13px;height:13px}.on .r.cur img.upi{filter:invert(1)}
 #stage .sp{flex:1}
 #stage em{font-style:normal;width:28px;height:28px;border-radius:50%;border:1px solid #bfd0de;background:#f7f6ee;color:#4f8dbd;display:grid;place-items:center;font-weight:bold}
 #stage .panels{display:flex;gap:8px;padding:0 10px;height:524px}
@@ -36,13 +51,14 @@
 .on .path{background:linear-gradient(#6ea2cc,#4b86b6);color:#fff}
 .cols,.r{display:grid;grid-template-columns:20px 1fr 36px 56px 70px;gap:6px;align-items:center;padding:0 10px}
 .cols{height:22px;color:#777;border-bottom:1px solid #d7d4c6}
-.list{flex:1;min-height:0;background:#fff;padding:3px 0;overflow:hidden}
+.list{position:relative;flex:1;min-height:0;background:#fff;padding:3px 0;overflow:hidden}
 .cols span{white-space:nowrap}.cols .by{color:#000}
+.panel.tiny .list{font-size:9px}.panel.tiny.small .r{height:13.5px}.panel.tiny.small .fi{width:12px;height:12px}
 .panel.small .list{font-size:10.5px}.panel.small .r{height:16px}.panel.small .fi{width:14px;height:14px}
-.panel.two .list{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;align-content:start}
+.panel.two .list{display:grid;grid-auto-flow:column;grid-auto-columns:50%;align-content:start;justify-content:start}
 .panel.two .r{grid-template-columns:20px 1fr;margin:0 2px}
-.panel.two .cols span:nth-child(n+3),.panel.two .r span:nth-child(n+3){display:none}
-.panel.two .cols{grid-template-columns:20px 1fr}
+.panel.two .r span:nth-child(n+3){display:none}
+.panel.two .cols{grid-template-columns:20px 1fr 32px 42px 58px}
 .r{height:22px;white-space:nowrap;margin:0 4px;padding:0 6px;border-radius:5px}
 .r span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
 .r.cur{background:#d9d9dc}
@@ -63,6 +79,7 @@
 #preview .strip i{height:40px;background-size:auto 100%;opacity:0;transition:opacity .2s}
 #preview p{margin:4px 0 0;text-align:center}
 #dialog{left:400px;top:230px;width:300px;padding:16px;text-align:center}
+#stage .win label{width:78px;text-align:right}
 #stage .field{background:#fff;border:2px solid #8fb4e3;border-radius:6px;padding:3px 8px;margin:8px 0;min-height:26px;text-align:left;flex:1}
 #dialog .ok{display:inline-block;padding:4px 30px}
 #menu{width:180px;padding:5px}
@@ -76,10 +93,28 @@
 .track{height:7px;background:#d6d3c6;border-radius:4px;margin:8px 0;overflow:hidden}
 #qbar{height:100%;width:0;background:#4f8dbd}
 #stage .win{left:190px;top:80px;width:720px;height:470px;overflow:hidden}
-#find .row2{display:flex;gap:10px;align-items:center;padding:10px 14px}
-#find .row2 .ok{flex:0 0 90px}
-#hits{margin:0 14px;background:#fff;border-radius:8px;height:350px;padding:8px 0}
-#hits div{padding:3px 14px;display:flex;justify-content:space-between}
+.row2{display:flex;gap:8px;align-items:center;padding:8px 12px 0}
+#stage .row2 .ok,#stage .row4 .ok{flex:0 0 auto;padding:4px 12px}
+#stage .row2 .field{margin:0}
+.row3{display:flex;gap:7px;align-items:center;padding:9px 12px}
+.row3 small{margin-left:10px;color:#777}
+.chk{width:14px;height:14px;border-radius:4px;background:#d5d3c6;display:grid;place-items:center;font-size:10px;margin-left:8px;color:#fff}.chk.on{background:#2f7cf6}
+.table{margin:0 12px;background:#fff;border:1px solid #d5d2c2;border-radius:10px;height:372px;overflow:hidden}
+.th,#hits div{display:grid;grid-template-columns:1.3fr 2fr 70px 116px;gap:8px;padding:2px 14px;white-space:nowrap}
+.th{border-bottom:1px solid #e3e1d5;padding:6px 14px}
+#hits div:nth-child(odd){background:#f4f6f6}#hits div.sel{background:#4f8dbd;color:#fff}
+#hits span{overflow:hidden;text-overflow:ellipsis}#hits img,#hits i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+.row4{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+#stage #find{left:110px;top:44px;width:880px;height:580px}
+#stage #travel{left:14px;top:14px;width:1072px;height:622px;visibility:hidden;display:block}
+#travel .row2{padding:8px 10px}
+#world{display:block;margin:0 10px;width:1050px;height:534px;border:0;border-radius:12px;background:#0a141c;pointer-events:none}
+#chooser{left:390px;top:200px;width:320px;padding:16px;text-align:center;z-index:4}
+.pick{display:flex;gap:8px;align-items:center;justify-content:center;background:#4f8dbd;color:#fff;border-radius:6px;padding:4px;margin:10px 0}
+#chooser .ok{display:inline-block;padding:4px 26px}
+#which{display:none;position:absolute;inset:80px 10px 60px;background:#ece9d8;border-radius:12px;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:2}
+#stage #which .ok{flex:0 0 auto;width:220px}
+#menu hr{border:0;border-top:1px solid #d5d2c2;margin:4px 6px}
 .abar{display:flex;gap:8px;align-items:center;padding:8px 10px}
 #stage .abar .ok{flex:0 0 auto}
 .abar .chosen{font-weight:400;background:#4f8dbd;color:#fff;border-radius:7px;padding:5px 9px}
@@ -91,7 +126,8 @@
 .legend{display:flex;gap:1px;height:8px;border-radius:3px;overflow:hidden;margin-bottom:6px}
 #tiles{position:relative;height:196px}
 #tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
-#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .65s cubic-bezier(.4,0,.2,1)}
+#query.all{background:#b3d4ff}
+#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .55s cubic-bezier(.4,0,.2,1)}
 #mouse.click path{fill:#d4f716}
 #pause{position:absolute;right:0;bottom:-30px;background:none;border:0;color:#969cab;font:13px -apple-system,sans-serif;cursor:pointer}
 </style>
@@ -104,7 +140,7 @@ addEventListener('resize',fit);fit();
 $('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause'};
 if('IntersectionObserver' in window)new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(demo);
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
-async function wait(ms){await tick(ms*.72);      // overall pace
+async function wait(ms){await tick(ms*.6);      // overall pace
   while(paused||!visible)await tick(200)}
 
 /* the pretend disks: [name, extension or 'dir', size] */
@@ -121,6 +157,15 @@ const videos=L([],['Alps, no drone was used|mp4|48 MB','cliffs, wind, regret|mp4
 const work=L(['Meetings that were emails','Ideas at 3 AM','Synergy','Reply All Incidents'],['New Document (12)|docx|14 KB','quarterly vibes|pptx|4,3 MB','resignation draft|docx|22 KB','agenda for the agenda|docx|31 KB','circle back|txt|1 KB','org chart (abstract art)|pptx|12 MB','roadmap, probably|xlsx|220 KB','team building, sorry|pptx|8,8 MB','timesheet fiction|xlsx|64 KB','very important|bin|3 KB']);
 const usb=L(['Backup of Backup','Backup of Backup of Backup','Old laptop (haunted)','CDs from 2004'],['wedding video, final cut 2|mov|9,8 GB','DO NOT DELETE|bin|0 KB','drivers for a printer|exe|310 MB','holiday_2009|zip|1,4 GB','mixtape for no one|zip|96 MB','taxes but older|xlsx|51 KB','winamp skins|zip|12 MB']);
 const zip=L([],['motivation|txt|0 bytes','coffee|exe|1 KB','excuses|docx|2,4 MB','is it Friday yet|txt|1 KB','plan B|md|2 KB','plan C through Z|md|90 KB']);
+/* plenty of everything, so that scrolling, sorting and two columns have something to show */
+const many=(a,b,ext,n,sizes)=>Array.from({length:n},(_,i)=>`${a[i%a.length]} ${b[(i*7+Math.floor(i/a.length))%b.length]}|${ext[(i*5)%ext.length]}|${sizes[(i*3)%sizes.length]}`);
+const more=(list,extra)=>{const dirs=list.filter(f=>f[1]==='dir'),files=list.filter(f=>f[1]!=='dir'&&f[1]!=='up').concat(extra.map(f=>f.split('|')));return[up,...dirs.sort(byName),...files.sort(byName)]};
+const docSizes=['4 KB','18 KB','96 KB','640 KB','1,2 MB','6,4 MB','37 MB'];
+Object.assign(home,more(home,many(['meeting','recipe','invoice','poem','manifesto','diary','checklist','backup'],['for later','draft 2','nobody read','(copy)','v3 final','in Klingon','by the cat','2019'],['docx','txt','pdf','xlsx','md','zip','json'],44,docSizes)));
+Object.assign(work,more(work,many(['synergy','budget','roadmap','offsite','KPI','retro','onboarding','strategy'],['deck','minutes','forecast','(do not send)','final','v12','for the boss','appendix'],['pptx','xlsx','docx','pdf','txt'],46,docSizes)));
+Object.assign(usb,more(usb,many(['photos','installer','driver','mp3 mix','savegame','thesis','scan','old site'],['2004','2007','copy','(broken)','burned CD','misc','keep!','DONOTOPEN'],['zip','exe','mp3','rar','iso','dmg','bin','arj','7z'],46,['1,4 GB','96 MB','310 MB','12 MB','700 MB','3,2 MB'])));
+Object.assign(photos,more(photos,many(['IMG','sunset','dog','lunch','window','door','cloud','museum'],['0412','again','blurry','from the car','number 7','with thumb','night','(1)'],['jpg','heic','jpg','png'],40,['900 KB','2,2 MB','3,0 MB','4,6 MB'])));
+Object.assign(videos,more(videos,many(['outtakes','timelapse','walk','train window','concert','ferry','market','fireworks'],['part 1','part 2','shaky','vertical','no sound','4K','(long)','again'],['txt','json','md','jpg'],26,['2 KB','40 KB','1,1 MB','3 KB'])));
 const unit={bytes:1,KB:1e3,MB:1e6,GB:1e9};
 const bytes=f=>{const[n,u]=f[2].split(' ');return parseFloat(n.replace(',','.'))*(unit[u]||0)};
 const day=f=>{let h=7;for(const c of f[0])h=(h*31+c.charCodeAt(0))%100003;return new Date(2024,0,1+h%1080)};
@@ -129,13 +174,17 @@ const icons={jpg:'%i_jpg%',mp4:'%i_mp4%',mkv:'%i_mkv%',mov:'%i_mov%',zip:'%i_zip
 
 const P={L:{},R:{}};let active='L';
 function draw(id){
-  const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'')+(p.small?' small':'')+(p.two?' two':'');
+  const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'')+(p.small?' small':'')+(p.small>1?' tiny':'')+(p.two?' two':'');
   const rows=p.items.map((f,i)=>{
-    const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'↰':`<img class="fi" src="${icons[f[1]]||icons.bin}" alt="">`;
+    const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'<img class="upi" src="%s_arrow-turn-left-up%" alt="">':`<img class="fi" src="${icons[f[1]]||icons.bin}" alt="">`;
     const name=f[1]==='dir'?`[${f[0]}]`:f[1]==='up'?'[..]':f[0];
-    return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span><span>${date(f)}</span></div>`}).join('');
+    return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${p.two&&!/dir|up/.test(f[1])?name+'.'+f[1]:name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span><span>${date(f)}</span></div>`}).join('');
   const head=[['name','Name'],['ext','Ext'],['size','Size'],['date','Modified']].map(([k,t])=>`<span data-k="${k}" class="${p.sort===k?'by':''}">${t}${p.sort===k?(k==='name'?' ^':' v'):''}</span>`).join('');
-  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}">⛁ Macintosh HD</span><span class="usb ${p.usb?'sel':''}">⛃ Junk Drawer ⏏</span></div><div class="path">${p.path}</div><div class="cols"><span></span>${head}</div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
+  const was=el.querySelector('.list')?.scrollTop||0,wasLeft=el.querySelector('.list')?.scrollLeft||0;
+  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}"><img class="${p.usb?'dk':''}" src="%s_internaldrive-fill%" style="filter:${p.usb?'brightness(0)':'none'}" alt="">Macintosh HD</span><span class="usb ${p.usb?'sel':''}"><img class="dk" src="%s_externaldrive-fill%" alt="">Junk Drawer<img class="tail dk" src="%s_pencil-circle-fill%" alt=""><img class="tail dk" src="%s_eject%" alt=""></span></div><div class="path">${p.path}</div><div class="cols"><span></span>${head}</div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
+  const list=el.querySelector('.list');
+  if(p.two){const h=list.querySelector('.r').offsetHeight;p.rows=Math.max(1,Math.floor((list.clientHeight-6)/h));list.style.gridTemplateRows=`repeat(${p.rows},${h}px)`;list.scrollLeft=wasLeft}
+  else list.scrollTop=was;
 }
 /* column click: folders stay on top, files are reordered */
 function sortBy(id,k){
@@ -145,14 +194,20 @@ function sortBy(id,k){
 }
 const header=(id,k)=>$(id).querySelector(`[data-k="${k}"]`);
 const idx=(id,name)=>P[id].items.findIndex(f=>f[0]===name);
+/* keep the cursor row in view, as the app does */
+function follow(id){const list=$(id).querySelector('.list'),r=list.querySelector('.cur');if(!r)return;
+  if(P[id].two){const w=list.clientWidth/2,c=Math.floor(+r.dataset.i/P[id].rows)*w;if(c<list.scrollLeft)list.scrollLeft=c;else if(c+w>list.scrollLeft+list.clientWidth+1)list.scrollLeft=c+w-list.clientWidth;return}const t=r.offsetTop-list.offsetTop;if(t<list.scrollTop+4||t+r.offsetHeight>list.scrollTop+list.clientHeight-4)list.scrollTop=Math.max(0,t-list.clientHeight/2)}
 const both=()=>{draw('L');draw('R')};
-function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,sort:'name',cur:0,marked:new Set(),usb:!!isUsb});draw(id)}
+function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,sort:'name',cur:0,marked:new Set(),usb:!!isUsb});draw(id);$(id).querySelector('.list').scrollTop=0}
 const row=(id,i)=>$(id).querySelector(`[data-i="${i}"]`);
 function at(el,dx,dy){const a=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return[(a.left-s.left)/scale+(dx??a.width/scale*.4),(a.top-s.top)/scale+(dy??a.height/scale*.5)]}
-async function move(el,dx,dy){const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(960)}
+async function move(el,dx,dy){
+  const list=el.closest&&el.closest('.list');          // bring a row into view before pointing at it
+  if(list){const t=el.offsetTop-list.offsetTop;if(t<list.scrollTop||t+el.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=Math.max(0,t-list.clientHeight/2)}
+  const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(960)}
 async function click(el,times=1){await move(el);for(let i=0;i<times;i++){$('mouse').classList.add('click');await wait(90);$('mouse').classList.remove('click');await wait(70)}}
 async function press(el){el.classList.add('hit');await wait(220);el.classList.remove('hit')}
-function point(id,i){active=id;P[id].cur=i;both()}
+function point(id,i){active=id;P[id].cur=i;both();follow('L');follow('R')}
 async function walk(id,to,ms=110){const p=P[id];while(p.cur!==to){point(id,p.cur+Math.sign(to-p.cur));await wait(ms)}}
 async function type(el,text){el.textContent='';for(const c of text){el.textContent+=c;await wait(110)}}
 const show=(id,on=true)=>$(id).style.display=on?'block':'none';
@@ -173,53 +228,73 @@ async function hover(i){
 }
 
 function reset(){
-  ['preview','dialog','menu','vlc','queue','find','map'].forEach(i=>show(i,false));
+  ['preview','dialog','menu','vlc','queue','find','map','chooser'].forEach(i=>show(i,false));$('travel').style.visibility='hidden';$('which').style.display='none';
   active='L';for(const k of['L','R'])P[k].small=P[k].two=false;open('R','\\Users\\you\\Work',work.slice());open('L','\\Users\\you',home.slice());
 }
 
 async function loop(){
   reset();$('mouse').style.transform='translate(560px,330px)';await wait(700);
-  /* columns, smaller font, two columns */
-  const column=async k=>{await click(header('L',k));sortBy('L',k);await wait(850)};
-  await column('size');await column('date');await column('ext');await column('name');
-  await click($('bAA'));await press($('bAA'));P.L.small=true;draw('L');await wait(1100);
-  await click($('bCols'));await press($('bCols'));P.L.two=true;draw('L');await wait(900);
-  for(const i of[9,14,20,25]){point('L',i);await wait(260)}
-  await wait(500);await click($('bCols'));P.L.two=false;draw('L');await wait(200);await click($('bAA'));P.L.small=false;point('L',0);
+  /* sorting, smaller font, two columns: first one panel, then the other */
+  const showcase=async(id,keys)=>{
+    active=id;both();
+    for(const k of keys){await click(header(id,k));sortBy(id,k);await wait(650)}
+    for(let n=0;n<2;n++){await click($('bAA'));await press($('bAA'));P[id].small=n+1;draw(id);await wait(550)}
+    await click($('bCols'));await press($('bCols'));P[id].two=true;draw(id);await wait(700);
+    /* arrow keys: down the column, then right across the columns (the list slides sideways), and back */
+    const go=async(step,times,ms)=>{for(let k=0;k<times;k++){point(id,Math.max(0,Math.min(P[id].items.length-1,P[id].cur+step())));await wait(ms)}};
+    await go(()=>1,6,110);await go(()=>P[id].rows,4,330);await go(()=>1,3,110);await go(()=>-P[id].rows,4,260);
+    await wait(300);await click($('bCols'));P[id].two=false;draw(id);await click($('bAA'));P[id].small=0;point(id,0);
+  };
+  await showcase('L',['size','date','name']);
+  await showcase('R',['ext','size','name']);
+  /* mark everything, and unmark */
+  active='L';both();await click($('kAll'));await press($('kAll'));P.L.marked=new Set(P.L.items.map((f,i)=>i).slice(1));draw('L');await wait(700);
+  await click($('kNone'));await press($('kNone'));P.L.marked=new Set();draw('L');await wait(200);
   /* walk down, open the photos, look at them */
   await walk('L',idx('L','Holiday Photos'));await click(row('L',idx('L','Holiday Photos')),2);open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
   for(const name of Object.keys(pic).sort((a,b)=>idx('L',a)-idx('L',b)))await hover(idx('L',name));
   show('preview',false);await click(row('L',0),2);open('L','\\Users\\you',home.slice());
   /* other panel, external drive */
   point('R',0);await wait(300);await click($('R').querySelector('.usb'));open('R','\\Volumes\\Junk Drawer',usb.slice(),true);
-  await walk('R',idx('R','wedding video, final cut 2'),120);await wait(500);
+  await walk('R',idx('R','wedding video, final cut 2'),35);await wait(500);
   /* the important videos */
   await click(row('L',idx('L','definitely not cat videos')),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
   for(const n of Object.keys(clip))await frames(idx('L',n));show('preview',false);
   await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await click($('ok'));await press($('ok'));show('dialog',false);
-  const vids=videos.map((f,i)=>/mp4|mkv/.test(f[1])?i:-1).filter(i=>i>=0);
+  const vids=P.L.items.map((f,i)=>/mp4|mkv/.test(f[1])?i:-1).filter(i=>i>=0);
   P.L.marked=new Set(vids);point('L',vids[0]);await wait(500);
   const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
-  $('vlist').innerHTML=vids.map((v,n)=>(n?'&nbsp;&nbsp;&nbsp;':'▶ ')+videos[v][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
+  $('vlist').innerHTML=vids.map((v,n)=>(n?'&nbsp;&nbsp;&nbsp;':'▶ ')+P.L.items[v][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
   /* F5 to the drive */
   await click($('k5'));await press($('k5'));$('qtitle').textContent=`Copy ${vids.length} items → Junk Drawer`;show('queue');
   for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. No drone was harmed.';
-    if(n%4===0&&vids[n/4-1]!==undefined){P.R.items.push(videos[vids[n/4-1]]);draw('R')}await wait(95)}
+    if(n%4===0&&vids[n/4-1]!==undefined){P.R.items.push(P.L.items[vids[n/4-1]]);draw('R');const l=$('R').querySelector('.list');l.scrollTop=l.scrollHeight}await wait(95)}
   await wait(700);show('queue',false);P.L.marked=new Set();
   /* an archive opens like a folder */
   await click(row('L',0),2);open('L','\\Users\\you',home.slice());await wait(200);
-  const mon=idx('L','Monday');await walk('L',mon,55);await click(row('L',mon),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',idx('L','is it Friday yet'),200);await wait(600);
+  const mon=idx('L','Monday');await walk('L',mon,25);await click(row('L',mon),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',idx('L','is it Friday yet'),200);await wait(600);
   /* search */
-  await click($('bFind'));await press($('bFind'));$('hits').innerHTML='';$('query').textContent='*.*';show('find');await wait(400);await type($('query'),'*final*');await click($('go'));await press($('go'));
-  for(const[n,s]of[['budget_final_FINAL_v7.xlsx','96 KB'],['final_FINAL_v8_no_really.xlsx','97 KB'],['thesis FINAL (2) use this one.docx','1,1 MB'],['final boss.sav','12 KB'],['wedding video, final cut 2.mov','9,8 GB']]){$('hits').insertAdjacentHTML('beforeend',`<div><span>${n}</span><span>${s}</span></div>`);await wait(220)}
-  await wait(900);show('find',false);
+  await click($('bFind'));await press($('bFind'));$('hits').innerHTML='';$('fstat').textContent='';$('query').textContent='*.*';$('query').classList.add('all');show('find');await wait(700);
+  $('query').classList.remove('all');await type($('query'),'*final*');await click($('go'));await press($('go'));
+  const found=[['budget_final_FINAL_v7','xlsx','\\Users\\you','96 KB'],['untitled (final)','docx','\\Users\\you','640 KB'],['budget final','pdf','\\Users\\you\\Work','18 KB'],['roadmap final','pptx','\\Users\\you\\Work','6,4 MB'],['KPI v3 final','xlsx','\\Users\\you\\Work','96 KB'],['wedding video, final cut 2','mov','\\Volumes\\Junk Drawer','9,8 GB'],['final boss','bin','\\Volumes\\Junk Drawer','12 KB'],['meeting v3 final','docx','\\Users\\you','4 KB'],['semi-final results','txt','\\Users\\you\\Documents','2 KB'],['final_FINAL_v8_no_really','xlsx','\\Users\\you\\Desktop','97 KB'],['thesis FINAL (2) use this one','docx','\\Users\\you\\Documents','1,1 MB'],['finally cleaned the garage','jpg','\\Users\\you\\Holiday Photos','3,0 MB'],['the final countdown','mp3','\\Volumes\\Junk Drawer','6,4 MB']];
+  let n=0;for(const[name,ext,dir,size]of found){$('hits').insertAdjacentHTML('beforeend',`<div><span><img src="${icons[ext]}" alt="">${name}.${ext}</span><span>${dir}</span><span>${size}</span><span>${date([name,ext])} 1${n%10}:3${n%6}</span></div>`);$('fstat').textContent=`${++n} found · searching…`;await wait(110)}
+  $('fstat').textContent=`Done — ${n} found`;await wait(500);await click($('hits').children[5]);$('hits').children[5].classList.add('sel');await wait(900);await click($('findClose'));show('find',false);
   /* what eats the disk */
   await click($('bMap'));await press($('bMap'));
   $('tiles').innerHTML=[[0,0,46,100,'#a86bc4','Screenshots of things to remember<br>212 GB'],[46,0,32,62,'#4c8dcc','Games I will finish<br>98 GB'],[78,0,22,62,'#ee8c4d','Cat videos<br>64 GB'],[46,62,24,38,'#5cad66','node_modules<br>41 GB'],[70,62,19,38,'#b38c61','Downloads<br>???'],[89,62,11,38,'#9d9da3','Work<br>3 KB']]
     .map(t=>`<div style="left:${t[0]}%;top:${t[1]}%;width:${t[2]}%;height:${t[3]}%;background:${t[4]};opacity:0;transform:scale(.8)">${t[5]}</div>`).join('');
-  show('map');for(const d of $('tiles').children){await wait(130);d.style.opacity=1;d.style.transform='none'}
-  await move($('tiles').children[0]);await wait(1200);await click($('mapClose'));show('map',false);await wait(400);
+  $('which').style.display='flex';show('map');await wait(600);await click($('hd'));await press($('hd'));$('which').style.display='none';for(const d of $('tiles').children){await wait(130);d.style.opacity=1;d.style.transform='none'}
+  await move($('tiles').children[0]);await wait(1200);await click($('mapClose'));show('map',false);await wait(300);
+  /* where the photos were taken */
+  await click($('bGlobe'));await press($('bGlobe'));show('chooser');await wait(500);await click($('draw'));await press($('draw'));show('chooser',false);
+  $('travel').style.visibility='visible';
+  try{const w=$('world').contentWindow;w.eval("speed=4.5;head=null;playing=false;document.getElementById('all').click()");await wait(900);
+    const b=w.document.getElementById('play'),[fx,fy]=at($('world'),0,0),r=b.getBoundingClientRect();
+    $('mouse').style.transform=`translate(${fx+r.left+30}px,${fy+r.top+14}px)`;await wait(960);b.click();
+    await wait(7500);w.eval("playing=false;head=null;document.getElementById('all').click()");await wait(1800);
+  }catch(e){await wait(3000)}
+  await click($('travelClose'));$('travel').style.visibility='hidden';await wait(400);
 }
 (async()=>{for(;;)await loop()})();
 })();

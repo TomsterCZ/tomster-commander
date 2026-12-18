@@ -283,29 +283,37 @@ struct PaneView: View {
             Divider().opacity(0.6)
 
             ScrollViewReader { proxy in
-                ScrollView {
-                        Group { if pane.compact {
-                            let rows = (pane.items.count + 1) / 2          // reading order: left, right, next line
-                            LazyVStack(spacing: 0) {
-                                ForEach(0..<rows, id: \.self) { r in
-                                    HStack(spacing: 0) {
-                                        rowView(2 * r, pane.items[2 * r]).frame(maxWidth: .infinity)
-                                        Rectangle().fill(Color.black.opacity(0.08)).frame(width: 1)
-                                        if 2 * r + 1 < pane.items.count {
-                                            rowView(2 * r + 1, pane.items[2 * r + 1]).frame(maxWidth: .infinity)
-                                        } else {
-                                            Color.clear.frame(maxWidth: .infinity)
+                Group { if pane.compact {
+                    // Two columns visible: filled top to bottom, further columns to the right. Never scrolls down.
+                    GeometryReader { g in
+                        let rows = max(1, Int((g.size.height - 4) / (lf * 1.42)))
+                        let columns = (pane.items.count + rows - 1) / rows
+                        let _ = { pane.columnRows = rows }()
+                        ScrollView(.horizontal) {
+                            LazyHStack(alignment: .top, spacing: 0) {
+                                ForEach(0..<columns, id: \.self) { c in
+                                    VStack(spacing: 0) {
+                                        ForEach(Array(pane.items.enumerated())[(c * rows)..<min((c + 1) * rows, pane.items.count)], id: \.element.id) { idx, item in
+                                            rowView(idx, item)
                                         }
+                                        Spacer(minLength: 0)
                                     }
+                                    .frame(width: g.size.width / 2)
+                                    .overlay(alignment: .trailing) { Rectangle().fill(Color.black.opacity(0.08)).frame(width: 1) }
+                                    .id("column \(c)")
                                 }
                             }
-                        } else {
-                            LazyVStack(spacing: 0) {
-                                ForEach(Array(pane.items.enumerated()), id: \.element.id) { idx, item in rowView(idx, item) }
-                            }
-                        } }
-                    .padding(.vertical, 2)
-                }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                } else {
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(pane.items.enumerated()), id: \.element.id) { idx, item in rowView(idx, item) }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                } }
                 .background(Color.white)
                 .contextMenu {
                     Button("New Folder") { state.active = side; state.newFolder() }
@@ -317,6 +325,7 @@ struct PaneView: View {
                 .onChange(of: pane.selected) { _ in scrollToSelection(proxy) }
                 .onChange(of: pane.generation) { _ in scrollToSelection(proxy) }
                 .onChange(of: state.active) { _ in if isActive { scrollToSelection(proxy) } }   // Tab: show the cursor where it was
+                .onChange(of: pane.compact) { _ in DispatchQueue.main.async { scrollToSelection(proxy) } }
             }
 
             if let note = pane.note {
@@ -400,9 +409,9 @@ struct PaneView: View {
     }
 
     private func scrollToSelection(_ proxy: ScrollViewProxy) {
-        if pane.items.indices.contains(pane.selected) {
-            proxy.scrollTo(pane.items[pane.selected].id)
-        }
+        guard pane.items.indices.contains(pane.selected) else { return }
+        if pane.compact { proxy.scrollTo("column \(pane.selected / max(1, pane.columnRows))") }
+        else { proxy.scrollTo(pane.items[pane.selected].id) }
     }
 }
 

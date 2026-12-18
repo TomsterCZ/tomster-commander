@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-18
+
+- Two-column view: files run top to bottom and continue to the right; the list scrolls sideways only, and the arrow keys move in the direction they point
+
 ## [0.3.1] - 2026-12-18
 
 - Select all, Deselect all and Select special are now round buttons at the top
