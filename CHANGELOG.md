@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.12] - 2026-12-18
+
+- A "⇧F8 Delete forever" button in the bottom bar
+
 ## [0.5.11] - 2026-12-18 23:30
 
 - The queue pop-up that opens by itself closes again after two seconds (it stays while the pointer is on it, and comes back if something fails)

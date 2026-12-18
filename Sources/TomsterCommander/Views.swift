@@ -220,6 +220,7 @@ struct ContentView: View {
                 fButton("F6 Move") { state.copyOrMove(move: true) }
                 fButton("F7 New folder") { state.newFolder() }
                 fButton("F8 Delete") { state.delete() }
+                fButton("⇧F8 Delete forever") { state.deletePermanently() }
                 fButton("⌘B Branch") { state.current.toggleBranch() }
                 fButton("⌘F1 / ⌘F2 Drives") { state.showDrives(state.active) }
             }
