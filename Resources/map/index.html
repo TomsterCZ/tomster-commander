@@ -288,7 +288,7 @@ function onHover(e){
  const tip=$('tip');
  if(best){const s=S[best.i];const nm=nameOf(s[5]);
   if(tip.dataset.stop!==String(best.i)){tip.dataset.stop=best.i;
-   const have=s[6]||(DATA.samples?Math.min(24,s[4]):0),src=n=>DATA.samples?DATA.samples[(best.i+n)%DATA.samples.length]:`thumb/${best.i}/${n}`;
+   const have=s[6]||(DATA.samples?Math.min(36,s[4]):0),first=DATA.samples?(DATA.used=(DATA.used||0)+have)-have:0,src=n=>DATA.samples?DATA.samples[(first+n)%DATA.samples.length]:`thumb/${best.i}/${n}`;   // never the same picture twice
    tip.innerHTML=`<b>${nm||'Stop'}</b><br>${dstr(s[2])}${s[3]!==s[2]?' → '+dstr(s[3]):''}<br>${s[4].toLocaleString()} photos${have&&have<s[4]?' · showing '+have:''}`
     +(have?`<div class="shots">${Array.from({length:have},(_,n)=>`<img src="${src(n)}" alt="">`).join('')}</div>`:'')}
   tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;

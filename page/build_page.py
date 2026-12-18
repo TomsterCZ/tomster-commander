@@ -141,6 +141,9 @@ for icon in (root / "page/icons").glob("*.png"):              # the icons the ap
     demo = demo.replace(f"%i_{icon.stem}%", "data:image/png;base64," + base64.b64encode(icon.read_bytes()).decode())
 for sym in (root / "page/sym").glob("*.png"):                # the app's button symbols
     demo = demo.replace(f"%s_{sym.stem}%", "data:image/png;base64," + base64.b64encode(sym.read_bytes()).decode())
+for shot in (root / "page/vlc").glob("*.jpg"):                  # real VLC window, three moments
+    demo = demo.replace(f"%vlc{shot.stem}%", "data:image/jpeg;base64," + base64.b64encode(shot.read_bytes()).decode())
+demo = demo.replace("%appicon%", "data:image/png;base64," + base64.b64encode((root / "page/logo.png").read_bytes()).decode())
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
@@ -192,8 +195,9 @@ def far(a, b):
 stops = [[la, lo, day(d), day(d) + 3, 12 + (i * 37) % 260, cc, 0, int(i > 0 and far(TRIP[i-1], (la, lo)) >= 900)]
          for i, (la, lo, d, cc) in enumerate(TRIP)]
 data = json.dumps({"stops": stops, "epoch": "2000-01-01", "points": sum(s[4] for s in stops)}, separators=(",", ":"))
-shutil.copytree(root / "page/photos", root / "build/map/photos", dirs_exist_ok=True)
-samples = json.dumps([f"photos/{p.name}" for p in sorted((root / "page/photos").glob("*.jpg"))])
+shutil.rmtree(root / "build/map/photos", ignore_errors=True)
+shutil.copytree(root / "page/mapphotos", root / "build/map/photos")
+samples = json.dumps([f"photos/{p.name}" for p in sorted((root / "page/mapphotos").glob("*.jpg"))])
 data = data[:-1] + ',"samples":' + samples + "}"
 world = (root / "Resources/map/index.html").read_text().replace("/*__DATA__*/null", data).replace("__PRIVACY__", "A made-up trip")
 (root / "build/map/index.html").write_text(world)
