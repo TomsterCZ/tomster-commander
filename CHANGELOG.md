@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.3.10] - 2026-12-18
+## [0.3.10] - 2026-12-18 14:42
 
 - Enabling writing on NTFS drives is built into the app: no separate script needed, and it says what to install if the driver is missing
 
