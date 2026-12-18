@@ -400,6 +400,8 @@ struct PaneView: View {
                 onRename: { name in pane.renamingID = nil; state.active = side; state.performRename(item, name, in: pane) },
                 onCancelRename: { pane.renamingID = nil })
             .id(item.id)
+            .onAppear { if !item.isParent && Phone.isPhone(item.url) { pane.phoneRow(item.id, visible: true) } }
+            .onDisappear { if !item.isParent && Phone.isPhone(item.url) { pane.phoneRow(item.id, visible: false) } }
             .onTapGesture(count: 2) { FastTip.shared.hide(); HoverPreview.shared.hide(); state.active = side; pane.click(idx); pane.open() }
             .onTapGesture {
                 FastTip.shared.hide(); HoverPreview.shared.hide()
@@ -534,6 +536,7 @@ struct RowView: View {
 
     private var sizeText: String {
         if item.isParent { return "" }
+        if item.phonePending { return "…" }
         if item.isDir {
             if let s = folderSize { return formatSize(s) }
             return computing ? "…" : "<DIR>"

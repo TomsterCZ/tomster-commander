@@ -70,19 +70,18 @@ final class HoverPreview {
                 defer { if let temporary { try? FileManager.default.removeItem(at: temporary) } }
                 if phone {
                     let source = url
-                    let probe = Task.detached { () -> CGImage? in
-                        guard let data = try? Phone.shared.prefix(source), !Task.isCancelled else { return nil }
-                        let src = CGImageSourceCreateIncremental(nil)
-                        CGImageSourceUpdateData(src, data as CFData, false)
-                        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
-                                                        kCGImageSourceCreateThumbnailWithTransform: true,
-                                                        kCGImageSourceThumbnailMaxPixelSize: 420]
-                        return CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary)
+                    let probe = Task.detached(priority: .userInitiated) { () -> (CGImage?, Phone.PreviewSeed?) in
+                        var thumbnail: CGImage?
+                        let seed = try? Phone.shared.prefix(source) { data, complete in
+                            let (image, done) = Self.phoneThumbnail(data, complete: complete)
+                            thumbnail = image
+                            return done
+                        }
+                        return (thumbnail, seed)
                     }
-                    let embedded = await withTaskCancellationHandler { await probe.value } onCancel: { probe.cancel() }
+                    let (embedded, seed) = await withTaskCancellationHandler { await probe.value } onCancel: { probe.cancel() }
                     guard !Task.isCancelled else { return }
                     if let embedded {
-                        PhoneTrace.shared.log("preview.embedded")
                         self?.model.image = NSImage(cgImage: embedded, size: NSSize(width: embedded.width, height: embedded.height))
                         self?.present()
                         return
@@ -91,8 +90,13 @@ final class HoverPreview {
                     do { try await Task.sleep(nanoseconds: 550_000_000) } catch { return }
                     let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + source.pathExtension)
                     temporary = copy
-                    let fetch = Task.detached {
-                        try Phone.shared.download(source, to: copy, preview: true) { _ in }
+                    let fetch = Task.detached(priority: .userInitiated) {
+                        do {
+                            try Phone.shared.download(source, to: copy, preview: true, seed: seed) { _ in }
+                        } catch is Phone.PreviewPositionError {
+                            try Task.checkCancellation()
+                            try Phone.shared.download(source, to: copy, preview: true) { _ in }
+                        }
                     }
                     let result = await withTaskCancellationHandler { await fetch.result } onCancel: { fetch.cancel() }
                     guard case .success = result, !Task.isCancelled else { return }
@@ -191,6 +195,26 @@ final class HoverPreview {
         let data = out.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         return data.isEmpty ? nil : data
+    }
+
+    // JPEG: once the start-of-scan marker is reached the EXIF header is complete.
+    // HEIC: the thumbnail item can follow the metadata box, so keep feeding ImageIO.
+    nonisolated private static func phoneThumbnail(_ data: Data, complete: Bool) -> (CGImage?, Bool) {
+        let jpeg = data.starts(with: [0xff, 0xd8])
+        let heif = data.count >= 12 && data[4..<8].elementsEqual("ftyp".utf8)
+        let src = CGImageSourceCreateIncremental(nil)
+        CGImageSourceUpdateData(src, data as CFData, complete)
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageIfAbsent: complete,
+                                       kCGImageSourceCreateThumbnailWithTransform: true,
+                                       kCGImageSourceThumbnailMaxPixelSize: 420]
+        if CGImageSourceGetCount(src) > 0,
+           let image = CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary) {
+            PhoneTrace.shared.log(complete ? "preview.small" : "preview.embedded",
+                                  "type=\(jpeg ? "JPEG" : heif ? "HEIF" : "other") bytes=\(data.count)")
+            return (image, true)
+        }
+        if jpeg { return (nil, Phone.jpegHeaderComplete(data)) }
+        return (nil, !heif)
     }
 
     nonisolated private static func thumbnail(_ url: URL, max: Int) -> CGImage? {
