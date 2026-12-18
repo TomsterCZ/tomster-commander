@@ -47,8 +47,8 @@ label.t{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer}
 #spark{position:absolute;left:0;right:0;top:2px;width:100%;height:18px;opacity:.8;pointer-events:none}
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.28);padding:8px 10px;border-radius:10px;font-size:12px;display:none;z-index:5}
 #tip b{font-size:13px}
-#tip .shots{display:grid;grid-template-columns:repeat(6,58px);gap:2px;margin-top:6px}
-#tip .shots img{width:58px;height:58px;object-fit:cover;border:1.5px solid #000}
+#tip .shots{display:grid;grid-template-columns:repeat(10,min(54px,8vh,8vw));gap:2px;margin-top:6px}
+#tip .shots img{width:100%;aspect-ratio:1;height:auto;object-fit:cover;border:1.5px solid #000}
 /* with pictures there is no box: they just hang over the map, the caption gets a light halo to stay readable */
 #tip:has(.shots){background:none;border:0;box-shadow:none;padding:0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 9px #fff}
 #priv{position:fixed;right:16px;top:74px;font-size:11px;color:var(--dim);z-index:2}
@@ -288,7 +288,7 @@ function onHover(e){
  const tip=$('tip');
  if(best){const s=S[best.i];const nm=nameOf(s[5]);
   if(tip.dataset.stop!==String(best.i)){tip.dataset.stop=best.i;
-   const have=s[6]||(DATA.samples?Math.min(36,s[4]):0),first=DATA.samples?(DATA.used=(DATA.used||0)+have)-have:0,src=n=>DATA.samples?DATA.samples[(first+n)%DATA.samples.length]:`thumb/${best.i}/${n}`;   // never the same picture twice
+   const have=s[6]||(DATA.samples?Math.min(60,s[4]):0),first=DATA.samples?(DATA.used=(DATA.used||0)+have)-have:0,src=n=>DATA.samples?DATA.samples[(first+n)%DATA.samples.length]:`thumb/${best.i}/${n}`;   // never the same picture twice
    tip.innerHTML=`<b>${nm||'Stop'}</b><br>${dstr(s[2])}${s[3]!==s[2]?' → '+dstr(s[3]):''}<br>${s[4].toLocaleString()} photos${have&&have<s[4]?' · showing '+have:''}`
     +(have?`<div class="shots">${Array.from({length:have},(_,n)=>`<img src="${src(n)}" alt="">`).join('')}</div>`:'')}
   tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;

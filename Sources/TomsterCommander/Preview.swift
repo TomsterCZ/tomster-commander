@@ -10,6 +10,16 @@ final class PreviewModel: ObservableObject {
     @Published var image: NSImage?
     @Published var frames: [NSImage?] = []
     @Published var caption = ""
+    @Published var scale: CGFloat = 1          // below 1 when the Commander window is too small for full size
+
+    /// The preview's size at scale 1, known from its content, so it can be placed before it is drawn.
+    var naturalSize: CGSize {
+        if let img = image {
+            let k = min(1, 420 / max(img.size.width, img.size.height, 1))
+            return CGSize(width: img.size.width * k + 16, height: img.size.height * k + 16)
+        }
+        return CGSize(width: 5 * 118 + 4 * 3 + 16, height: 2 * 70 + 3 + 16)
+    }
 }
 
 @MainActor
@@ -164,20 +174,23 @@ final class HoverPreview {
             p.level = .statusBar; p.ignoresMouseEvents = true
             p.collectionBehavior = [.canJoinAllSpaces, .transient]
             let host = NSHostingView(rootView: PreviewView(model: model))
+            host.sizingOptions = []             // the size is set here, never by the content on its own
             p.contentView = host
             panel = p
         }
-        guard let host = p.contentView as? NSHostingView<PreviewView> else { return }
-        let size = host.fittingSize
         let mouse = NSEvent.mouseLocation
-        var origin = NSPoint(x: mouse.x + 14, y: mouse.y - size.height - 40)
-        if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main {
-            let f = screen.visibleFrame
-            if origin.x + size.width > f.maxX - 6 { origin.x = mouse.x - size.width - 14 }      // flip to the left of the pointer
-            if origin.y < f.minY + 6 { origin.y = mouse.y + 24 }                                // flip above the pointer
-            origin.x = min(max(origin.x, f.minX + 6), f.maxX - size.width - 6)                  // and always keep it fully on screen
-            origin.y = min(max(origin.y, f.minY + 6), f.maxY - size.height - 6)
-        }
+        // the room there is: inside the Commander window, and on the screen
+        let screen = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?.visibleFrame ?? .zero
+        let window = NSApp.windows.first { $0.isVisible && !($0 is NSPanel) && !($0 is AuxWindow) && $0.frame.contains(mouse) }
+        let room = (window.map { $0.frame.intersection(screen) } ?? screen).insetBy(dx: 8, dy: 8)
+        let natural = model.naturalSize
+        model.scale = min(1, room.width / natural.width, room.height / natural.height)
+        let size = CGSize(width: (natural.width * model.scale).rounded(), height: (natural.height * model.scale).rounded())
+        var origin = NSPoint(x: mouse.x + 14, y: mouse.y - size.height - 30)
+        if origin.x + size.width > room.maxX { origin.x = mouse.x - size.width - 14 }        // left of the pointer
+        if origin.y < room.minY { origin.y = mouse.y + 24 }                                  // above the pointer
+        origin.x = max(room.minX, min(origin.x, room.maxX - size.width))                     // and always inside
+        origin.y = max(room.minY, min(origin.y, room.maxY - size.height))
         p.setFrame(NSRect(origin: origin, size: size), display: true)
         p.orderFrontRegardless()
     }
@@ -186,6 +199,13 @@ final class HoverPreview {
 struct PreviewView: View {
     @ObservedObject var model: PreviewModel
     var body: some View {
+        content
+            .fixedSize()
+            .scaleEffect(model.scale, anchor: .topLeading)
+            .frame(width: model.naturalSize.width * model.scale, height: model.naturalSize.height * model.scale, alignment: .topLeading)
+    }
+
+    private var content: some View {
         VStack(spacing: 6) {
             if let img = model.image {
                 let k = min(1, 420 / max(img.size.width, img.size.height, 1))

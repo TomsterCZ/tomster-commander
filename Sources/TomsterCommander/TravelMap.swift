@@ -16,7 +16,7 @@ enum TravelData {
         static func == (a: Shot, b: Shot) -> Bool { a.taken == b.taken && a.lat == b.lat && a.lon == b.lon }
         func hash(into h: inout Hasher) { h.combine(taken); h.combine(lat); h.combine(lon) }
     }
-    static let previews = 36          // pictures shown when the pointer rests on a stop
+    static let previews = 60          // pictures shown when the pointer rests on a stop
 
     static func mediaFiles(_ folder: URL) -> [URL] {
         guard let en = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.contentTypeKey],

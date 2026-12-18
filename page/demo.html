@@ -16,7 +16,7 @@
     <div class="table"><div class="th"><span>Name</span><span>Folder</span><span>Size</span><span>Modified</span></div><div id="hits"></div></div>
     <div class="row4"><small id="fstat"></small><b class="ok" id="gofile">Go to file</b></div></div>
   <div id="travel" class="pop win"><div class="title"><i style="background:#ff5f57" id="travelClose"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Travel Map</span></div>
-    <div class="row2"><b class="ok">Choose folder…</b><span>\Users\you\Holiday Photos</span><span class="sp"></span><b class="ok">Export video…</b></div><div id="picker"><div class="pdrives"><span class="sel">Macintosh HD</span><span>Junk Drawer</span></div><div class="ppath">\Users\you</div><div id="plist"></div><div class="pbuttons"><b class="ok tint" id="draw"></b><b class="ok">Cancel</b></div></div><iframe id="world" src="map/index.html" title="Travel map with a made-up trip" scrolling="no" tabindex="-1"></iframe></div>
+    <div class="row2"><b class="ok">Choose folder…</b><span>\Users\you\Holiday Photos</span><span class="sp"></span><b class="ok">Export video…</b></div><div id="picker"><div class="pdrives"><span class="sel">Macintosh HD</span><span>Junk Drawer</span></div><div class="ppath">\Users\you</div><div id="plist"></div><div class="pbuttons"><b class="ok tint" id="draw"></b><b class="ok">Cancel</b></div></div><iframe id="world" src="map/index.html?v=%mapv%" title="Travel map with a made-up trip" scrolling="no" tabindex="-1"></iframe></div>
   <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">Macintosh HD</b><b class="ok">Junk Drawer</b><b class="ok">▲ Up</b><span>Macintosh HD</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div class="stats"><p><b>● <span>Photos</span></b>212 GB · 47%</p><p><b>● <span>Programs</span></b>98 GB · 22%</p><p><b>● <span>Videos</span></b>64 GB · 14%</p><p><b>● <span>Other</span></b>41 GB · 9%</p><p><b>● <span>Archives</span></b>36 GB · 8%</p></div><div id="tiles"></div></div><div id="which"><strong>Which drive?</strong><b class="ok" id="hd">Macintosh HD</b><b class="ok">Junk Drawer</b></div><div class="abox info"><b>Macintosh HD · 451 GB</b><span>Screenshots of things to remember</span><span>212 GB</span><span>Games I will finish</span><span>98 GB</span><span>Cat videos</span><span>64 GB</span></div></div>
   <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
 </div>
@@ -73,7 +73,7 @@
 #stage .hit{background:#9cc3e2!important;border-color:#2f6c9c!important;transform:translateY(1px)}
 #stage .pop{position:absolute;display:none;background:#f6f5ee;border:1px solid #b9b6a8;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.35);z-index:3}
 #preview{width:230px;padding:6px;background:#fff}
-#preview img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:6px}
+#preview img{display:block;width:100%;height:170px;object-fit:cover;border-radius:6px}
 #preview .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 #preview .strip i{height:40px;background-size:auto 100%;opacity:0;transition:opacity .2s}
 #preview p{margin:4px 0 0;text-align:center}
@@ -216,7 +216,9 @@ const show=(id,on=true)=>$(id).style.display=on?'block':'none';
 
 const pic={'frozen but fine':'%frost%','breakfast I did not cook':'%breakfast%','pink house, no reason':'%house%','all the crayons':'%street%'};
 const clip={'Alps, no drone was used':'%alps%','cliffs, wind, regret':'%cliffs%'};
-function popup(i,html){const pv=$('preview');pv.innerHTML=html;show('preview');const[x,y]=at(row('L',i),300,0);pv.style.left=x+'px';pv.style.top=Math.min(y-20,610-pv.offsetHeight)+'px'}
+/* nothing that pops up may reach past the Commander window */
+function keepInside(el,x,y){el.style.left=Math.max(8,Math.min(x,1100-el.offsetWidth-8))+'px';el.style.top=Math.max(40,Math.min(y,650-el.offsetHeight-8))+'px'}
+function popup(i,html){const pv=$('preview');pv.innerHTML=html;show('preview');const[x,y]=at(row('L',i),300,0);keepInside(pv,x,y-20)}
 /* video: a strip of ten frames that fill in one by one */
 async function frames(i){
   await move(row('L',i),120);const name=P.L.items[i][0];
@@ -270,7 +272,7 @@ async function loop(){
   await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await press($('ok'));show('dialog',false);
   const vids=P.L.items.map((f,i)=>/mp4|mkv/.test(f[1])?i:-1).filter(i=>i>=0);
   P.L.marked=new Set(vids);point('L',vids[0]);await wait(500);
-  const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
+  const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);show('menu');keepInside($('menu'),mx,my);
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
   const moments=['%vlc1%','%vlc2%','%vlc3%'];$('vshot').src=moments[0];show('vlc');for(const m of moments){$('vshot').src=m;await wait(1100)}show('vlc',false);
   /* F5 to the drive */

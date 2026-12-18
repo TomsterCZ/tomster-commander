@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-12-18
+
+- Hover previews of pictures and videos always stay inside the Commander window, shrinking if the window is small; the same for the travel map's pictures
+- Travel map: up to 60 pictures on hover instead of 36
+
 ## [0.3.8] - 2026-12-18 13:54
 
 - Every window (main, search, disk analyzer, travel map) remembers its size and position, also after quitting

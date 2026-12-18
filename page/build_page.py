@@ -202,4 +202,7 @@ data = data[:-1] + ',"samples":' + samples + "}"
 world = (root / "Resources/map/index.html").read_text().replace("/*__DATA__*/null", data).replace("__PRIVACY__", "A made-up trip")
 (root / "build/map/index.html").write_text(world)
 shutil.copytree(root / "Resources/map/data", root / "build/map/data", dirs_exist_ok=True)
+import hashlib                       # a new map or new photos must not be served from the browser's cache
+page = page.replace("%mapv%", hashlib.sha1(world.encode()).hexdigest()[:8])
+(root / "build/page.html").write_text(page)
 print(version, len(releases), "releases,", len(page), "bytes")
