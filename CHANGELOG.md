@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-18
+
+- Travel map: the pictures on hover hang freely over the map in thin black frames, without a box around them
+
 ## [0.3.3] - 2026-12-18
 
 - Travel map wears the Commander's look: light map, grey panels, blue accents

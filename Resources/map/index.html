@@ -46,7 +46,9 @@ label.t{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer}
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 8px 26px rgba(0,0,0,.28);padding:8px 10px;border-radius:10px;font-size:12px;display:none;z-index:5}
 #tip b{font-size:13px}
 #tip .shots{display:grid;grid-template-columns:repeat(6,58px);gap:2px;margin-top:6px}
-#tip .shots img{width:58px;height:58px;object-fit:cover;border-radius:4px;background:#e4e2d5}
+#tip .shots img{width:58px;height:58px;object-fit:cover;border:1.5px solid #000}
+/* with pictures there is no box: they just hang over the map, the caption gets a light halo to stay readable */
+#tip:has(.shots){background:none;border:0;box-shadow:none;padding:0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 9px #fff}
 #priv{position:fixed;right:16px;top:74px;font-size:11px;color:var(--dim);z-index:2}
 @media(max-width:700px){.stats{margin-left:0}#priv{display:none}#side{width:150px}}
 </style>
