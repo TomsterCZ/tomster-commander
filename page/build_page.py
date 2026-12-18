@@ -146,13 +146,13 @@ for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomster Commander</title>
-<meta name="description" content="Tomster Commander, a two-panel file manager for macOS: latest version, release notes and features.">
+<meta name="description" content="Tomster Commander, much more than a file manager for macOS: latest version, release notes and features.">
 <link rel="icon" type="image/png" href="data:image/png;base64,{logo}">
 {CSS}</head><body><main>
 <header>
 <img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">
 <h1>Tomster Commander</h1>
-<p>A two-panel file manager for macOS.</p>
+<p>Much more than a file manager for macOS.</p>
 <span class="tag">Version {version} · {date}</span>
 </header>
 <div class="card source">

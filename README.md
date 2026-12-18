@@ -1,6 +1,6 @@
 # Tomster Commander
 
-A two-panel file manager for macOS, written in Swift and SwiftUI.
+Much more than a file manager for macOS. Written in Swift and SwiftUI.
 
 **[Overview and release notes](https://tomstercz.github.io/tomster-commander/)**
 
