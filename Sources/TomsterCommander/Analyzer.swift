@@ -298,52 +298,67 @@ struct AnalyzerView: View {
     @State private var hover: DNode?
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 8) {
             topBar
-            Divider()
             if model.scanning || model.current == nil {
                 VStack(spacing: 10) {
                     ProgressView()
                     Text("Scanning… \(model.files.formatted()) files · \(formatSize(model.bytes))").font(tcFont(13))
                     Text(model.path).font(tcFont(11)).foregroundColor(.secondary).lineLimit(1).truncationMode(.head).frame(maxWidth: 600)
                     Text("Folders macOS protects need Full Disk Access to be counted.").font(tcFont(11)).foregroundColor(.secondary)
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity).card(radius: 12)
             } else if let cur = model.current {
-                legend(cur)
-                TreemapView(node: cur, hover: $hover, onOpen: { n in
-                    if n.isDir, !n.children.isEmpty { model.current = n }
-                })
-                .padding(8)
-                Divider()
-                infoPanel(hover ?? cur)
+                VStack(spacing: 0) {
+                    legend(cur)
+                    TreemapView(node: cur, hover: $hover, onOpen: { n in
+                        if n.isDir, !n.children.isEmpty { model.current = n }
+                    })
+                    .padding(8)
+                }
+                .background(Color.white)
+                .card(radius: 12)
+                infoPanel(hover ?? cur).card(radius: 12)
             }
         }
+        .font(tcFont(state.fontSize))
+        .modifier(CommanderChrome(title: "Disk Analyzer"))
         .frame(minWidth: 720, minHeight: 520)
-        .background(Color(white: 0.96))
     }
 
     private var topBar: some View {
-        HStack(spacing: 10) {
-            Picker("", selection: Binding(get: { model.scope }, set: { model.scope = $0; model.run() })) {
-                Text("This folder").tag(0)
-                Text("Whole drive").tag(1)
-            }.pickerStyle(.segmented).frame(width: 220).labelsHidden()
-            Button { model.current = model.current?.parent } label: { Image(systemName: "chevron.up") }
+        HStack(spacing: 8) {
+            scopeButton("This folder", 0)
+            scopeButton("Whole drive", 1)
+            button("▲ Up") { model.current = model.current?.parent }
                 .disabled(model.current?.parent == nil || model.scanning).help("Up one level")
             if let cur = model.current {
-                Text(crumbs(cur)).font(tcFont(12)).lineLimit(1).truncationMode(.head)
+                Text(crumbs(cur)).lineLimit(1).truncationMode(.head)
             }
             Spacer()
             if let cur = model.current, cur.isDir {
-                Button("Show in panel") {
+                button("Show in panel") {
                     state.current.go(to: cur.url)
                     NSApp.activate(ignoringOtherApps: true)
                     NSApp.windows.first { !($0 is AuxWindow) && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
                 }
             }
-            Button { model.run() } label: { Image(systemName: "arrow.clockwise") }.help("Scan again").disabled(model.scanning)
+            button("Scan again") { model.run() }.disabled(model.scanning)
         }
-        .padding(10)
+    }
+
+    private func button(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
+    }
+
+    /// The chosen scope is shown filled in the Commander's blue, like the selected drive.
+    @ViewBuilder private func scopeButton(_ title: String, _ scope: Int) -> some View {
+        if model.scope == scope {
+            Text(title).font(tcFont(state.fontSize)).foregroundColor(.white)
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 7).fill(tcBlue))
+        } else {
+            button(title) { model.scope = scope; model.run() }
+        }
     }
 
     private func crumbs(_ n: DNode) -> String {

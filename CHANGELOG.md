@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-18
+
+- The disk analyzer now looks like the main window: blue title bar, grey background, same font, buttons and rounded boxes
+
 ## [0.2.5] - 2026-12-18
 
 - This page shows the app at work in a looping animation: folders, previews, external drive, selecting, VLC, copying, archives, search and the disk analyzer
