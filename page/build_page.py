@@ -148,6 +148,8 @@ for sym in (root / "page/sym").glob("*.png"):                # the app's button 
 for shot in (root / "page/vlc").glob("*.jpg"):                  # real VLC window, three moments
     demo = demo.replace(f"%vlc{shot.stem}%", "data:image/jpeg;base64," + base64.b64encode(shot.read_bytes()).decode())
 demo = demo.replace("%appicon%", "data:image/png;base64," + base64.b64encode((root / "page/logo.png").read_bytes()).decode())
+for strip in (root / "page/media").glob("strip_*.jpg"):        # ten frames of a real video
+    demo = demo.replace(f"%{strip.stem}%", "data:image/jpeg;base64," + base64.b64encode(strip.read_bytes()).decode())
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 
@@ -211,6 +213,7 @@ samples = json.dumps([f"photos/{p.name}" for p in sorted((root / "page/mapphotos
 data = data[:-1] + ',"samples":' + samples + "}"
 world = (root / "Resources/map/index.html").read_text().replace("/*__DATA__*/null", data).replace("__PRIVACY__", "A made-up trip")
 (root / "build/map/index.html").write_text(world)
+shutil.copy(root / "page/media/dive.mp4", root / "build/map/dive.mp4")
 shutil.copytree(root / "Resources/map/data", root / "build/map/data", dirs_exist_ok=True)
 import hashlib                       # a new map or new photos must not be served from the browser's cache
 page = page.replace("%mapv%", hashlib.sha1(world.encode()).hexdigest()[:8])

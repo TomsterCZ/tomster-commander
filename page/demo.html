@@ -7,7 +7,7 @@
   <div id="preview" class="pop"></div>
   <div id="dialog" class="pop"><img src="%appicon%" alt=""><strong>Select special</strong><small>*.jpg;*.png&nbsp;&nbsp;report*&nbsp;&nbsp;or just part of a name</small><div class="field" id="mask"></div><b class="ok" id="ok">Select</b></div>
   <div id="menu" class="pop"><p>Open</p><p id="mVlc">Play in VLC</p><p>Show in Finder</p><p>Copy Path</p><hr><p>Copy to Other Panel</p><p>Move to Other Panel</p><p>Rename…</p><hr><p>New Folder</p><hr><p>Move to Trash</p></div>
-  <div id="vlc" class="pop"><img id="vshot" src="%vlc1%" alt="VLC playing the selected videos"></div>
+  <div id="vlc" class="pop"><img id="vshot" src="%vlc1%" alt="VLC playing the selected videos"><video id="vvid" src="map/dive.mp4" muted playsinline preload="auto"></video></div>
   <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
   <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57" id="findClose"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Find Files</span></div>
     <div class="row2"><label>Search in:</label><div class="field" id="where">/Users/you</div><b class="ok">Browse…</b><b class="ok">Active panel</b><b class="ok">Other panel</b></div>
@@ -75,7 +75,7 @@
 #preview{width:230px;padding:6px;background:#fff}
 #preview img{display:block;width:100%;height:170px;object-fit:cover;border-radius:6px}
 #preview .strip{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
-#preview .strip i{height:40px;background-size:auto 100%;opacity:0;transition:opacity .2s}
+#preview .strip i{height:37px;background-size:1000% 100%;opacity:0;transition:opacity .2s}
 #preview p{margin:4px 0 0;text-align:center}
 #dialog{left:420px;top:170px;width:260px;padding:18px;text-align:center;border-radius:18px}
 #dialog img{width:56px;height:56px;border-radius:13px;display:block;margin:0 auto 8px}#dialog strong,#dialog small{display:block}#dialog small{color:#666;margin-top:4px}
@@ -85,7 +85,8 @@
 #menu{width:180px;padding:5px}
 #menu p{margin:0;padding:3px 10px;border-radius:5px}
 #menu p.hit{color:#fff;transform:none}
-#stage #vlc{left:200px;top:82px;width:700px;border:0;background:none;box-shadow:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+#vvid{position:absolute;left:0;width:100%;top:4.36%;height:90.11%;object-fit:cover}
+#stage #vlc{left:250px;top:72px;width:600px;border:0;background:none;box-shadow:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
 #vshot{display:block;width:100%}
 #queue{right:14px;top:80px;width:330px;padding:12px}
 .track{height:7px;background:#d6d3c6;border-radius:4px;margin:8px 0;overflow:hidden}
@@ -155,7 +156,7 @@ const home=L(['definitely not cat videos','Holiday Photos','New Folder (37)','Ta
  'install me maybe|exe|88 MB','lasagna research|pptx|37 MB','mystery cable photos|zip|412 MB','new year, same me|md|4 KB','passwords of my enemies|txt|0 KB','quarterly nap report|pptx|6,4 MB','screen recording 4 hours|mov|9,1 GB',
  'sock census|xlsx|27 KB','the big idea|docx|0 KB','untitled (final)|docx|640 KB','why is this so large|bin|48 GB','zz_do_not_scroll_here|txt|1 KB']);
 const photos=L([],['frozen but fine|jpg|3,2 MB','breakfast I did not cook|jpg|4,1 MB','pink house, no reason|jpg|2,8 MB','all the crayons|jpg|1,9 MB','IMG_0001 (thumb)|jpg|2,2 MB','IMG_0002 (also thumb)|jpg|2,1 MB','IMG_0003 (floor)|jpg|1,7 MB','receipt, very artistic|jpg|900 KB','screenshot of a screenshot|jpg|1,1 MB','sky (312 of 800)|jpg|3,0 MB']);
-const videos=L([],['Alps, no drone was used|mp4|48 MB','cliffs, wind, regret|mp4|52 MB','green hills forever|mkv|700 MB','colourful street walk|mp4|33 MB','the frozen summit|mp4|21 MB','director commentary|txt|2 KB','subtitles nobody asked for|txt|40 KB','thumbnail ideas|md|3 KB','upload later (2021)|txt|1 KB']);
+const videos=L([],['a perfect dive, probably|mp4|12 MB','rooftops by the sea|mp4|52 MB','Alps, no drone was used|mp4|48 MB','green hills forever|mkv|700 MB','colourful street walk|mp4|33 MB','the frozen summit|mp4|21 MB','director commentary|txt|2 KB','subtitles nobody asked for|txt|40 KB','thumbnail ideas|md|3 KB','upload later (2021)|txt|1 KB']);
 const work=L(['Meetings that were emails','Ideas at 3 AM','Synergy','Reply All Incidents'],['New Document (12)|docx|14 KB','quarterly vibes|pptx|4,3 MB','resignation draft|docx|22 KB','agenda for the agenda|docx|31 KB','circle back|txt|1 KB','org chart (abstract art)|pptx|12 MB','roadmap, probably|xlsx|220 KB','team building, sorry|pptx|8,8 MB','timesheet fiction|xlsx|64 KB','very important|bin|3 KB']);
 const usb=L(['Backup of Backup','Backup of Backup of Backup','Old laptop (haunted)','CDs from 2004'],['wedding video, final cut 2|mov|9,8 GB','DO NOT DELETE|bin|0 KB','drivers for a printer|exe|310 MB','holiday_2009|zip|1,4 GB','mixtape for no one|zip|96 MB','taxes but older|xlsx|51 KB','winamp skins|zip|12 MB']);
 const zip=L([],['motivation|txt|0 bytes','coffee|exe|1 KB','excuses|docx|2,4 MB','is it Friday yet|txt|1 KB','plan B|md|2 KB','plan C through Z|md|90 KB']);
@@ -215,14 +216,14 @@ async function type(el,text){el.textContent='';for(const c of text){el.textConte
 const show=(id,on=true)=>$(id).style.display=on?'block':'none';
 
 const pic={'frozen but fine':'%frost%','breakfast I did not cook':'%breakfast%','pink house, no reason':'%house%','all the crayons':'%street%'};
-const clip={'Alps, no drone was used':'%alps%','cliffs, wind, regret':'%cliffs%'};
+const clip={'a perfect dive, probably':'%strip_dive%','rooftops by the sea':'%strip_roofs%'};   // ten real frames each
 /* nothing that pops up may reach past the Commander window */
 function keepInside(el,x,y){el.style.left=Math.max(8,Math.min(x,1100-el.offsetWidth-8))+'px';el.style.top=Math.max(40,Math.min(y,650-el.offsetHeight-8))+'px'}
 function popup(i,html){const pv=$('preview');pv.innerHTML=html;show('preview');const[x,y]=at(row('L',i),300,0);keepInside(pv,x,y-20)}
 /* video: a strip of ten frames that fill in one by one */
 async function frames(i){
   await move(row('L',i),120);const name=P.L.items[i][0];
-  popup(i,`<div class="strip">${Array.from({length:10},(_,n)=>`<i style="background-image:url(${clip[name]});background-position:${n*100/9}% 50%"></i>`).join('')}</div><p>${name}.mp4</p>`);
+  popup(i,`<div class="strip">${Array.from({length:10},(_,n)=>`<i style="background-image:url(${clip[name]});background-position:${n*100/9}% 0"></i>`).join('')}</div><p>${name}.mp4</p>`);
   for(const f of $('preview').querySelectorAll('i')){f.style.opacity=1;await wait(90)}
   await wait(900);
 }
@@ -274,7 +275,7 @@ async function loop(){
   P.L.marked=new Set(vids);point('L',vids[0]);await wait(500);
   const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);show('menu');keepInside($('menu'),mx,my);
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
-  const moments=['%vlc1%','%vlc2%','%vlc3%'];$('vshot').src=moments[0];show('vlc');for(const m of moments){$('vshot').src=m;await wait(1100)}show('vlc',false);
+  const film=$('vvid');film.currentTime=0;show('vlc');film.play().catch(()=>{});await wait(7400);film.pause();show('vlc',false);
   /* F5 to the drive */
   await wait(300);await press($('k5'));$('qtitle').textContent=`Copy ${vids.length} items → Junk Drawer`;show('queue');
   for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. No drone was harmed.';
