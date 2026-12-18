@@ -164,6 +164,13 @@
         rings.push({ x: e.x, y: e.y, t: 0.25, life: 0.25, r: 34, color: '#fff3b0' });
         popup('-1', e.x + (Math.random() - 0.5) * 30, e.y + 20, 15, '#ffe27a', 0.5);
       }
+      if (e.type === 'strike') { // a comet of berry light from the hero into the boss
+        flash = 0.85; shake = 20; bossHurt = 0.5;
+        for (let i = 0; i <= 8; i++) burst(e.x + (e.tx - e.x) * i / 8, e.y + (e.ty - e.y) * i / 8, 9, i % 2 ? '#ff5fb0' : '#ffd35a', 90, 0.6);
+        for (const [r, color, life] of [[80, '#fff', 0.35], [180, '#ff5fb0', 0.6]]) rings.push({ x: e.tx, y: e.ty, t: life, life, r, color });
+        burst(e.tx, e.ty, 60, '#ff8fc8', 320, 0.9);
+        popup('BERRY STRIKE!  -' + Math.round(Sim.STRIKE * 100) + '%', WIDTH / 2, e.ty - 90, 28, '#ff8fc8', 1.6);
+      }
       if (e.type === 'shot') { burst(p.x, p.y + 18, 8, WORLDS[who].top, 110, 0.3); rings.push({ x: p.x, y: p.y + 16, t: 0.18, life: 0.18, r: 22, color: '#fff' }); }
       if (e.type === 'throw' && game.boss) { // the boss flares as it lets fly
         const [main, hot] = art.SPELL[who];
@@ -582,7 +589,8 @@
         const mega = game.berries >= Sim.BERRY_MAX;
         g.globalAlpha = 0.8 + Math.sin(clock * 8) * 0.2;
         light(W / 2, 92, mega ? 150 : 110, mega ? '#ffb01f' : '#ff3f9a', 0.6);
-        text(mega ? 'PRESS SPACEBAR FOR MEGA FLIGHT' : 'PRESS SPACEBAR FOR BERRY FLIGHT', W / 2, game.boss ? 112 : 92, 16, mega ? '#ffd35a' : '#ff8fc8');
+        const hint = game.boss ? 'BERRY STRIKE' : mega ? 'MEGA FLIGHT' : 'BERRY FLIGHT';
+        text('PRESS SPACEBAR FOR ' + hint, W / 2, game.boss ? 112 : 92, 16, mega ? '#ffd35a' : '#ff8fc8');
         g.globalAlpha = 1;
       }
       if (game.boss) text('X TO SHOOT', W / 2, H - 24, 14, '#fff');

@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.7] - 2026-12-18
+## [0.5.7] - 2026-12-18 22:49
 
 iPhone Wi-Fi diagnostic build by OpenAI Codex (build 30).
 

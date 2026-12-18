@@ -44,6 +44,7 @@
   const BERRIES_NEEDED = 3;
   const FLIGHT_FLOORS = 100, CHARGE_TIME = 0.9, CRUISE_TIME = 6.5;
   const BERRY_MAX = 6, MEGA_FLOORS = 300, MEGA_TIME = 11;
+  const STRIKE = 0.2; // share of a boss's full health one berry strike takes
   const SLOW_AT = 0.76; // fraction of the cruise where braking and zoom-in begin
 
   const BOSS_EVERY = 1000, ARENA_FLOORS = 10, HEARTS = 3, BOSS_BONUS = 5000;
@@ -210,7 +211,6 @@
   function launch(game) {
     const p = game.player;
     const mega = game.berries >= BERRY_MAX;
-    if (game.boss) leaveArena(game); // a flight carries you out of a boss fight
     const base = Math.max(0, Math.floor(p.y / FLOOR_GAP));
     // The landing floor must not exist yet, so it can be generated full width.
     let target = Math.max(base + (mega ? MEGA_FLOORS : FLIGHT_FLOORS), game.platforms.length);
@@ -331,6 +331,17 @@
       c.y = c.sy + (c.ty - c.sy) * out + Math.sin(u * Math.PI) * 70;
       if (u >= 1) { c.x = c.tx; c.y = c.ty; c.loose = false; }
     }
+  }
+
+  // No flying away from a boss: in a fight three berries become a strike at it.
+  function strike(game) {
+    const b = game.boss, p = game.player;
+    if (b.t < 1.8) return; // the boss is still on its way in: the berries are kept
+    game.berries -= BERRIES_NEEDED;
+    const damage = Math.ceil(b.max * STRIKE);
+    b.hp -= damage;
+    b.safe = Math.max(b.safe, 1);
+    game.events.push({ type: 'strike', x: p.x, y: p.y + 16, tx: b.x, ty: b.y, damage });
   }
 
   const smooth = (u) => u * u * u * (u * (u * 6 - 15) + 10);
@@ -466,12 +477,12 @@
   }
 
   // The arena turns back into an ordinary stretch of tower.
-  function leaveArena(game, reward) {
+  function leaveArena(game) {
     const floor = game.bossAt;
     for (let k = 1; k < ARENA_FLOORS; k++) {
       const x0 = 70 + (k % 2) * 90;
       Object.assign(game.platforms[floor + k], { x0, x1: x0 + 170 });
-      if (reward) addItem(game, x0 + 85, (floor + k) * FLOOR_GAP + LYING, k % 2 ? pickGem(game) : 'gold');
+      addItem(game, x0 + 85, (floor + k) * FLOOR_GAP + LYING, k % 2 ? pickGem(game) : 'gold');
     }
     game.boss = null;
     game.bossAt += BOSS_EVERY;
@@ -483,7 +494,7 @@
     game.events.push({ type: 'bossDown', x: game.boss.x, y: game.boss.y });
     game.bosses++;
     game.bonus += BOSS_BONUS;
-    leaveArena(game, true);
+    leaveArena(game);
     game.nextBerry = floor + ARENA_FLOORS + 4;
   }
 
@@ -522,7 +533,10 @@
     game.wallGrace = Math.max(0, game.wallGrace - dt);
     const berryPressed = input.berry && !game.berryWas;
     game.berryWas = !!input.berry;
-    if (berryPressed && game.berries >= BERRIES_NEEDED) return launch(game);
+    if (berryPressed && game.berries >= BERRIES_NEEDED) {
+      if (!game.boss) return launch(game);
+      strike(game);
+    }
 
     // Holding jump hops again on landing; a tap just before landing is buffered.
     if ((game.buffer > 0 || input.jump) && (p.grounded || game.coyote > 0)) {
@@ -610,7 +624,7 @@
 
   function score(game) { return game.highest * 10 + game.bonus + game.coinScore; }
 
-  const api = { BERRY_MAX, MEGA_FLOORS, BOSS_EVERY, ARENA_FLOORS, HEARTS, BOSS_BONUS, practiceBoss, COIN, BERRIES_NEEDED, FLIGHT_FLOORS, CHARGE_TIME, CRUISE_TIME, FLOW_FLOORS, GEMS, flow, jumpBoost, DEFAULTS, WIDTH, VIEW_H, FLOOR_GAP, HALF_W, STEP, COMBO_TIME, createGame, ensurePlatforms, step, score };
+  const api = { STRIKE, BERRY_MAX, MEGA_FLOORS, BOSS_EVERY, ARENA_FLOORS, HEARTS, BOSS_BONUS, practiceBoss, COIN, BERRIES_NEEDED, FLIGHT_FLOORS, CHARGE_TIME, CRUISE_TIME, FLOW_FLOORS, GEMS, flow, jumpBoost, DEFAULTS, WIDTH, VIEW_H, FLOOR_GAP, HALF_W, STEP, COMBO_TIME, createGame, ensurePlatforms, step, score };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Sim = api;
 })(this);
