@@ -1,0 +1,486 @@
+import AppKit
+import SwiftUI
+
+enum Side { case left, right }
+
+/// Lets the files dragged out of a pane be copied, linked or opened by the receiving app (VLC, Finder, mail…).
+final class DragSource: NSObject, NSDraggingSource {
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .link, .generic]
+    }
+}
+
+final class MenuAction: NSObject {
+    let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
+    @objc func fire(_ sender: Any?) { run() }
+}
+
+@MainActor
+final class AppState: ObservableObject {
+    static let shared = AppState()
+
+    let left = Pane(key: "leftDir")
+    let right = Pane(key: "rightDir")
+    @Published var active: Side = (UserDefaults.standard.string(forKey: "activeSide") == "right") ? .right : .left {
+        didSet { UserDefaults.standard.set(active == .left ? "left" : "right", forKey: "activeSide") }
+    }
+    @Published var status = "Ready" { didSet { scheduleStatusReset() } }
+    private var statusToken = 0
+
+    /// Messages fade back to "Ready" (which is not shown), errors stay a bit longer.
+    private func scheduleStatusReset() {
+        guard status != "Ready", !status.hasSuffix("…") else { return }
+        statusToken += 1
+        let token = statusToken
+        let delay: Double = (status.hasPrefix("Error") || status.hasPrefix("Cannot")) ? 20 : 6
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            MainActor.assumeIsolated { if self?.statusToken == token { self?.status = "Ready" } }
+        }
+    }
+    @Published var fkeysOn = false
+    @Published var fontSize: Double = {
+        let v = UserDefaults.standard.double(forKey: "fontSize")
+        return v == 0 ? 12 : v
+    }() {
+        didSet { UserDefaults.standard.set(fontSize, forKey: "fontSize") }
+    }
+    @Published var volumes: [Volume] = Volumes.all()
+    @Published var showSetup = false
+    let queue = JobQueue()
+    @Published var showQueue = false
+    @Published var showLog = false
+    /// Font button: changes the list font of the active pane only.
+    func cycleFont() { current.cycleFont() }
+    let log = ActionLog()
+    @Published var shortcuts: [Shortcut] = ShortcutStore.load() { didSet { ShortcutStore.save(shortcuts) } }
+    @Published var editing: ShortcutDraft?
+    let perms = Permissions()
+    private var monitor: Any?
+    private var mouseMonitor: Any?
+    private var menuOpen = false
+    var hoverRow: (side: Side, id: String)?          // the row under the pointer (set by the row views)
+    private var dragRow: (side: Side, id: String)?
+    private var dragOrigin: NSPoint = .zero
+    private let dragSource = DragSource()
+
+    private init() {
+        for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.volumes = Volumes.all() }
+            }
+        }
+        queue.onFinish = { [weak self] job in MainActor.assumeIsolated { self?.jobFinished(job) } }
+        queue.onTick = { [weak self] in MainActor.assumeIsolated { self?.refreshDestinations() } }
+        queue.onStartFromIdle = { [weak self] in MainActor.assumeIsolated { self?.showQueue = true } }
+    }
+
+    // MARK: Queue and refresh
+
+    private func jobFinished(_ job: Job) {
+        log.add(job: job)
+        left.folderSizes = [:]; right.folderSizes = [:]
+        left.reload(); right.reload()
+        volumes = Volumes.all()
+        switch job.state {
+        case .done: status = "\(job.kind.verb) finished: \(job.title)"
+        case .failed: status = "Error: \(job.error ?? "the job failed")"
+        case .cancelled: status = "\(job.kind.verb) cancelled"
+        default: break
+        }
+    }
+
+    /// While a transfer runs, keep the pane that shows its destination up to date.
+    private func refreshDestinations() {
+        let dests = Set(queue.activeJobs.compactMap { $0.destDir?.path })
+        for p in [left, right] where dests.contains(p.dir.path) { p.reload() }
+    }
+
+    func refresh() {
+        volumes = Volumes.all()
+        left.folderSizes = [:]; right.folderSizes = [:]
+        left.reload(); right.reload()
+        status = "Refreshed"
+    }
+
+    func volume(for pane: Pane) -> Volume? { Volumes.owner(of: pane.dir, in: volumes) }
+
+    var current: Pane { active == .left ? left : right }
+    var other: Pane { active == .left ? right : left }
+
+    // MARK: Keyboard
+
+    func installKeyMonitor() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self else { return e }
+            return MainActor.assumeIsolated { self.handle(e) } ? nil : e
+        }
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] e in
+            if let self { MainActor.assumeIsolated { self.handleMouse(e) } }
+            return e
+        }
+    }
+
+    // MARK: Drag out (to VLC, Finder, mail …)
+
+    private func handleMouse(_ e: NSEvent) {
+        switch e.type {
+        case .leftMouseDown:
+            dragRow = (NSApp.modalWindow == nil && NSApp.keyWindow?.attachedSheet == nil) ? hoverRow : nil
+            dragOrigin = e.locationInWindow
+        case .leftMouseDragged:
+            guard let row = dragRow,
+                  hypot(e.locationInWindow.x - dragOrigin.x, e.locationInWindow.y - dragOrigin.y) > 6 else { return }
+            dragRow = nil
+            startDrag(row, event: e)
+        default:
+            dragRow = nil
+        }
+    }
+
+    private func startDrag(_ row: (side: Side, id: String), event: NSEvent) {
+        guard let view = NSApp.keyWindow?.contentView else { return }
+        let pane = row.side == .left ? left : right
+        guard let grabbed = pane.items.first(where: { $0.id == row.id }), !grabbed.isParent else { return }
+        var items = pane.items.filter { pane.marked.contains($0.id) && !$0.isParent }
+        if !items.contains(where: { $0.id == grabbed.id }) { items = [grabbed] }      // unmarked row: drag just that one
+        FastTip.shared.hide(); HoverPreview.shared.hide()
+        let p = view.convert(event.locationInWindow, from: nil)
+        let dragItems: [NSDraggingItem] = items.enumerated().map { (i, it) in
+            let d = NSDraggingItem(pasteboardWriter: it.url as NSURL)
+            let icon: NSImage = it.isDir ? NSWorkspace.shared.icon(forFile: it.url.path) : IconCache.icon(for: it)
+            let off = CGFloat(min(i, 10)) * 3
+            d.setDraggingFrame(NSRect(x: p.x - 14 + off, y: p.y - 14 - off, width: 28, height: 28), contents: icon)
+            return d
+        }
+        let session = view.beginDraggingSession(with: dragItems, event: event, source: dragSource)
+        session.draggingFormation = .stack
+        status = items.count == 1 ? "Dragging \(items[0].url.lastPathComponent)" : "Dragging \(items.count) files"
+    }
+
+    /// Called by the real F-keys (via the key monitor) and by the remapped media keys (via FKeyTap).
+    func fkey(_ n: Int, cmd: Bool = false) {
+        if menuOpen || NSApp.keyWindow is AuxWindow { return }
+        if NSApp.keyWindow?.sheetParent != nil || NSApp.keyWindow?.attachedSheet != nil { return }
+        if cmd {
+            if n == 1 { showDrives(.left) } else if n == 2 { showDrives(.right) }
+            return
+        }
+        switch n {
+        case 5: copyOrMove(move: false)
+        case 6: copyOrMove(move: true)
+        case 7: newFolder()
+        case 8: delete()
+        default: break
+        }
+    }
+
+    private func handle(_ e: NSEvent) -> Bool {
+        if NSApp.keyWindow is AuxWindow { return false }
+        if NSApp.modalWindow != nil || NSApp.keyWindow?.firstResponder is NSText { return false }
+        if NSApp.keyWindow?.sheetParent != nil || NSApp.keyWindow?.attachedSheet != nil { return false }   // typing in a sheet
+        let mods = e.modifierFlags.intersection([.command, .control, .option, .shift])
+        if mods.contains(.command), mods.isSubset(of: [.command, .shift]) {   // Cmd +, Cmd -, Cmd 0
+            switch e.keyCode {
+            case 24, 69: fontSize = min(24, fontSize + 1); return true
+            case 27, 78: fontSize = max(9, fontSize - 1); return true
+            case 29, 82: fontSize = 12; return true
+            case 15 where mods == [.command]: refresh(); return true                 // Cmd+R
+            case 47 where mods == [.command, .shift]: toggleHidden(); return true   // Cmd+Shift+.
+            case 0 where mods == [.command]: current.markAll(); return true         // Cmd+A
+            case 11 where mods == [.command]: current.toggleBranch(); return true   // Cmd+B
+            case 3 where mods == [.command]: openFind(); return true                // Cmd+F
+            case 122 where mods == [.command]: fkey(1, cmd: true); return true     // Cmd+F1
+            case 120 where mods == [.command]: fkey(2, cmd: true); return true     // Cmd+F2
+            default: return false
+            }
+        }
+        if mods == [.shift] {                       // Shift+arrows: select a range
+            switch e.keyCode {
+            case 126: current.move(-1, extend: true)
+            case 125: current.move(1, extend: true)
+            case 116: current.move(-15, extend: true)
+            case 121: current.move(15, extend: true)
+            case 123, 115: current.move(-1_000_000, extend: true)
+            case 124, 119: current.move(1_000_000, extend: true)
+            default: return false
+            }
+            return true
+        }
+        if mods == [.option], e.keyCode == 98 { openFind(); return true }          // Alt+F7, as in Total Commander
+        guard mods.isEmpty else { return false }
+        switch e.keyCode {
+        case 126: current.move(-1)
+        case 125: current.move(1)
+        case 116: current.move(-15)          // Page Up
+        case 121: current.move(15)           // Page Down
+        case 123: current.move(-1_000_000)   // Left arrow: jump to the top
+        case 124: current.move(1_000_000)    // Right arrow: jump to the bottom
+        case 115: current.move(-1_000_000)   // Home
+        case 119: current.move(1_000_000)    // End
+        case 36, 76: current.open()          // Return / Enter
+        case 48: active = (active == .left) ? .right : .left   // Tab
+        case 51: current.up()                // Backspace
+        case 49: current.toggleMark()        // Space: mark, and size of a folder
+        case 53: current.clearMarks()        // Esc
+        case 96: if !e.isARepeat { fkey(5) }
+        case 97: if !e.isARepeat { fkey(6) }
+        case 98: if !e.isARepeat { fkey(7) }
+        case 100: if !e.isARepeat { fkey(8) }
+        default: return false
+        }
+        return true
+    }
+
+    // MARK: Drives
+
+    /// Switch a pane to a drive. If the other pane is already on that drive, mirror it exactly
+    /// (same folder, cursor on the same item); otherwise go to the folder last used on that drive.
+    func switchDrive(_ side: Side, to v: Volume) {
+        active = side
+        let pane = side == .left ? left : right
+        let other = side == .left ? right : left
+        if Volumes.rootPath(of: other.dir) == v.url.path {
+            var sel: URL?
+            if let it = other.selectedItem, !it.isParent { sel = it.url }
+            pane.go(to: other.dir, select: sel)
+            return
+        }
+        pane.switchDrive(to: v)
+    }
+
+    func showDrives(_ side: Side) {
+        guard !menuOpen, let win = NSApp.keyWindow ?? NSApp.mainWindow else { return }
+        active = side
+        let pane = side == .left ? left : right
+        let here = volume(for: pane)
+        var keep: [MenuAction] = []
+        let menu = NSMenu()
+        for v in volumes {
+            var title = v.name
+            if let f = v.free { title += "    \(ByteCountFormatter.string(fromByteCount: f, countStyle: .file)) free" }
+            let act = MenuAction { [weak self] in MainActor.assumeIsolated { self?.switchDrive(side, to: v) } }
+            keep.append(act)
+            let item = NSMenuItem(title: title, action: #selector(MenuAction.fire(_:)), keyEquivalent: "")
+            item.target = act
+            item.state = (v.id == here?.id) ? .on : .off
+            menu.addItem(item)
+        }
+        let titlebar = win.frame.height - win.contentLayoutRect.height
+        let x = win.frame.minX + (side == .left ? 0 : win.frame.width / 2) + 8
+        let y = win.frame.maxY - titlebar - 4
+        menuOpen = true
+        menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: nil)
+        menuOpen = false
+        _ = keep
+    }
+
+    func toggleHidden() {
+        let on = !UserDefaults.standard.bool(forKey: "showHidden")
+        UserDefaults.standard.set(on, forKey: "showHidden")
+        left.reload(); right.reload()
+        status = on ? "Showing hidden files" : "Hiding hidden files"
+    }
+
+    // MARK: Shortcuts
+
+    func addShortcut() {
+        let dir = current.dir
+        let name = dir.lastPathComponent.isEmpty ? "Root" : dir.lastPathComponent
+        editing = ShortcutDraft(shortcut: Shortcut(name: name, path: dir.path, icon: "star.fill"), isNew: true)
+    }
+
+    /// The active pane jumps to the shortcut's folder.
+    func go(_ s: Shortcut) {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: s.path, isDirectory: &isDir), isDir.boolValue else {
+            status = "Cannot find “\(s.name)” (\(s.path)) — is the drive connected?"
+            return
+        }
+        current.go(to: URL(fileURLWithPath: s.path))
+    }
+
+    // MARK: Eject
+
+    func eject(_ v: Volume) {
+        if queue.hasActive {
+            let a = NSAlert()
+            a.messageText = "Jobs are still running"
+            a.informativeText = "Wait for the queue to finish, or cancel the jobs, before ejecting a drive."
+            a.addButton(withTitle: "OK")
+            a.runModal()
+            return
+        }
+        guard confirm("Eject “\(v.name)”?",
+                      "The drive will be unmounted and ejected. Make sure nothing is still copying to or from it.",
+                      ok: "Eject") else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        for p in [left, right] where Volumes.owner(of: p.dir, in: volumes)?.id == v.id { p.go(to: home) }
+        status = "Ejecting \(v.name)…"
+        let url = v.url, name = v.name
+        Task {
+            let err: String? = await Task.detached {
+                do { try NSWorkspace.shared.unmountAndEjectDevice(at: url); return nil } catch {
+                    // FUSE / network-style mounts (e.g. NTFS via FUSE-T): plain unmount
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/sbin/umount")
+                    p.arguments = [url.path]
+                    try? p.run(); p.waitUntilExit()
+                    return p.terminationStatus == 0 ? nil : error.localizedDescription
+                }
+            }.value
+            volumes = Volumes.all()
+            status = err.map { "Cannot eject \(name): \($0)" } ?? "Ejected \(name) – safe to unplug"
+        }
+    }
+
+    // MARK: Context menu helpers
+
+    func select(_ side: Side, _ idx: Int) {
+        active = side
+        let pane = side == .left ? left : right
+        pane.click(idx)
+        if let it = pane.selectedItem, !pane.marked.contains(it.id) { pane.clearMarks() }   // right-click on an unmarked item acts on it alone
+    }
+
+    func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+
+    func copyPath(_ url: URL) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.path, forType: .string)
+        status = "Path copied"
+    }
+
+    func openFind() { FindWindow.shared.open(folder: current.dir, otherFolder: other.dir) }
+
+    func rename() {
+        guard let item = current.selectedItem, !item.isParent else { return }
+        current.renamingID = item.id
+    }
+
+    func performRename(_ item: FileItem, _ raw: String, in pane: Pane) {
+        let name = raw.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !name.contains("/"), name != item.url.lastPathComponent else { return }
+        let target = item.url.deletingLastPathComponent().appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: target.path) { status = "“\(name)” already exists"; return }
+        do {
+            try FileManager.default.moveItem(at: item.url, to: target)
+            pane.reload(select: target)
+            (pane === left ? right : left).reload()
+            log.add(LogEntry(date: Date(), action: "Rename", what: item.url.lastPathComponent + " → " + name, from: item.url.path, to: target.path, result: "ok", detail: "", bytes: 0))
+            status = "Renamed to \(name)"
+        } catch {
+            status = "Error: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: Operations
+
+    private func confirm(_ title: String, _ info: String, ok: String) -> Bool {
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = info
+        a.addButton(withTitle: ok)
+        a.addButton(withTitle: "Cancel")
+        return a.runModal() == .alertFirstButtonReturn
+    }
+
+    private func finish(_ label: String, _ work: @escaping @Sendable () throws -> Void) {
+        status = label + "…"
+        Task {
+            let err: String? = await Task.detached {
+                do { try work(); return nil } catch { return error.localizedDescription }
+            }.value
+            left.folderSizes = [:]; right.folderSizes = [:]
+            left.reload()
+            right.reload()
+            status = err.map { "Error: \($0)" } ?? "Done: \(label)"
+        }
+    }
+
+    /// Marked items in the pane, or just the item under the cursor.
+    func targets(_ pane: Pane) -> [FileItem] {
+        let m = pane.items.filter { pane.marked.contains($0.id) && !$0.isParent }
+        if !m.isEmpty { return m }
+        if let s = pane.selectedItem, !s.isParent { return [s] }
+        return []
+    }
+
+    func copyOrMove(move: Bool) {
+        let items = targets(current)
+        guard !items.isEmpty else { return }
+        let verb = move ? "Move" : "Copy"
+        let destDir = other.dir
+        if !FileManager.default.isWritableFile(atPath: destDir.path) {
+            let vol = Volumes.rootPath(of: destDir)
+            let name = vol == "/" ? "this folder" : URL(fileURLWithPath: vol).lastPathComponent
+            status = "\(name) is read-only — can't \(verb.lowercased()) there. Remount it read-write (e.g. with NFTS Mount) and try again."
+            return
+        }
+        var jobs: [(URL, URL, Bool)] = []          // source, target, replace existing
+        for item in items {
+            let src = item.url
+            if src.deletingLastPathComponent().path == destDir.path {
+                status = "Source and target are the same folder"; return
+            }
+            if item.isDir && (destDir.path == src.path || destDir.path.hasPrefix(src.path + "/")) {
+                status = "Cannot \(verb.lowercased()) a folder into itself"; return
+            }
+            let target = destDir.appendingPathComponent(src.lastPathComponent)
+            jobs.append((src, target, FileManager.default.fileExists(atPath: target.path)))
+        }
+        let conflicts = jobs.filter { $0.2 }.count
+        if conflicts > 0 {
+            let title = conflicts == 1 ? "“\(items.first { _ in true }!.url.lastPathComponent)” already exists in the target folder."
+                                       : "\(conflicts) items already exist in the target folder."
+            guard confirm(title, "The existing ones will be moved to the Trash.", ok: "Replace") else { return }
+        }
+        let what = items.count == 1 ? items[0].url.lastPathComponent : "\(items.count) items"
+        let dest = destDir.lastPathComponent.isEmpty ? "/" : destDir.lastPathComponent
+        current.clearMarks()
+        queue.add(kind: move ? .move : .copy, title: "\(verb) \(what) → \(dest)",
+                  items: jobs.map { JobItem(src: $0.0, dst: $0.1, replace: $0.2) }, destDir: destDir)
+        status = "Added to the queue: \(verb) \(what)"
+    }
+
+    func delete() {
+        let items = targets(current)
+        guard !items.isEmpty else { return }
+        let title = items.count == 1 ? "Move “\(items[0].url.lastPathComponent)” to the Trash?"
+                                     : "Move \(items.count) items to the Trash?"
+        let info = items.count == 1 ? items[0].url.path : "From \(current.dir.path)"
+        guard confirm(title, info, ok: "Move to Trash") else { return }
+        let urls = items.map { $0.url }
+        current.clearMarks()
+        queue.add(kind: .trash, title: items.count == 1 ? "Delete \(urls[0].lastPathComponent)" : "Delete \(urls.count) items",
+                  items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)
+    }
+
+    func newFolder() {
+        let pane = current
+        let alert = NSAlert()
+        alert.messageText = "New folder"
+        alert.informativeText = "Created in \(pane.dir.path)"
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = "New Folder"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Create")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty, !name.contains("/") else { status = "Invalid folder name"; return }
+        let url = pane.dir.appendingPathComponent(name, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+            pane.branch = false
+            pane.reload(select: url)
+            other.reload()
+            log.add(LogEntry(date: Date(), action: "New folder", what: name, from: pane.dir.path, to: url.path, result: "ok", detail: "", bytes: 0))
+            status = "Created \(name)"
+        } catch {
+            status = "Error: \(error.localizedDescription)"
+        }
+    }
+}

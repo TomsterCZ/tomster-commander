@@ -1,0 +1,611 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: Look
+
+private let folderYellow = Color(red: 0.96, green: 0.77, blue: 0.19)
+/// Total Commander's light grey chrome.
+private let tcGray = Color(red: 0.925, green: 0.914, blue: 0.847)
+/// The calm steel-sky blue of the macOS menu bar (#4E8DBD).
+let tcBlue = Color(red: 0.31, green: 0.55, blue: 0.74)
+
+/// Widths of the Size and Modified columns follow the font size, so Name gets everything else.
+func sizeColWidth(_ f: Double) -> Double { f * 4.9 }
+func dateColWidth(_ f: Double) -> Double { f * 8.9 }
+func extColWidth(_ f: Double) -> Double { f * 3.4 }
+/// Columns follow the list font but never get narrower than their (fixed-size) header needs.
+func extW(_ lf: Double, _ base: Double) -> Double { max(extColWidth(lf), base * 2.2 + 12) }
+func sizeW(_ lf: Double, _ base: Double) -> Double { max(sizeColWidth(lf), base * 2.6 + 12) }
+func dateW(_ lf: Double, _ base: Double) -> Double { max(dateColWidth(lf), base * 4.6 + 12) }
+
+/// Tahoma, the classic Windows UI font Total Commander uses.
+func tcFont(_ size: Double, bold: Bool = false) -> Font {
+    .custom(bold ? "Tahoma-Bold" : "Tahoma", size: size)
+}
+
+/// Total Commander style folder: yellow, tab at the top left, thin brown outline.
+struct FolderIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let sx = size.width / 16, sy = size.height / 13
+            func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * sx, y: y * sy) }
+            var body = Path()
+            body.move(to: P(0.5, 2.5)); body.addLine(to: P(5.5, 2.5)); body.addLine(to: P(6.8, 4))
+            body.addLine(to: P(15.5, 4)); body.addLine(to: P(15.5, 12.5)); body.addLine(to: P(0.5, 12.5)); body.closeSubpath()
+            let g = Gradient(colors: [Color(red: 1.0, green: 0.95, blue: 0.62), Color(red: 0.96, green: 0.78, blue: 0.22)])
+            ctx.fill(body, with: .linearGradient(g, startPoint: P(0, 2), endPoint: P(0, 12.5)))
+            ctx.stroke(body, with: .color(Color(red: 0.72, green: 0.52, blue: 0.08)), lineWidth: 1)
+            var hi = Path(); hi.move(to: P(1.5, 5.5)); hi.addLine(to: P(14.5, 5.5))
+            ctx.stroke(hi, with: .color(Color(red: 1.0, green: 0.97, blue: 0.78)), lineWidth: 1)
+        }
+    }
+}
+
+/// Unified silver button with a soft vertical gradient; brightens with a blue edge on hover.
+struct GlossButtonStyle: ButtonStyle {
+    var size: Double = 12
+    func makeBody(configuration: Configuration) -> some View {
+        GlossButtonBody(configuration: configuration, size: size)
+    }
+}
+
+private struct GlossButtonBody: View {
+    let configuration: ButtonStyleConfiguration
+    let size: Double
+    @State private var hover = false
+
+    var body: some View {
+        let r: CGFloat = 7
+        let pressed = configuration.isPressed
+        let blue = tcBlue
+        configuration.label
+            .font(tcFont(size))
+            .foregroundColor(Color(white: 0.20))
+            .padding(.vertical, 6).padding(.horizontal, 10)
+            .frame(maxWidth: .infinity)
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: r)
+                        .fill(LinearGradient(
+                            colors: pressed ? [Color(white: 0.82), Color(white: 0.90)]
+                                            : [Color(white: hover ? 1.0 : 0.985), Color(white: hover ? 0.92 : 0.88)],
+                            startPoint: .top, endPoint: .bottom))
+                    RoundedRectangle(cornerRadius: r - 1)            // soft inner highlight
+                        .strokeBorder(LinearGradient(colors: [Color.white.opacity(pressed ? 0 : 0.70), Color.white.opacity(0)],
+                                                     startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        .padding(1)
+                    RoundedRectangle(cornerRadius: r)
+                        .strokeBorder(hover ? blue.opacity(0.55) : Color(white: 0.77), lineWidth: 1)
+                }
+            )
+            .shadow(color: hover ? blue.opacity(0.22) : Color.black.opacity(0.08), radius: hover ? 4 : 1, x: 0, y: 1)
+            .offset(y: pressed ? 1 : 0)
+            .onHover { hover = $0 }
+            .animation(.easeOut(duration: 0.12), value: hover)
+    }
+}
+
+/// Soft rounded translucent container.
+struct Card: ViewModifier {
+    var radius: CGFloat = 10
+    var border: Color = Color.primary.opacity(0.10)
+    var borderWidth: CGFloat = 1
+    func body(content: Content) -> some View {
+        content
+            .background(RoundedRectangle(cornerRadius: radius).fill(tcGray))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(border, lineWidth: borderWidth))
+            .clipShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+extension View {
+    func card(radius: CGFloat = 10, border: Color = Color.primary.opacity(0.10), width: CGFloat = 1) -> some View {
+        modifier(Card(radius: radius, border: border, borderWidth: width))
+    }
+}
+
+/// Lets the desktop show faintly through the window.
+struct VisualEffect: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let v = NSVisualEffectView()
+        v.material = .underWindowBackground
+        v.blendingMode = .behindWindow
+        v.state = .active
+        return v
+    }
+    func updateNSView(_ v: NSVisualEffectView, context: Context) {}
+}
+
+/// Blue title bar like Total Commander's, sitting behind the traffic-light buttons.
+final class TitleGradientView: NSView {
+    private let grad = CAGradientLayer()
+    private let label = NSTextField(labelWithString: "Tomster Commander")
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        grad.colors = [NSColor(red: 0.39, green: 0.64, blue: 0.82, alpha: 1).cgColor,
+                       NSColor(red: 0.29, green: 0.54, blue: 0.73, alpha: 1).cgColor]
+        grad.startPoint = CGPoint(x: 0.5, y: 1)
+        grad.endPoint = CGPoint(x: 0.5, y: 0)
+        layer?.addSublayer(grad)
+        label.font = NSFont(name: "Tahoma", size: 13) ?? .systemFont(ofSize: 13)
+        label.textColor = .white
+        addSubview(label)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }   // keep the window draggable
+
+    override func layout() {
+        super.layout()
+        grad.frame = bounds
+        label.sizeToFit()
+        label.frame.origin = CGPoint(x: (bounds.width - label.frame.width) / 2, y: (bounds.height - label.frame.height) / 2)
+    }
+}
+
+struct WindowTransparency: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        DispatchQueue.main.async {
+            guard let w = v.window else { return }
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.titlebarAppearsTransparent = true
+            w.titleVisibility = .hidden
+            w.styleMask.insert(.fullSizeContentView)
+            if let bar = w.standardWindowButton(.closeButton)?.superview,
+               !bar.subviews.contains(where: { $0 is TitleGradientView }) {
+                let g = TitleGradientView(frame: bar.bounds)
+                g.autoresizingMask = [.width, .height]
+                bar.addSubview(g, positioned: .below, relativeTo: nil)
+            }
+        }
+        return v
+    }
+    func updateNSView(_ v: NSView, context: Context) {}
+}
+
+// MARK: Views
+
+struct ContentView: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ShortcutBar()
+            HStack(spacing: 8) {
+                PaneView(pane: state.left, side: .left)
+                PaneView(pane: state.right, side: .right)
+            }
+            HStack(spacing: 12) {
+                fButton("F5 Copy") { state.copyOrMove(move: false) }
+                fButton("F6 Move") { state.copyOrMove(move: true) }
+                fButton("F7 New folder") { state.newFolder() }
+                fButton("F8 Delete") { state.delete() }
+                fButton("⌘B Branch") { state.current.toggleBranch() }
+                fButton("⌘F1 / ⌘F2 Drives") { state.showDrives(state.active) }
+            }
+            if state.status != "Ready" || !state.fkeysOn {
+                HStack {
+                    if state.status != "Ready" { Text(state.status).lineLimit(1) }
+                    Spacer()
+                    if !state.fkeysOn {
+                        Button("F-keys need Accessibility permission — set up…") { state.showSetup = true }
+                            .buttonStyle(.plain).foregroundColor(.orange)
+                    }
+                }
+                .font(tcFont(state.fontSize - 1))
+                .foregroundColor(.secondary)
+                .padding(.horizontal, 4)
+            }
+        }
+        .padding(EdgeInsets(top: 18, leading: 10, bottom: 18, trailing: 10))
+        .background(tcGray.opacity(0.94).ignoresSafeArea())
+        .background(VisualEffect().ignoresSafeArea())
+        .background(WindowTransparency())
+        .preferredColorScheme(.light)
+        .frame(minWidth: 900, minHeight: 500)
+        .onAppear { state.installKeyMonitor() }
+        .sheet(isPresented: $state.showSetup) { SetupView(perms: state.perms).environmentObject(state) }
+    }
+
+    private func fButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action).buttonStyle(GlossButtonStyle(size: state.fontSize))
+    }
+}
+
+struct PaneView: View {
+    @ObservedObject var pane: Pane
+    private var lf: Double { state.fontSize + pane.fontOffset }
+    let side: Side
+    @EnvironmentObject var state: AppState
+    private var isActive: Bool { state.active == side }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DriveBar(pane: pane, side: side)
+            Divider().opacity(0.6)
+
+            HStack {
+                Text(pane.dir.path.replacingOccurrences(of: "/", with: "\\")).lineLimit(1).truncationMode(.head)
+                if pane.branch { Text("· all files, all levels").opacity(0.75) }
+                if pane.loading { Text("· loading…").opacity(0.75) }
+                Spacer()
+            }
+            .font(tcFont(state.fontSize))
+            .foregroundColor(isActive ? .white : Color(red: 0.22, green: 0.36, blue: 0.50))
+            .padding(.horizontal, 10).frame(height: state.fontSize * 2)
+            .background(LinearGradient(
+                colors: isActive ? [Color(red: 0.38, green: 0.63, blue: 0.81), Color(red: 0.29, green: 0.53, blue: 0.72)]
+                                 : [Color(red: 0.80, green: 0.88, blue: 0.94), Color(red: 0.73, green: 0.83, blue: 0.91)],
+                startPoint: .top, endPoint: .bottom))
+
+            HStack(spacing: 2) {
+                Color.clear.frame(width: 18, height: 1)
+                header("Name", .name, .leading)
+                if pane.compact {
+                    header("Ext", .ext, .leading).frame(width: state.fontSize * 3)
+                    header("Size", .size, .leading).frame(width: state.fontSize * 3.4)
+                    header("Modified", .date, .leading).frame(width: state.fontSize * 5.4)
+                } else {
+                    header("Ext", .ext, .leading).frame(width: extW(lf, state.fontSize))
+                    header("Size", .size, .leading).frame(width: sizeW(lf, state.fontSize))
+                    header("Modified", .date, .leading).frame(width: dateW(lf, state.fontSize))
+                }
+            }
+            .font(tcFont(state.fontSize - 1))
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 10).frame(height: state.fontSize * 1.6)
+            Divider().opacity(0.6)
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                        Group { if pane.compact {
+                            let rows = (pane.items.count + 1) / 2          // reading order: left, right, next line
+                            LazyVStack(spacing: 0) {
+                                ForEach(0..<rows, id: \.self) { r in
+                                    HStack(spacing: 0) {
+                                        rowView(2 * r, pane.items[2 * r]).frame(maxWidth: .infinity)
+                                        Rectangle().fill(Color.black.opacity(0.08)).frame(width: 1)
+                                        if 2 * r + 1 < pane.items.count {
+                                            rowView(2 * r + 1, pane.items[2 * r + 1]).frame(maxWidth: .infinity)
+                                        } else {
+                                            Color.clear.frame(maxWidth: .infinity)
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            LazyVStack(spacing: 0) {
+                                ForEach(Array(pane.items.enumerated()), id: \.element.id) { idx, item in rowView(idx, item) }
+                            }
+                        } }
+                    .padding(.vertical, 2)
+                }
+                .background(Color.white)
+                .contextMenu {
+                    Button("New Folder") { state.active = side; state.newFolder() }
+                    Button("Show Folder in Finder") { NSWorkspace.shared.open(pane.dir) }
+                    Button("Copy Folder Path") { state.copyPath(pane.dir) }
+                    Button("Refresh") { pane.reload() }
+                    Button("Show / Hide Hidden Files  ⌘⇧.") { state.toggleHidden() }
+                }
+                .onChange(of: pane.selected) { _ in scrollToSelection(proxy) }
+                .onChange(of: pane.generation) { _ in scrollToSelection(proxy) }
+                .onChange(of: state.active) { _ in if isActive { scrollToSelection(proxy) } }   // Tab: show the cursor where it was
+            }
+
+            if let note = pane.note {
+                Text(note).font(tcFont(state.fontSize - 1)).foregroundColor(.orange).padding(4)
+            }
+            Divider().opacity(0.6)
+            HStack {
+                Text([pane.selectionText, pane.summary].compactMap { $0 }.joined(separator: "   |   "))
+                Spacer()
+            }
+            .font(tcFont(state.fontSize - 1))
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 10).frame(height: state.fontSize * 1.8)
+        }
+        .card(radius: 12, border: Color.primary.opacity(isActive ? 0.30 : 0.10), width: 1)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// A column header: the whole cell (full width and height) is the click target.
+    private func header(_ title: String, _ key: SortKey, _ alignment: Alignment) -> some View {
+        HStack(spacing: 3) {
+            Text(title)
+            if pane.sortKey == key {
+                Image(systemName: pane.sortAscending ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .bold))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
+        .foregroundColor(pane.sortKey == key ? .black : .secondary)
+        .contentShape(Rectangle())
+        .onTapGesture { state.active = side; pane.sort(by: key) }
+    }
+
+    @ViewBuilder
+    private func rowMenu(idx: Int, item: FileItem) -> some View {
+        if item.isParent {
+            Button("New Folder") { state.active = side; state.newFolder() }
+        } else {
+            Button("Open") { state.select(side, idx); pane.open() }
+            Button("Show in Finder") { state.reveal(item.url) }
+            Button("Copy Path") { state.copyPath(item.url) }
+            Divider()
+            Button("Copy to Other Pane") { state.select(side, idx); state.copyOrMove(move: false) }
+            Button("Move to Other Pane") { state.select(side, idx); state.copyOrMove(move: true) }
+            Button("Rename…") { state.select(side, idx); state.rename() }
+            Divider()
+            Button("New Folder") { state.active = side; state.newFolder() }
+            Divider()
+            Button("Move to Trash") { state.select(side, idx); state.delete() }
+        }
+    }
+
+    @ViewBuilder
+    private func rowView(_ idx: Int, _ item: FileItem) -> some View {
+        RowView(item: item, selected: idx == pane.selected, active: isActive, fontSize: lf,
+                marked: pane.marked.contains(item.id), folderSize: pane.folderSizes[item.id],
+                computing: pane.computing.contains(item.id), baseFont: state.fontSize, compact: pane.compact,
+                editing: pane.renamingID == item.id,
+                onRename: { name in pane.renamingID = nil; state.active = side; state.performRename(item, name, in: pane) },
+                onCancelRename: { pane.renamingID = nil })
+            .id(item.id)
+            .onTapGesture(count: 2) { FastTip.shared.hide(); HoverPreview.shared.hide(); state.active = side; pane.click(idx); pane.open() }
+            .onTapGesture {
+                FastTip.shared.hide(); HoverPreview.shared.hide()
+                // slow second click on the already selected row: edit the name
+                let slow = pane.selected == idx && state.active == side && pane.lastClickID == item.id
+                    && Date().timeIntervalSince(pane.lastClickTime) > NSEvent.doubleClickInterval
+                    && Date().timeIntervalSince(pane.lastClickTime) < 3
+                state.active = side; pane.click(idx)
+                pane.lastClickID = item.id; pane.lastClickTime = Date()
+                if slow && !item.isParent && pane.renamingID == nil { pane.renamingID = item.id }
+            }
+            .contextMenu { rowMenu(idx: idx, item: item) }
+            .onHover { inside in
+                if inside { state.hoverRow = (side, item.id) }
+                else if state.hoverRow?.id == item.id { state.hoverRow = nil }
+            }
+
+    }
+
+    private func scrollToSelection(_ proxy: ScrollViewProxy) {
+        if pane.items.indices.contains(pane.selected) {
+            proxy.scrollTo(pane.items[pane.selected].id)
+        }
+    }
+}
+
+/// Eject symbol that lights up when the pointer is over it.
+struct EjectButton: View {
+    let on: Bool
+    let name: String
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: (on || hover) ? "eject.fill" : "eject")
+                .foregroundColor(hover ? Color(red: 1.0, green: 0.62, blue: 0.10) : (on ? .white : .primary))
+                .opacity(hover || on ? 1 : 0.6)
+                .shadow(color: hover ? Color.orange.opacity(0.9) : .clear, radius: 4)
+                .scaleEffect(hover ? 1.18 : 1)
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.12), value: hover)
+        .help("Eject \(name) safely")
+    }
+}
+
+struct DriveBar: View {
+    @ObservedObject var pane: Pane
+    let side: Side
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        let here = state.volume(for: pane)
+        HStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    ForEach(state.volumes) { v in
+                        let on = v.id == here?.id
+                        HStack(spacing: 5) {
+                            Button {
+                                state.switchDrive(side, to: v)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: v.ejectable ? "externaldrive.fill" : "internaldrive.fill")
+                                    Text(v.name)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
+                        }
+                        .padding(.horizontal, 9).padding(.vertical, 3)
+                        .background(RoundedRectangle(cornerRadius: 6)
+                            .fill(on ? tcBlue : tcBlue.opacity(0.22)))
+                        .foregroundColor(on ? .white : .primary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            HStack(spacing: 8) {
+                Text(pane.freeText).foregroundColor(.secondary).lineLimit(1)
+                if !pane.freeText.isEmpty {
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.black.opacity(0.10))
+                        GeometryReader { g in
+                            Capsule().fill(pane.usedFraction > 0.9 ? Color(red: 0.85, green: 0.30, blue: 0.25) : tcBlue)
+                                .frame(width: g.size.width * CGFloat(pane.usedFraction))
+                        }
+                    }
+                    .frame(width: 54, height: 6)
+                }
+            }
+        }
+        .font(tcFont(state.fontSize - 1))
+        .padding(.horizontal, 8)
+        .frame(height: state.fontSize * 2.3)
+    }
+}
+
+struct RowView: View {
+    let item: FileItem
+    let selected: Bool
+    let active: Bool
+    let fontSize: Double
+    let marked: Bool
+    let folderSize: Int64?
+    let computing: Bool
+    var baseFont: Double = 12
+    var compact = false
+    var editing = false
+    @State private var nameWidth: CGFloat = 0
+    var onRename: (String) -> Void = { _ in }
+    var onCancelRename: () -> Void = {}
+
+    private var sizeText: String {
+        if item.isParent { return "" }
+        if item.isDir {
+            if let s = folderSize { return formatSize(s) }
+            return computing ? "…" : "<DIR>"
+        }
+        return formatSize(item.size ?? 0)
+    }
+
+    private static let df: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "dd.MM.yyyy HH:mm"; return f
+    }()
+
+    var body: some View {
+        let hot = selected && active
+        let markRed = hot ? Color(red: 1.0, green: 0.55, blue: 0.55) : Color.red
+        let fg: Color = marked ? markRed : (hot ? .white : .black)
+        let sec: Color = marked ? markRed : (hot ? .white : .black)
+        let title = item.isDir ? "[\(item.name)]" : (compact ? item.name : item.baseName)
+        HStack(spacing: 2) {
+            Group {
+                if item.isDir && !item.isParent {
+                    FolderIcon().frame(width: fontSize * 1.25, height: fontSize)
+                } else if item.isParent {
+                    Image(systemName: "arrow.turn.left.up").foregroundColor(hot ? .white : .black)
+                } else {
+                    Image(nsImage: IconCache.icon(for: item)).resizable().frame(width: fontSize * 1.3, height: fontSize * 1.3)
+                }
+            }
+            .frame(width: 18)
+            if editing {
+                RenameField(text: item.name, fontSize: fontSize, onCommit: onRename, onCancel: onCancelRename)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !compact { Color.clear.frame(width: extW(fontSize, baseFont)) }
+            } else {
+                Text(title).foregroundColor(fg)
+                    .lineLimit(1).truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(GeometryReader { g in
+                        Color.clear.onAppear { nameWidth = g.size.width }
+                            .onChange(of: g.size.width) { nameWidth = $0 }
+                    })
+                if !compact {
+                    Text(item.ext).foregroundColor(sec).lineLimit(1).truncationMode(.tail)
+                        .frame(width: extW(fontSize, baseFont), alignment: .leading)
+                }
+            }
+            if !compact {
+                Text(sizeText).foregroundColor(sec).frame(width: sizeW(fontSize, baseFont), alignment: .leading)
+                Text(item.modified.map { Self.df.string(from: $0) } ?? "").monospacedDigit().lineLimit(1)
+                    .foregroundColor(sec).frame(width: dateW(fontSize, baseFont), alignment: .leading)
+            }
+        }
+        .font(tcFont(fontSize))
+        .padding(.horizontal, 10)
+        .frame(height: fontSize * 1.42)
+        .background(rowBackground)
+        .contentShape(Rectangle())
+        .onHover { inside in                          // full name on hover, quickly
+            if inside && !item.isParent { if isTruncated(title) { FastTip.shared.show(item.name) }; if !item.isDir { HoverPreview.shared.show(item.url) } } else { FastTip.shared.hide(); HoverPreview.shared.hide() }
+        }
+    }
+
+    /// The full-name tooltip is only useful when the visible name is cut off.
+    private func isTruncated(_ s: String) -> Bool {
+        let font = NSFont(name: "Tahoma", size: fontSize) ?? .systemFont(ofSize: fontSize)
+        return (s as NSString).size(withAttributes: [.font: font]).width > nameWidth - 1
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        if selected && active {
+            RoundedRectangle(cornerRadius: 5).fill(tcBlue).padding(.horizontal, 4)
+        } else if selected {
+            RoundedRectangle(cornerRadius: 5).fill(Color.gray.opacity(0.28)).padding(.horizontal, 4)
+        } else {
+            Color.clear
+        }
+    }
+}
+
+
+/// Inline name editor for a row: all of the name (extension included) is selected; Return renames, Esc cancels.
+struct RenameField: NSViewRepresentable {
+    let text: String
+    let fontSize: Double
+    let onCommit: (String) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coord { Coord(self) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let f = NSTextField(string: text)
+        f.font = NSFont(name: "Tahoma", size: fontSize) ?? .systemFont(ofSize: fontSize)
+        f.isBordered = true
+        f.bezelStyle = .squareBezel
+        f.focusRingType = .none
+        f.drawsBackground = true
+        f.backgroundColor = .white
+        f.textColor = .black
+        f.delegate = context.coordinator
+        f.lineBreakMode = .byClipping
+        DispatchQueue.main.async {
+            f.window?.makeFirstResponder(f)
+            f.currentEditor()?.selectAll(nil)
+        }
+        return f
+    }
+
+    func updateNSView(_ f: NSTextField, context: Context) { context.coordinator.parent = self }
+
+    @MainActor final class Coord: NSObject, NSTextFieldDelegate {
+        var parent: RenameField
+        private var done = false
+        init(_ p: RenameField) { parent = p }
+
+        nonisolated func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+            MainActor.assumeIsolated {
+                if sel == #selector(NSResponder.insertNewline(_:)) {
+                    finish(control.stringValue); return true
+                }
+                if sel == #selector(NSResponder.cancelOperation(_:)) {
+                    finish(nil); return true
+                }
+                return false
+            }
+        }
+
+        nonisolated func controlTextDidEndEditing(_ n: Notification) {      // clicked elsewhere
+            MainActor.assumeIsolated { if let f = n.object as? NSTextField { finish(f.stringValue) } }
+        }
+
+        private func finish(_ value: String?) {
+            guard !done else { return }
+            done = true
+            if let value { parent.onCommit(value) } else { parent.onCancel() }
+        }
+    }
+}
