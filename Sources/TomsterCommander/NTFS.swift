@@ -43,9 +43,12 @@ struct PenButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: writable ? "pencil.circle.fill" : "pencil")
-                .foregroundColor(hover ? Color(red: 1.0, green: 0.62, blue: 0.10) : (on ? .white : .primary))
-                .opacity(writable || hover ? 1 : 0.6)
+            Image(systemName: "pencil")
+                .font(.system(size: 14, weight: .heavy))
+                .foregroundColor(hover ? Color(red: 1.0, green: 0.62, blue: 0.10)
+                                 : writable ? (on ? Color(red: 1.0, green: 0.86, blue: 0.30) : Color(red: 0.90, green: 0.48, blue: 0.05))
+                                            : (on ? .white : .primary))
+                .opacity(writable || hover ? 1 : 0.45)
                 .scaleEffect(hover ? 1.18 : 1)
         }
         .buttonStyle(.plain)

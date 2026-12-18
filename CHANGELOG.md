@@ -4,49 +4,59 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.3.4] - 2026-12-18
+## [0.3.5] - 2026-12-18
+
+- Travel map reads folders and shows hover pictures faster
+- During playback the time axis shows where you are, with the date
+- The search button now leads the selection buttons at the top
+- A colourful globe for the travel map, and a clearer button for drawing it
+- The NTFS writing pen is a plain pencil: amber when writing is on, faded when the drive is read-only
+- Release notes show the time of each version
+- "Export video" saves the playback, with your current filters, as an MP4; you then pick the folder in a Commander-style list
+
+## [0.3.4] - 2026-12-18 13:32
 
 - Travel map: the pictures on hover hang freely over the map in thin black frames, without a box around them
 
-## [0.3.3] - 2026-12-18
+## [0.3.3] - 2026-12-18 13:31
 
 - Travel map wears the Commander's look: light map, grey panels, blue accents
 - Its folder is chosen in a Commander-style list that starts where you are, with the same keys as the panels
 - Resting the pointer on a point of the map shows photos taken there, loaded as you look
 
-## [0.3.2] - 2026-12-18
+## [0.3.2] - 2026-12-18 13:28
 
 - Two-column view: files run top to bottom and continue to the right; the list scrolls sideways only, and the arrow keys move in the direction they point
 
-## [0.3.1] - 2026-12-18
+## [0.3.1] - 2026-12-18 13:22
 
 - Select all, Deselect all and Select special are now round buttons at the top
 
-## [0.3.0] - 2026-12-18
+## [0.3.0] - 2026-12-18 13:21
 
 - Travel map: a globe button asks for a folder and draws the journeys in its photos and videos on a world map, with years, a time slider and playback
 - A pen next to an NTFS drive enables writing on it
 - "Select all" and "Deselect all" are now two separate buttons, next to "Select special"
 
-## [0.2.7] - 2026-12-18
+## [0.2.7] - 2026-12-18 13:15
 
 - Disk analyzer: you pick a drive first, the internal disk or an external one, and can go up only as far as the top of that drive
 - Disk analyzer: the totals by file type are compact, with size and share under each name
 - Disk analyzer: more room for the list of biggest files
 
-## [0.2.6] - 2026-12-18
+## [0.2.6] - 2026-12-18 13:05
 
 - The disk analyzer now looks like the main window: blue title bar, grey background, same font, buttons and rounded boxes
 
-## [0.2.5] - 2026-12-18
+## [0.2.5] - 2026-12-18 13:03
 
 - The queue button has a single circle line, also while a job is running
 
-## [0.2.1] - 2026-12-18
+## [0.2.1] - 2026-12-18 12:58
 
 - The two sides are now called panels everywhere, in buttons, menus and tips
 
-## [0.2.0] - 2026-12-18
+## [0.2.0] - 2026-12-18 12:56
 
 - "Select all / Deselect all" and "Select special" buttons
 - Right-click "Play in VLC" for one or many videos, music files or folders
@@ -57,7 +67,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 - The search window now looks like the main window: blue title bar, grey background, same font and buttons
 - The example text in the search field shows its `*` characters
 
-## [0.1.0] - 2026-12-18
+## [0.1.0] - 2026-12-18 10:25
 
 - Two-panel file browser with drive bar and editable folder shortcuts
 - Copy, move, new folder, rename and delete, with a job queue and action log

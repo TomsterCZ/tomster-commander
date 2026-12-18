@@ -151,6 +151,56 @@ final class TravelModel: ObservableObject {
     @Published var page: String?          // the finished map
     @Published var picking: URL?          // the folder shown by the chooser, nil when the map is shown
     var photos: [[URL]] = []              // per stop, for the pictures on hover
+    weak var web: WKWebView?
+    @Published var progress: Double?      // of a video being made
+    @Published var saving = false         // the video is ready and needs a place
+    @Published var videoName = ""
+    @Published var note = ""
+    var video: VideoWriter?
+
+    /// Films the playback of the map as it is filtered now.
+    func exportVideo() {
+        guard let web, progress == nil else { return }
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("travel-\(UUID().uuidString).mp4")
+        guard let writer = try? VideoWriter(temp, width: 1920, height: 1080, fps: 30) else { note = "Cannot start the video"; return }
+        video = writer; progress = 0; note = ""
+        web.callAsyncJavaScript("return await exportVideo(1920, 1080, 30)", in: nil, in: .page) { [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self, self.video === writer else { return }
+                self.progress = nil
+                if case .failure(let e) = result { writer.cancel(); self.video = nil; self.note = "Video failed: \(e.localizedDescription)"; return }
+                Task {
+                    guard await writer.finish() else { self.note = "Video failed"; self.video = nil; return }
+                    let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"
+                    self.videoName = "Travel map \(self.folder?.lastPathComponent ?? "") \(day.string(from: Date())).mp4"
+                    self.saving = true
+                    self.picking = Archive.realFolder(AppState.shared.current.dir)
+                }
+            }
+        }
+    }
+
+    func cancelVideo() { video?.cancel(); video = nil; progress = nil; saving = false; picking = nil }
+
+    /// Moves the finished video into the chosen folder, never over an existing file.
+    func saveVideo(to dir: URL) {
+        guard let video else { return }
+        var name = videoName.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/", with: "-")
+        if name.isEmpty { name = "Travel map" }
+        if !name.lowercased().hasSuffix(".mp4") { name += ".mp4" }
+        var target = dir.appendingPathComponent(name), n = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = dir.appendingPathComponent("\(name.dropLast(4)) \(n).mp4"); n += 1
+        }
+        do {
+            try FileManager.default.moveItem(at: video.url, to: target)
+            self.video = nil; saving = false; picking = nil
+            note = "Saved \(target.lastPathComponent)"
+            AppState.shared.refresh()
+        } catch {
+            note = "Cannot save there: \(error.localizedDescription)"
+        }
+    }
     @Published var status = ""
     @Published var busy = false
     private var task: Task<Void, Never>?
@@ -159,19 +209,26 @@ final class TravelModel: ObservableObject {
 
     func load(_ folder: URL) {
         task?.cancel()
+        cancelVideo(); note = ""
         self.folder = folder; page = nil; busy = true; picking = nil; photos = []
         status = "Looking for photos and videos…"
         task = Task {
             let files = await Task.detached { TravelData.mediaFiles(folder) }.value
             var shots: [TravelData.Shot] = [], done = 0
-            // a handful at a time, so a slow drive is not flooded
-            for start in stride(from: 0, to: files.count, by: 8) {
-                if Task.isCancelled { return }
-                await withTaskGroup(of: TravelData.Shot?.self) { group in
-                    for u in files[start..<min(start + 8, files.count)] { group.addTask { await TravelData.shot(u) } }
-                    for await s in group { done += 1; if let s { shots.append(s) } }
+            // always sixteen in flight, so one slow video does not hold up the others
+            await withTaskGroup(of: TravelData.Shot?.self) { group in
+                var next = 0
+                func feed() { if next < files.count { let u = files[next]; next += 1; group.addTask { await TravelData.shot(u) } } }
+                for _ in 0..<16 { feed() }
+                for await s in group {
+                    done += 1
+                    if let s { shots.append(s) }
+                    if Task.isCancelled { group.cancelAll(); break }
+                    feed()
+                    if done % 25 == 0 || done == files.count {
+                        status = "Reading \(done.formatted()) of \(files.count.formatted()) · \(shots.count.formatted()) with a position"
+                    }
                 }
-                status = "Reading \(done.formatted()) of \(files.count.formatted()) · \(shots.count.formatted()) with a position"
             }
             if Task.isCancelled { return }
             let unique = Array(Set(shots))          // the same picture saved twice counts once
@@ -198,7 +255,7 @@ final class TravelModel: ObservableObject {
         }
     }
 
-    func stop() { task?.cancel(); busy = false }
+    func stop() { task?.cancel(); busy = false; cancelVideo() }
 }
 
 /// Serves the page, its map layers and, as the pointer asks for them, small versions of the photos.
@@ -206,7 +263,9 @@ private final class MapScheme: NSObject, WKURLSchemeHandler {
     var page = ""
     var photos: [[URL]] = []
     private var live: Set<ObjectIdentifier> = []          // requests the view still waits for
-    private let queue: OperationQueue = { let q = OperationQueue(); q.maxConcurrentOperationCount = 6; q.qualityOfService = .userInitiated; return q }()
+    private var waiting: [ObjectIdentifier: Operation] = [:]
+    private var stop = -1                                  // the point the pointer is on
+    private let queue: OperationQueue = { let q = OperationQueue(); q.maxConcurrentOperationCount = 10; q.qualityOfService = .userInitiated; return q }()
     private static let cache = NSCache<NSURL, NSData>()
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -218,10 +277,17 @@ private final class MapScheme: NSObject, WKURLSchemeHandler {
         if parts.count == 3, parts[0] == "thumb", let stop = Int(parts[1]), let n = Int(parts[2]),
            photos.indices.contains(stop), photos[stop].indices.contains(n) {
             let file = photos[stop][n]
-            queue.addOperation { [weak self] in
-                let data = MapScheme.thumbnail(file)
-                DispatchQueue.main.async { self?.send(task, id, url, data, "image/jpeg") }
+            if stop != self.stop {                        // moved to another point: forget the old one's queue
+                self.stop = stop
+                waiting.values.forEach { $0.cancel() }
+                waiting = [:]
             }
+            let work = BlockOperation { [weak self] in
+                let data = MapScheme.thumbnail(file)
+                DispatchQueue.main.async { self?.waiting[id] = nil; self?.send(task, id, url, data, "image/jpeg") }
+            }
+            waiting[id] = work
+            queue.addOperation(work)
             return
         }
         var body: Data?
@@ -241,7 +307,11 @@ private final class MapScheme: NSObject, WKURLSchemeHandler {
         task.didFinish()
     }
 
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) { live.remove(ObjectIdentifier(task)) }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        let id = ObjectIdentifier(task)
+        live.remove(id)
+        waiting.removeValue(forKey: id)?.cancel()
+    }
 
     private static func thumbnail(_ file: URL) -> Data? {
         if let hit = cache.object(forKey: file as NSURL) { return hit as Data }
@@ -267,16 +337,19 @@ private final class MapScheme: NSObject, WKURLSchemeHandler {
 private struct MapWeb: NSViewRepresentable {
     let page: String
     let photos: [[URL]]
+    let model: TravelModel
 
     func makeCoordinator() -> MapScheme { MapScheme() }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(context.coordinator, forURLScheme: "tcmap")
+        config.userContentController.addScriptMessageHandler(VideoFrames(model), contentWorld: .page, name: "video")
         let view = WKWebView(frame: .zero, configuration: config)
         context.coordinator.page = page
         context.coordinator.photos = photos
         view.load(URLRequest(url: URL(string: "tcmap://map/index.html")!))
+        model.web = view
         return view
     }
 
@@ -288,6 +361,7 @@ private struct FolderPicker: View {
     @ObservedObject var model: TravelModel
     @EnvironmentObject var state: AppState
     let dir: URL
+    var saving = false
     @State private var folders: [FileItem] = []
     @State private var cursor = 0             // 0 is "..", when there is one
     @State private var monitor: Any?
@@ -328,9 +402,28 @@ private struct FolderPicker: View {
                 }
             }
             .card(radius: 12, border: Color.primary.opacity(0.30))
+            if saving {
+                HStack(spacing: 8) {
+                    Text("Name:")
+                    TextField("Name", text: $model.videoName).textFieldStyle(.roundedBorder)
+                }
+                if !model.note.isEmpty { Text(model.note).foregroundColor(.red) }
+            }
             HStack(spacing: 12) {
-                Button("Draw map of “\(target.lastPathComponent == "/" ? "the whole drive" : target.lastPathComponent)”") { model.load(target) }
-                Button("Cancel") { cancel() }
+                let place = target.lastPathComponent == "/" ? "the top of the drive" : "“\(target.lastPathComponent)”"
+                Button { saving ? model.saveVideo(to: target) : model.load(target) } label: {
+                    HStack(spacing: 10) {
+                        GlobeIcon().frame(width: state.fontSize * 2.4, height: state.fontSize * 2.4)
+                        Text(saving ? "Save video in \(place)" : "Draw map of \(place)").font(tcFont(state.fontSize + 2, bold: true))
+                    }
+                    .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(LinearGradient(
+                        colors: [Color(red: 0.38, green: 0.63, blue: 0.81), Color(red: 0.19, green: 0.40, blue: 0.62)],
+                        startPoint: .top, endPoint: .bottom)))
+                    .shadow(color: tcBlue.opacity(0.45), radius: 5, y: 2)
+                }
+                .buttonStyle(.plain)
+                Button(saving ? "Discard video" : "Cancel") { cancel() }.fixedSize()
             }
             .buttonStyle(GlossButtonStyle(size: state.fontSize))
         }
@@ -362,13 +455,15 @@ private struct FolderPicker: View {
     private func open(_ i: Int) { model.picking = folder(at: i)?.url ?? dir.deletingLastPathComponent() }
 
     private func cancel() {
+        if saving { model.cancelVideo(); return }
         model.picking = nil
         if model.page == nil && !model.busy { NSApp.keyWindow?.close() }
     }
 
     /// The same keys as in the panels.
     private func key(_ e: NSEvent) -> Bool {
-        guard NSApp.keyWindow?.title == "Travel Map", !e.modifierFlags.contains(.command) else { return false }
+        guard NSApp.keyWindow?.title == "Travel Map", !(NSApp.keyWindow?.firstResponder is NSText),     // typing the name
+              !e.modifierFlags.contains(.command) else { return false }
         switch e.keyCode {
         case 126: cursor = max(0, cursor - 1)
         case 125: cursor = min(max(0, count - 1), cursor + 1)
@@ -390,14 +485,30 @@ struct TravelView: View {
             HStack(spacing: 8) {
                 Button("Choose folder…") { model.picking = model.folder ?? Archive.realFolder(state.current.dir) }
                     .buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
-                    .disabled(model.picking != nil)
+                    .disabled(model.picking != nil || model.progress != nil)
                 Text(model.folder?.path.replacingOccurrences(of: "/", with: "\\") ?? "").lineLimit(1).truncationMode(.head)
                 Spacer()
+                if let p = model.progress {
+                    ProgressView(value: p).tint(tcBlue).frame(width: 180)
+                    Text("Making the video… \(Int(p * 100))%")
+                    Button("Cancel") { model.cancelVideo() }.buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
+                } else {
+                    Text(model.note).lineLimit(1).foregroundColor(.secondary)
+                    Button("Export video…") { model.exportVideo() }
+                        .buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
+                        .disabled(model.page == nil || model.picking != nil)
+                }
             }
-            if let dir = model.picking {
+            if let page = model.page {
+                // the map stays alive under the chooser, so it keeps its filters
+                ZStack {
+                    MapWeb(page: page, photos: model.photos, model: model).id(page.hashValue).card(radius: 12)
+                        .opacity(model.picking == nil ? 1 : 0)
+                        .allowsHitTesting(model.picking == nil && model.progress == nil)
+                    if let dir = model.picking { FolderPicker(model: model, dir: dir, saving: model.saving) }
+                }
+            } else if let dir = model.picking {
                 FolderPicker(model: model, dir: dir)
-            } else if let page = model.page {
-                MapWeb(page: page, photos: model.photos).id(page.hashValue).card(radius: 12)
             } else {
                 VStack(spacing: 12) {
                     if model.busy { ProgressView() }

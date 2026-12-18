@@ -18,6 +18,12 @@ if [[ "$($PB -c 'Print CFBundleShortVersionString' Info.plist)" != "$V" ]]; then
   git commit -qm "Release $V" Info.plist
 fi
 
+# the release notes carry the time of each version
+if grep -qE "^## \[$V\] - [0-9-]+$" CHANGELOG.md; then
+  sed -i '' -E "s/^(## \[$V\] - [0-9-]+)$/\1 $(date +%H:%M)/" CHANGELOG.md
+  git commit -qm "Time of release $V" CHANGELOG.md
+fi
+
 ./build.sh --no-install
 ZIP="build/Tomster-Commander-$V.zip"
 rm -f "$ZIP"

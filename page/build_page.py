@@ -73,7 +73,9 @@ sections=[
 "Curved arrows from stop to stop in time order, coloured by year; visited countries light up",
 "Time slider, years list, playback, zoom and three map projections; everything stays on your Mac",
 "Choose the folder in a Commander-style list, starting where you are",
-"Rest the pointer on a point to see photos taken there"]),
+"Rest the pointer on a point to see photos taken there",
+"A playhead on the time axis during playback",
+"Export the playback, with your filters, as an MP4 video"]),
 ("NTFS drives",[
 "A pen next to the drive enables writing (needs your own NTFS mount helper)"]),
 ("Previews",[
@@ -116,7 +118,7 @@ def inline(s):
 
 releases = []          # (version, date, [html lines])
 for line in (root / "CHANGELOG.md").read_text().splitlines():
-    m = re.match(r"## \[(\d+\.\d+\.\d+)\] - (\S+)", line)
+    m = re.match(r"## \[(\d+\.\d+\.\d+)\] - (\S+(?: \d\d:\d\d)?)", line)
     if m:
         releases.append((m[1], m[2], []))
     elif releases and line.startswith("- "):

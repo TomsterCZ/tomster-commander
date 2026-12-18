@@ -1,7 +1,7 @@
 <div id="demo" aria-label="Animated demonstration of Tomster Commander">
 <div id="stage">
   <div class="title"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wintitle">Tomster Commander</span></div>
-  <div class="bar"><b><img src="%s_house-fill%" alt="">Home</b><b><img src="%s_display%" alt="">Desktop</b><b><img src="%s_doc-text-fill%" alt="">Documents</b><b><img src="%s_arrow-down-circle-fill%" alt="">Downloads</b><b><img src="%s_square-grid-2x2-fill%" alt="">Applications</b><span class="sp"></span><em id="kAll"><img src="%s_checkmark-square-fill%" alt=""></em><em id="kNone"><img src="%s_square-dashed%" alt=""></em><em id="kSpec"><img src="%s_asterisk%" alt=""></em><s></s><em><img src="%s_arrow-clockwise%" alt=""></em><s></s><em id="bAA"><span><u>A</u>A</span></em><em id="bCols"><q></q></em><s></s><em id="bMap"><img src="%s_square-grid-2x2-fill%" alt=""></em><em id="bGlobe"><img src="%s_globe%" alt=""></em><em id="bFind"><img src="%s_magnifyingglass%" alt=""></em><s></s><em><img src="%s_list-bullet-rectangle%" alt=""></em><em id="bQueue"><img src="%s_arrow-up-arrow-down%" alt=""></em></div>
+  <div class="bar"><b><img src="%s_house-fill%" alt="">Home</b><b><img src="%s_display%" alt="">Desktop</b><b><img src="%s_doc-text-fill%" alt="">Documents</b><b><img src="%s_arrow-down-circle-fill%" alt="">Downloads</b><b><img src="%s_square-grid-2x2-fill%" alt="">Applications</b><span class="sp"></span><em id="bFind"><img src="%s_magnifyingglass%" alt=""></em><em id="kAll"><img src="%s_checkmark-square-fill%" alt=""></em><em id="kNone"><img src="%s_square-dashed%" alt=""></em><em id="kSpec"><img src="%s_asterisk%" alt=""></em><s></s><em><img src="%s_arrow-clockwise%" alt=""></em><s></s><em id="bAA"><span><u>A</u>A</span></em><em id="bCols"><q></q></em><s></s><em id="bMap"><img src="%s_square-grid-2x2-fill%" alt=""></em><em id="bGlobe"><svg viewBox="0 0 28 28" width="24" height="24"><defs><radialGradient id="sea" cx=".35" cy=".3" r=".85"><stop stop-color="#8cccf5"/><stop offset="1" stop-color="#296bb2"/></radialGradient></defs><circle cx="14" cy="14" r="11" fill="url(#sea)" stroke="#1f528c"/><path d="M4 10 8 5l6 1-2 4-3 1 1 3-4-1zM11 16l4 .5 1 3-3 5-1.5-3.500zM17 6l5 1 3 5-4 0-1-2-3 0zM18 13l5 .5 1 3-3 4.500-2-4z" fill="#73bd5c"/><g transform="rotate(-26 14 14)"><path d="M27 12.6A13.5 5.3 0 0 1 3 17" fill="none" stroke="#ee6b2e" stroke-width="1.6"/><circle cx="3" cy="17" r="2.2" fill="#ee6b2e"/></g></svg></em><s></s><em><img src="%s_list-bullet-rectangle%" alt=""></em><em id="bQueue"><img src="%s_arrow-up-arrow-down%" alt=""></em></div>
   <div class="panels"><div class="panel" id="L"></div><div class="panel" id="R"></div></div>
   <div class="keys"><b id="k5">F5 Copy</b><b>F6 Move</b><b>F7 New folder</b><b>F8 Delete</b><b>⌘B Branch</b><b>⌘F1 / ⌘F2 Drives</b></div>
   <div id="preview" class="pop"></div>
@@ -16,7 +16,7 @@
     <div class="table"><div class="th"><span>Name</span><span>Folder</span><span>Size</span><span>Modified</span></div><div id="hits"></div></div>
     <div class="row4"><small id="fstat"></small><b class="ok" id="gofile">Go to file</b></div></div>
   <div id="travel" class="pop win"><div class="title"><i style="background:#ff5f57" id="travelClose"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Travel Map</span></div>
-    <div class="row2"><b class="ok">Choose folder…</b><span>\Users\you\Holiday Photos</span></div><iframe id="world" src="map/index.html" title="Travel map with a made-up trip" scrolling="no" tabindex="-1"></iframe></div>
+    <div class="row2"><b class="ok">Choose folder…</b><span>\Users\you\Holiday Photos</span><span class="sp"></span><b class="ok">Export video…</b></div><iframe id="world" src="map/index.html" title="Travel map with a made-up trip" scrolling="no" tabindex="-1"></iframe></div>
   <div id="chooser" class="pop">Choose a folder with photos and videos<div class="pick"><i class="fo"></i>Holiday Photos</div><b class="ok" id="draw">Draw map</b></div>
   <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">Macintosh HD</b><b class="ok">Junk Drawer</b><b class="ok">▲ Up</b><span>Macintosh HD</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div class="stats"><p><b>● <span>Photos</span></b>212 GB · 47%</p><p><b>● <span>Programs</span></b>98 GB · 22%</p><p><b>● <span>Videos</span></b>64 GB · 14%</p><p><b>● <span>Other</span></b>41 GB · 9%</p><p><b>● <span>Archives</span></b>36 GB · 8%</p></div><div id="tiles"></div></div><div id="which"><strong>Which drive?</strong><b class="ok" id="hd">Macintosh HD</b><b class="ok">Junk Drawer</b></div><div class="abox info"><b>Macintosh HD · 451 GB</b><span>Screenshots of things to remember</span><span>212 GB</span><span>Games I will finish</span><span>98 GB</span><span>Cat videos</span><span>64 GB</span></div></div>
   <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
@@ -35,6 +35,7 @@
 #stage .bar b img{width:14px;height:14px}#stage .bar em img{width:15px;height:15px}
 #stage .bar{gap:5px}#stage .bar s{width:1px;height:18px;background:#cfccbd;margin:0 4px}
 #stage .bar u{text-decoration:none;font-size:9px}
+.bar #bGlobe{border:0;background:none}
 #stage .bar q{width:14px;height:13px;quotes:none;background:repeating-linear-gradient(#4f8dbd 0 2px,transparent 2px 4px);-webkit-mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px);mask:linear-gradient(90deg,#000 6px,transparent 6px 8px,#000 8px)}
 #stage .drives span img{width:12px;height:12px;vertical-align:-1px;margin-right:5px}
 #stage .drives span.sel img.dk{filter:invert(1)}#stage .drives img.tail{margin:0 0 0 7px}
@@ -181,7 +182,7 @@ function draw(id){
     return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${p.two&&!/dir|up/.test(f[1])?name+'.'+f[1]:name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span><span>${date(f)}</span></div>`}).join('');
   const head=[['name','Name'],['ext','Ext'],['size','Size'],['date','Modified']].map(([k,t])=>`<span data-k="${k}" class="${p.sort===k?'by':''}">${t}${p.sort===k?(k==='name'?' ^':' v'):''}</span>`).join('');
   const was=el.querySelector('.list')?.scrollTop||0,wasLeft=el.querySelector('.list')?.scrollLeft||0;
-  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}"><img class="${p.usb?'dk':''}" src="%s_internaldrive-fill%" style="filter:${p.usb?'brightness(0)':'none'}" alt="">Macintosh HD</span><span class="usb ${p.usb?'sel':''}"><img class="dk" src="%s_externaldrive-fill%" alt="">Junk Drawer<img class="tail dk" src="%s_pencil-circle-fill%" alt=""><img class="tail dk" src="%s_eject%" alt=""></span></div><div class="path">${p.path}</div><div class="cols"><span></span>${head}</div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
+  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}"><img class="${p.usb?'dk':''}" src="%s_internaldrive-fill%" style="filter:${p.usb?'brightness(0)':'none'}" alt="">Macintosh HD</span><span class="usb ${p.usb?'sel':''}"><img class="dk" src="%s_externaldrive-fill%" alt="">Junk Drawer<img class="tail dk" src="%s_pencil%" alt=""><img class="tail dk" src="%s_eject%" alt=""></span></div><div class="path">${p.path}</div><div class="cols"><span></span>${head}</div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
   const list=el.querySelector('.list');
   if(p.two){const h=list.querySelector('.r').offsetHeight;p.rows=Math.max(1,Math.floor((list.clientHeight-6)/h));list.style.gridTemplateRows=`repeat(${p.rows},${h}px)`;list.scrollLeft=wasLeft}
   else list.scrollTop=was;
@@ -217,15 +218,20 @@ const clip={'Alps, no drone was used':'%alps%','cliffs, wind, regret':'%cliffs%'
 function popup(i,html){const pv=$('preview');pv.innerHTML=html;show('preview');const[x,y]=at(row('L',i),300,0);pv.style.left=x+'px';pv.style.top=Math.min(y-20,610-pv.offsetHeight)+'px'}
 /* video: a strip of ten frames that fill in one by one */
 async function frames(i){
-  await move(row('L',i),120);point('L',i);const name=P.L.items[i][0];
+  await move(row('L',i),120);const name=P.L.items[i][0];
   popup(i,`<div class="strip">${Array.from({length:10},(_,n)=>`<i style="background-image:url(${clip[name]});background-position:${n*100/9}% 50%"></i>`).join('')}</div><p>${name}.mp4</p>`);
   for(const f of $('preview').querySelectorAll('i')){f.style.opacity=1;await wait(90)}
   await wait(900);
 }
 async function hover(i){
-  await move(row('L',i),120);point('L',i);const name=P.L.items[i][0];
+  await move(row('L',i),120);const name=P.L.items[i][0];
   popup(i,`<img src="${pic[name]}" alt=""><p>${name}.jpg</p>`);await wait(1150);
 }
+
+/* what a person does on the keyboard: arrows to the item and Return, Backspace up, Tab across */
+async function enter(id,name){const i=idx(id,name),far=Math.abs(i-P[id].cur);await walk(id,i,Math.min(150,Math.max(22,900/Math.max(1,far))));await wait(420)}
+async function back(id,path,items,from){await wait(380);open(id,path,items.slice());point(id,idx(id,from));await wait(420)}
+async function tab(id){await wait(300);active=id;both();await wait(380)}
 
 function reset(){
   ['preview','dialog','menu','vlc','queue','find','map','chooser'].forEach(i=>show(i,false));$('travel').style.visibility='hidden';$('which').style.display='none';
@@ -251,41 +257,42 @@ async function loop(){
   active='L';both();await click($('kAll'));await press($('kAll'));P.L.marked=new Set(P.L.items.map((f,i)=>i).slice(1));draw('L');await wait(700);
   await click($('kNone'));await press($('kNone'));P.L.marked=new Set();draw('L');await wait(200);
   /* walk down, open the photos, look at them */
-  await walk('L',idx('L','Holiday Photos'));await click(row('L',idx('L','Holiday Photos')),2);open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
+  await enter('L','Holiday Photos');open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
   for(const name of Object.keys(pic).sort((a,b)=>idx('L',a)-idx('L',b)))await hover(idx('L',name));
-  show('preview',false);await click(row('L',0),2);open('L','\\Users\\you',home.slice());
+  show('preview',false);await back('L','\\Users\\you',home,'Holiday Photos');
   /* other panel, external drive */
-  point('R',0);await wait(300);await click($('R').querySelector('.usb'));open('R','\\Volumes\\Junk Drawer',usb.slice(),true);
-  await walk('R',idx('R','wedding video, final cut 2'),35);await wait(500);
+  await tab('R');await click($('R').querySelector('.usb'));open('R','\\Volumes\\Junk Drawer',usb.slice(),true);
+  for(let k=0;k<6;k++){point('R',k+1);await wait(130)}
+  for(let k=0;k<4;k++){P.R.marked.add(P.R.cur);point('R',P.R.cur+1);await wait(230)}await wait(600);P.R.marked=new Set();draw('R');
   /* the important videos */
-  await click(row('L',idx('L','definitely not cat videos')),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
+  await tab('L');await enter('L','definitely not cat videos');open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
   for(const n of Object.keys(clip))await frames(idx('L',n));show('preview',false);
-  await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await click($('ok'));await press($('ok'));show('dialog',false);
+  await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await press($('ok'));show('dialog',false);
   const vids=P.L.items.map((f,i)=>/mp4|mkv/.test(f[1])?i:-1).filter(i=>i>=0);
   P.L.marked=new Set(vids);point('L',vids[0]);await wait(500);
   const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
   $('vlist').innerHTML=vids.map((v,n)=>(n?'&nbsp;&nbsp;&nbsp;':'▶ ')+P.L.items[v][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
   /* F5 to the drive */
-  await click($('k5'));await press($('k5'));$('qtitle').textContent=`Copy ${vids.length} items → Junk Drawer`;show('queue');
+  await wait(300);await press($('k5'));$('qtitle').textContent=`Copy ${vids.length} items → Junk Drawer`;show('queue');
   for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. No drone was harmed.';
     if(n%4===0&&vids[n/4-1]!==undefined){P.R.items.push(P.L.items[vids[n/4-1]]);draw('R');const l=$('R').querySelector('.list');l.scrollTop=l.scrollHeight}await wait(95)}
   await wait(700);show('queue',false);P.L.marked=new Set();
   /* an archive opens like a folder */
-  await click(row('L',0),2);open('L','\\Users\\you',home.slice());await wait(200);
-  const mon=idx('L','Monday');await walk('L',mon,25);await click(row('L',mon),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',idx('L','is it Friday yet'),200);await wait(600);
+  await back('L','\\Users\\you',home,'definitely not cat videos');
+  await enter('L','Monday');open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',idx('L','is it Friday yet'),200);await wait(600);
   /* search */
   await click($('bFind'));await press($('bFind'));$('hits').innerHTML='';$('fstat').textContent='';$('query').textContent='*.*';$('query').classList.add('all');show('find');await wait(700);
-  $('query').classList.remove('all');await type($('query'),'*final*');await click($('go'));await press($('go'));
+  $('query').classList.remove('all');await type($('query'),'*final*');await wait(200);await press($('go'));
   const found=[['budget_final_FINAL_v7','xlsx','\\Users\\you','96 KB'],['untitled (final)','docx','\\Users\\you','640 KB'],['budget final','pdf','\\Users\\you\\Work','18 KB'],['roadmap final','pptx','\\Users\\you\\Work','6,4 MB'],['KPI v3 final','xlsx','\\Users\\you\\Work','96 KB'],['wedding video, final cut 2','mov','\\Volumes\\Junk Drawer','9,8 GB'],['final boss','bin','\\Volumes\\Junk Drawer','12 KB'],['meeting v3 final','docx','\\Users\\you','4 KB'],['semi-final results','txt','\\Users\\you\\Documents','2 KB'],['final_FINAL_v8_no_really','xlsx','\\Users\\you\\Desktop','97 KB'],['thesis FINAL (2) use this one','docx','\\Users\\you\\Documents','1,1 MB'],['finally cleaned the garage','jpg','\\Users\\you\\Holiday Photos','3,0 MB'],['the final countdown','mp3','\\Volumes\\Junk Drawer','6,4 MB']];
   let n=0;for(const[name,ext,dir,size]of found){$('hits').insertAdjacentHTML('beforeend',`<div><span><img src="${icons[ext]}" alt="">${name}.${ext}</span><span>${dir}</span><span>${size}</span><span>${date([name,ext])} 1${n%10}:3${n%6}</span></div>`);$('fstat').textContent=`${++n} found · searching…`;await wait(110)}
-  $('fstat').textContent=`Done — ${n} found`;await wait(500);await click($('hits').children[5]);$('hits').children[5].classList.add('sel');await wait(900);await click($('findClose'));show('find',false);
+  $('fstat').textContent=`Done — ${n} found`;await wait(500);for(let k=0;k<6;k++){[...$('hits').children].forEach((d,j)=>d.classList.toggle('sel',j===k));await wait(150)}await wait(700);show('find',false);
   /* what eats the disk */
   await click($('bMap'));await press($('bMap'));
   $('tiles').innerHTML=[[0,0,46,100,'#a86bc4','Screenshots of things to remember<br>212 GB'],[46,0,32,62,'#4c8dcc','Games I will finish<br>98 GB'],[78,0,22,62,'#ee8c4d','Cat videos<br>64 GB'],[46,62,24,38,'#5cad66','node_modules<br>41 GB'],[70,62,19,38,'#b38c61','Downloads<br>???'],[89,62,11,38,'#9d9da3','Work<br>3 KB']]
     .map(t=>`<div style="left:${t[0]}%;top:${t[1]}%;width:${t[2]}%;height:${t[3]}%;background:${t[4]};opacity:0;transform:scale(.8)">${t[5]}</div>`).join('');
   $('which').style.display='flex';show('map');await wait(600);await click($('hd'));await press($('hd'));$('which').style.display='none';for(const d of $('tiles').children){await wait(130);d.style.opacity=1;d.style.transform='none'}
-  await move($('tiles').children[0]);await wait(1200);await click($('mapClose'));show('map',false);await wait(300);
+  await move($('tiles').children[0]);await wait(1200);show('map',false);await wait(300);
   /* where the photos were taken */
   await click($('bGlobe'));await press($('bGlobe'));show('chooser');await wait(500);await click($('draw'));await press($('draw'));show('chooser',false);
   $('travel').style.visibility='visible';
@@ -298,7 +305,7 @@ async function loop(){
       w.document.getElementById('c').dispatchEvent(new w.PointerEvent('pointermove',{clientX:qx,clientY:qy,bubbles:true}));await wait(1500)}
     w.document.getElementById('c').dispatchEvent(new w.PointerEvent('pointerleave'));
   }catch(e){await wait(3000)}
-  await click($('travelClose'));$('travel').style.visibility='hidden';await wait(400);
+  $('travel').style.visibility='hidden';await wait(400);
 }
 (async()=>{for(;;)await loop()})();
 })();
