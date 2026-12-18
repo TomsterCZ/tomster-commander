@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Builds the public overview and release-notes page: python3 page/build_page.py -> build/page.html
+GitHub publishes it on every push to main (.github/workflows/pages.yml).
 Release notes come from CHANGELOG.md (newest first). Keep the feature list below up to date."""
 import base64, html, pathlib, re
 
@@ -129,7 +130,8 @@ shot = base64.b64encode((root / "page/screenshot.jpg").read_bytes()).decode()
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomster Commander</title>
-<meta name="claude:search" content="Release notes and overview of Tomster Commander, a two-panel file manager for macOS. Shows the latest version, the GitHub link, how to build it, a screenshot, what changed in each release and a detailed list of features.">
+<meta name="description" content="Tomster Commander, a two-panel file manager for macOS: latest version, release notes and features.">
+<link rel="icon" type="image/png" href="data:image/png;base64,{logo}">
 {CSS}</head><body><main>
 <header>
 <img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">

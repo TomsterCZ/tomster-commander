@@ -2,6 +2,8 @@
 
 A two-panel file manager for macOS, written in Swift and SwiftUI.
 
+**[Overview and release notes](https://tomstercz.github.io/tomster-commander/)**
+
 ## Features
 
 - Two panels with drive bar, folder shortcuts and function-key commands
@@ -53,4 +55,4 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 
 Versions follow [Semantic Versioning](https://semver.org). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-To release: add a `## [X.Y.Z] - YYYY-MM-DD` section to the changelog, commit, then run `./release.sh X.Y.Z`. Then update the feature list in `page/build_page.py`, run it, and republish `build/page.html` to the release-notes page.
+To release: add a `## [X.Y.Z] - YYYY-MM-DD` section to the changelog, commit, then run `./release.sh X.Y.Z`. Keep the feature list in `page/build_page.py` up to date; the [web page](https://tomstercz.github.io/tomster-commander/) rebuilds on every push to `main`.
