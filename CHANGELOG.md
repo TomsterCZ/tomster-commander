@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.3.5] - 2026-12-18
+## [0.3.5] - 2026-12-18 13:40
 
 - Travel map reads folders and shows hover pictures faster
 - During playback the time axis shows where you are, with the date
