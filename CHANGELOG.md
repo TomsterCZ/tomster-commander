@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.1] - 2026-12-18
+## [0.5.1] - 2026-12-18 20:35
 
 - Maintenance release
 
