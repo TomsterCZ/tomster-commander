@@ -131,6 +131,18 @@ pre code{background:none}
 .facts{font-size:15px;margin-top:14px}.facts b{color:var(--lime)}
 .tech{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:640px;margin:10px auto 0}
 .tech span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
+main{max-width:1040px;padding-top:16px}
+header{text-align:left}
+.brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand .logo{width:58px;height:58px;border-radius:14px;box-shadow:0 0 24px rgba(212,247,22,.28)}
+.brand h1{margin:0;font-size:27px;line-height:1.15}
+header .brand .name p{margin:0;font-size:15px}
+.brand .latest{margin:0 0 0 auto;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.35}
+.brand .latest .mute{font-size:12px}
+header .tech{justify-content:flex-start;max-width:none;margin:10px 0 0}
+/* the tour is sized so that it fits on the first screen, under the header */
+main #demo{margin:14px auto 0;max-width:calc((100vh - 150px) * 1100 / 650);min-width:min(100%,560px)}
+@media (max-width:640px){.brand .latest{margin:0;align-items:flex-start;width:100%}}
 </style>"""
 
 def inline(s):
@@ -197,17 +209,16 @@ page = f"""<!DOCTYPE html>
 <link rel="icon" type="image/png" href="data:image/png;base64,{logo}">
 {CSS}</head><body><main>
 <header>
+<div class="brand">
 <img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">
-<h1>Tomster Commander</h1>
-<p>Much more than a file manager for macOS.</p>
-<p class="latest"><a class="tag" href="#notes">Version {version}</a><span class="mute">{date}</span></p>
-<p class="facts">Native for Apple Silicon Macs · macOS 13 or later</p>
+<div class="name"><h1>Tomster Commander</h1><p>Much more than a file manager for macOS.</p></div>
+<div class="latest"><a class="tag" href="#notes">Version {version}</a><span class="mute">{date}</span><span class="mute">Apple Silicon · macOS 13 or later</span></div>
+</div>
 <p class="tech">{tech}</p>
 </header>
+{demo}
 <nav class="jump">{jump}</nav>
 {features}
-<h2>See it in action</h2>
-{demo}
 <div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>
 <p>You need macOS 13 or later and Apple’s Command Line Tools (<code>xcode-select --install</code>). Then:</p>
