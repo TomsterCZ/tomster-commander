@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-18
+
+- A smaller pen for NTFS drives: green when writing is on, grey when the drive is read-only
+
 ## [0.5.2] - 2026-12-18 20:47
 
 - A thicker, shorter pen for NTFS drives

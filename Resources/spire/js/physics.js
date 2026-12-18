@@ -18,7 +18,7 @@
     speedBonus: 1.45,   // extra jump speed per px/s of running speed above 60
     flowBoost: 0.22,    // extra jump speed at full flow (a long clean combo)
     doubleJump: 620,    // upward speed of the mid-air jump
-    airJumps: 99,       // mid-air jumps before you must land (99 = effectively unlimited)
+    airJumps: 1,        // mid-air jumps before you must land
     jumpCut: 1.8,       // gravity multiplier when jump is released early (1 = off)
     fastFall: 2.2,      // gravity multiplier while holding down
     maxFall: 1000,
@@ -145,7 +145,7 @@
 
   function addBerry(game, plat) {
     addItem(game, (plat.x0 + plat.x1) / 2, plat.y + FLOATING, 'berry');
-    game.nextBerry = plat.n + 9 + Math.floor(game.rand() * 9);
+    game.nextBerry = plat.n + 6 + Math.floor(game.rand() * 6);
   }
 
   function ensurePlatforms(game, upToY) {
@@ -189,10 +189,6 @@
     game.freeLanding = false;
     game.highest = Math.max(game.highest, plat.n);
     game.events.push({ type: 'land', floor: plat.n, delta, impact });
-    if (plat.chest && !plat.chest.open && Math.abs(p.x - plat.chest.x) < 26 && openChest(game, plat)) {
-      p.vy = 330; p.grounded = false; // the lid flings you up
-      game.freeLanding = true; // coming back down from that is not your mistake
-    }
   }
 
   function flow(game) { return Math.min(game.combo / FLOW_FLOORS, 1); } // 0..1, for effects
@@ -232,16 +228,38 @@
       const sway = Math.min(1, (n - start - 5) / 12);
       const x = p.x + (WIDTH / 2 - p.x) * sway + Math.sin((n - start) * 0.1) * 110 * sway;
       const kind = n % (mega ? 9 : 23) === 7 ? pickGem(game) : n % 17 === 0 ? 'gold' : n % 5 === 0 ? 'silver' : 'bronze';
-      addItem(game, x, n * FLOOR_GAP + FLOATING, kind);
+      addItem(game, x, n * FLOOR_GAP + FLOATING, (n - start) % 22 === 16 ? 'berry' : kind);
     }
     game.events.push({ type: 'charge', x: p.x, y: p.y, mega });
+  }
+
+  // Berries and keys that you only just miss drift into your hands.
+  function attract(game, dt) {
+    const p = game.player;
+    for (const c of game.coins) {
+      if (c.taken || (c.kind !== 'berry' && c.kind !== 'key')) continue;
+      const dx = p.x - c.x, dy = p.y + 16 - c.y;
+      if (dx * dx + dy * dy > 66 * 66) continue;
+      c.x = approach(c.x, p.x, 300 * dt);
+      c.y = approach(c.y, p.y + 16, 300 * dt);
+    }
+  }
+
+  // A chest opens as soon as you come close; a locked one needs a key in your pocket.
+  function nearChests(game) {
+    const p = game.player, here = Math.floor(p.y / FLOOR_GAP);
+    for (let n = Math.max(0, here - 1); n <= here + 1; n++) {
+      const plat = game.platforms[n];
+      if (!plat?.chest || plat.chest.open) continue;
+      if (Math.abs(p.x - plat.chest.x) < 46 && p.y > plat.y - 34 && p.y < plat.y + 52) openChest(game, plat);
+    }
   }
 
   // In flight, treasure close ahead is drawn in towards you.
   function magnet(game, dt) {
     const p = game.player;
     for (const c of game.coins) {
-      if (c.taken || c.kind === 'berry' || c.y < p.y - 20 || c.y > p.y + 190 || Math.abs(c.x - p.x) > 95) continue;
+      if (c.taken || c.y < p.y - 20 || c.y > p.y + 190 || Math.abs(c.x - p.x) > 95) continue;
       c.x = approach(c.x, p.x, 520 * dt);
     }
   }
@@ -253,11 +271,9 @@
     const reach = game.boost ? 30 : game.P.grab;
     // keys matter, so they are easy to catch: a wide, tall grab
     for (const c of game.coins) {
-      const extra = c.kind === 'key' ? 24 : 0;
+      const extra = c.kind === 'key' || c.kind === 'berry' ? 24 : 0;
       if (c.taken || c.delay > 0 || c.y < lo - extra || c.y > hi + extra || Math.abs(c.x - p.x) > reach + extra) continue;
       if (c.kind === 'berry') {
-        // None are picked up during a flight.
-        if (game.boost) continue;
         c.taken = true; game.berries++;
         game.events.push({ type: 'berry', count: game.berries, x: c.x, y: c.y });
         continue;
@@ -279,7 +295,11 @@
   function openChest(game, plat) {
     const chest = plat.chest;
     if (chest.locked) {
-      if (!game.keys) { game.events.push({ type: 'locked', x: chest.x, y: plat.y + 20 }); return false; }
+      if (!game.keys) {
+        if (game.time - (chest.warned ?? -9) > 2.5) game.events.push({ type: 'locked', x: chest.x, y: plat.y + 20 });
+        chest.warned = game.time;
+        return false;
+      }
       game.keys--;
       game.events.push({ type: 'unlock', x: chest.x, y: plat.y + 20 });
     }
@@ -553,6 +573,8 @@
     }
 
     collect(game, prevY);
+    attract(game, dt);
+    nearChests(game);
 
     if (game.comboTimer > 0) {
       game.comboTimer -= dt;

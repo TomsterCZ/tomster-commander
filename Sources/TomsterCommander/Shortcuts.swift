@@ -73,7 +73,7 @@ struct ShortcutBar: View {
                     roundIcon { Image(systemName: "globe").font(.system(size: state.fontSize, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Travel map — draw the journeys in a folder of photos")
                 Button { SpireWindow.shared.open() } label: {
-                    roundIcon { NutmegIcon().frame(width: state.fontSize * 1.75, height: state.fontSize * 1.75) }
+                    roundIcon { NutmegIcon().frame(width: state.fontSize * 1.3, height: state.fontSize * 1.3) }
                 }.buttonStyle(.plain).help("Nutmeg")
             }
             sep

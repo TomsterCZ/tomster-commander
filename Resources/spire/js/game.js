@@ -10,7 +10,7 @@
   const params = {};
   // Each climber has their own physics, plus whatever you changed for them in the tuning panel.
   const baseFor = (id) => Object.assign({}, DEFAULTS, info(id).params);
-  const tuned = (id) => Object.assign(baseFor(id), load('spire.tune2.' + id, {}));
+  const tuned = (id) => Object.assign(baseFor(id), load('spire.tune3.' + id, {}));
   let who = 'pip'; // every climb starts here; the others follow as you go up
   let best = load('spire.best', { score: 0, floor: 0, combo: 0 });
   let hitstop = 0; // brief freeze that sells the flight's take-off
@@ -97,7 +97,7 @@
     ['runSpeed', 200, 700, 10], ['burstAccel', 500, 4000, 50], ['burstSpeed', 0, 400, 10], ['runAccel', 200, 2000, 20],
     ['turnAccel', 500, 4000, 50], ['friction', 200, 3000, 50], ['airAccel', 0, 2000, 25], ['airTurn', 0, 3500, 50],
     ['gravity', 700, 2600, 25], ['apexHang', 0.3, 1, 0.05], ['jumpSpeed', 440, 800, 5], ['speedBonus', 0, 2.5, 0.05],
-    ['flowBoost', 0, 0.6, 0.02], ['doubleJump', 0, 900, 20], ['airJumps', 1, 99, 1], 
+    ['flowBoost', 0, 0.6, 0.02], ['doubleJump', 0, 900, 20], ['airJumps', 1, 9, 1], 
     ['jumpCut', 1, 4, 0.1], ['fastFall', 1, 4, 0.1], ['wallBounce', 0.3, 1.1, 0.05],
     ['coyote', 0, 0.2, 0.01], ['buffer', 0, 0.25, 0.01], ['ledge', 0, 12, 1],
   ];
@@ -109,7 +109,7 @@
       const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step: stepSize, value: params[key] });
       const out = document.createElement('b');
       out.textContent = params[key];
-      input.oninput = () => { params[key] = +input.value; out.textContent = input.value; save('spire.tune2.' + who, params); };
+      input.oninput = () => { params[key] = +input.value; out.textContent = input.value; save('spire.tune3.' + who, params); };
       input.onchange = () => input.blur();
       label.append(key, out, input);
       rows.append(label);
@@ -122,7 +122,7 @@
   addEventListener('focus', () => { if (mode === 'title') Chip.pause(false); });
   buildPanel();
   document.getElementById('reset').onclick = (e) => {
-    Object.assign(params, baseFor(who)); save('spire.tune2.' + who, {}); buildPanel(); e.target.blur();
+    Object.assign(params, baseFor(who)); save('spire.tune3.' + who, {}); buildPanel(); e.target.blur();
   };
 
   // ---- loop: fixed 120 Hz physics, rendering interpolates ----
