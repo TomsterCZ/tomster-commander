@@ -4,6 +4,15 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.8] - 2026-12-18
+
+iPhone live browsing by OpenAI Codex (build 31).
+
+- Show the full list of iPhone filenames first. Fetch details for visible rows in small batches and finish the folder when sorting by date or size.
+- Keep the read-only iPhone pane in place after copies. Prioritize hover previews between batches.
+- Probe JPEG and HEIC previews progressively and reuse verified bytes on fallback. Other drives keep their existing previews.
+- Add an optional second AFC connection for metadata and report queue time, throughput, row latency and preview reuse. No companion app or persistent index.
+
 ## [0.5.7] - 2026-12-18 22:49
 
 iPhone Wi-Fi diagnostic build by OpenAI Codex (build 30).

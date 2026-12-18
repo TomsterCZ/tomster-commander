@@ -7,6 +7,7 @@ struct FileItem: Identifiable, Hashable {
     let size: Int64?
     let modified: Date?
     var isParent = false
+    var phonePending = false
     var id: String { isParent ? "..\(url.path)" : url.path }
     var ext: String { isDir || isParent ? "" : (name as NSString).pathExtension }
     var baseName: String { isDir || isParent || ext.isEmpty ? name : (name as NSString).deletingPathExtension }
@@ -48,20 +49,29 @@ enum Loader {
         return total
     }
 
-    static func list(_ dir: URL, recursive: Bool, progress: (([Phone.Entry], Int) -> Void)? = nil) -> LoadResult {
+    static func list(_ dir: URL, recursive: Bool, livePhone: Bool = false) -> LoadResult {
         let fm = FileManager.default
         var out: [FileItem] = []
         var note: String?
         if Phone.isPhone(dir) {
             let showHidden = UserDefaults.standard.bool(forKey: "showHidden")
             do {
-                if recursive {
+                if livePhone && !recursive {
+                    let names = try Phone.shared.liveNames(dir, showHidden: showHidden)
+                    let root = dir.path == Phone.root
+                    out = names.map { name in
+                        let folder = root || (name as NSString).pathExtension.isEmpty
+                        return FileItem(url: dir.appendingPathComponent(name, isDirectory: folder), name: name,
+                                        isDir: folder, size: nil, modified: nil, phonePending: true)
+                    }
+                    return LoadResult(items: out, note: nil)
+                } else if recursive {
                     let prefix = dir.path + "/"
                     out = try Phone.shared.files(dir).map {
                         FileItem(url: $0.url, name: String($0.url.path.dropFirst(prefix.count)), isDir: false, size: $0.size, modified: $0.modified)
                     }
                 } else {
-                    out = try Phone.shared.list(dir, visibleOnly: !showHidden, progress: progress).map {
+                    out = try Phone.shared.list(dir, visibleOnly: !showHidden).map {
                         FileItem(url: dir.appendingPathComponent($0.name, isDirectory: $0.isDir), name: $0.name, isDir: $0.isDir,
                                  size: $0.isDir ? nil : $0.size, modified: $0.modified)
                     }
@@ -254,30 +264,96 @@ final class Pane: ObservableObject {
 
     var selectedItem: FileItem? { items.indices.contains(selected) ? items[selected] : nil }
 
+    // Only the current iPhone pane owns these results. Navigation invalidates all pending work.
+    private var visiblePhoneRows = Set<String>()
+    private var phoneWork: Task<Void, Never>?
+    private var phoneStarted = 0.0
+    private var phoneReady = false
+
+    func phoneRow(_ id: String, visible: Bool) {
+        if visible { visiblePhoneRows.insert(id) } else { visiblePhoneRows.remove(id) }
+        schedulePhoneRows()
+    }
+
+    private var requiresAll: Bool { sortKey == .size || sortKey == .date }
+
+    private func schedulePhoneRows() {
+        guard phoneReady, !loading, phoneWork == nil, !branch, Phone.isPhone(dir) else { return }
+        let token = loadID
+        phoneWork = Task {
+            defer { if token == loadID { phoneWork = nil } }
+            // Coalesce SwiftUI row appearances before choosing each small batch.
+            try? await Task.sleep(nanoseconds: 15_000_000)
+            let started = PhoneTrace.now
+            var fetched = 0
+            while token == loadID && !Task.isCancelled {
+                let pending = items.filter(\.phonePending)
+                let sorting = requiresAll
+                let visible = pending.filter { visiblePhoneRows.contains($0.id) }
+                let batch = Array((visible.isEmpty && sorting ? pending : visible).prefix(10))
+                guard !batch.isEmpty else {
+                    if fetched > 0 {
+                        PhoneTrace.shared.log("live.ready", "fetched=\(fetched) remaining=\(pending.count) ms=\(PhoneTrace.ms(started))")
+                    }
+                    break
+                }
+                let urls = batch.map(\.url)
+                let worker = Task.detached(priority: .utility) {
+                    try Phone.shared.metadata(urls, sorting: sorting)
+                }
+                let result = await withTaskCancellationHandler { await worker.result } onCancel: { worker.cancel() }
+                guard token == loadID, !Task.isCancelled else { return }
+                switch result {
+                case .failure(let error):
+                    note = "Incomplete iPhone metadata. " + error.localizedDescription
+                    phoneReady = false
+                    return
+                case .success(let entries):
+                    let byName = Dictionary(entries.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+                    var changed = items
+                    var changedType = false
+                    var count = 0
+                    for i in changed.indices where changed[i].phonePending {
+                        let item = changed[i]
+                        guard let e = byName[item.name] else { continue }
+                        changedType = changedType || item.isDir != e.isDir
+                        changed[i] = FileItem(url: dir.appendingPathComponent(e.name, isDirectory: e.isDir),
+                                              name: e.name, isDir: e.isDir, size: e.isDir ? nil : e.size, modified: e.modified)
+                        count += 1
+                    }
+                    guard count > 0 else { note = "Refresh iPhone metadata with ⌘R."; return }
+                    fetched += count
+                    let remaining = pending.count - count
+                    let id = selectedItem?.id
+                    if changedType || (requiresAll && remaining == 0) {
+                        changed = sortedItems(changed)
+                        if let id, let i = changed.firstIndex(where: { $0.id == id }) { selected = i }
+                        anchor = nil
+                    }
+                    items = changed
+                    updateSummary(changed, branch: false)
+                    if changedType || (requiresAll && remaining == 0) { generation += 1 }
+                }
+                // Yield the AFC lock between batches for previews, copies and navigation.
+                await Task.yield()
+            }
+        }
+    }
+
     func reload(select target: URL? = nil) {
         loadTask?.cancel()
         loading = true
         let d = dir, rec = branch, keepIdx = selected
         let token = UUID()
         loadID = token
-        let live = Phone.isPhone(d) && !rec && items.isEmpty
+        phoneWork?.cancel()
+        phoneWork = nil
+        phoneReady = false
+        let live = Phone.isPhone(d) && !rec
+        if live { phoneStarted = PhoneTrace.now }
         loadTask = Task {
             let work = Task.detached(priority: .userInitiated) {
-                Loader.list(d, recursive: rec) { entries, total in
-                    guard live else { return }
-                    DispatchQueue.main.async {
-                        guard self.loadID == token, self.loading else { return }
-                        self.note = "Reading iPhone… \(entries.count) of \(total)"
-                        // Show the first page early. Keep rows stable until final sorting.
-                        guard self.items.isEmpty else { return }
-                        self.items = entries.map {
-                            FileItem(url: d.appendingPathComponent($0.name, isDirectory: $0.isDir),
-                                     name: $0.name, isDir: $0.isDir, size: $0.isDir ? nil : $0.size, modified: $0.modified)
-                        }
-                        self.selected = 0
-                        self.generation += 1
-                    }
-                }
+                Loader.list(d, recursive: rec, livePhone: live)
             }
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             if Task.isCancelled { return }
@@ -303,6 +379,11 @@ final class Pane: ObservableObject {
             }
             loading = false
             generation += 1
+            if live && result.note == nil {
+                phoneReady = true
+                PhoneTrace.shared.log("live.rows", "count=\(result.items.count) ms=\(PhoneTrace.ms(phoneStarted))")
+                schedulePhoneRows()
+            }
         }
     }
 
@@ -314,6 +395,11 @@ final class Pane: ObservableObject {
         let f = files == 1 ? "1 file" : "\(files) files"
         let d = dirs == 1 ? "1 folder" : "\(dirs) folders"
         summary = branch ? "\(f) in all levels · \(size)" : "\(d), \(f) · \(size)"
+        let unknown = Phone.isPhone(dir) ? list.filter(\.phonePending).count : 0
+        if unknown > 0 {
+            let detail = requiresAll ? "Sorting… \(unknown) left" : "\(unknown) details on demand"
+            summary = "\(d), \(f) · \(detail)"
+        }
         if !Phone.isPhone(dir), let sp = volumeSpace(Archive.realFolder(dir)) {
             freeText = "\(ByteCountFormatter.string(fromByteCount: sp.free, countStyle: .file)) free of "
                      + "\(ByteCountFormatter.string(fromByteCount: sp.total, countStyle: .file))"
@@ -340,6 +426,7 @@ final class Pane: ObservableObject {
 
     func go(to url: URL, select: URL? = nil) {
         if Phone.isPhone(url) { items = [] }        // a phone can be slow: never show the old folder under its path
+        if url.path != dir.path { visiblePhoneRows.removeAll() }
         dir = url
         branch = false
         selected = 0
@@ -395,6 +482,11 @@ final class Pane: ObservableObject {
     func sort(by key: SortKey) {
         if sortKey == key { sortAscending.toggle() } else { sortKey = key; sortAscending = (key == .name) }
         let id = selectedItem?.id
+        if phoneReady {
+            schedulePhoneRows()
+            updateSummary(items, branch: false)
+            if requiresAll && items.contains(where: \.phonePending) { return }
+        }
         items = sortedItems(items)
         if let id, let i = items.firstIndex(where: { $0.id == id }) { selected = i }
         anchor = nil
@@ -405,7 +497,7 @@ final class Pane: ObservableObject {
         let parent = list.filter { $0.isParent }
         let rest = list.filter { !$0.isParent }
         func byName(_ a: FileItem, _ b: FileItem) -> ComparisonResult { a.name.localizedStandardCompare(b.name) }
-        let key = sortKey, asc = sortAscending
+        let key: SortKey = Phone.isPhone(dir) && requiresAll && rest.contains(where: \.phonePending) ? .name : sortKey, asc = sortAscending
         let sorted = rest.sorted { a, b in
             if a.isDir != b.isDir { return a.isDir }                         // folders first
             if a.isDir && (key == .size || key == .ext) { return byName(a, b) == .orderedAscending }
@@ -464,6 +556,7 @@ final class Pane: ObservableObject {
     var selectionText: String? {
         guard !marked.isEmpty else { return nil }
         let sel = items.filter { marked.contains($0.id) }
+        if Phone.isPhone(dir) && sel.contains(where: \.phonePending) { return "\(sel.count) selected · size pending" }
         let bytes = sel.reduce(Int64(0)) { $0 + ($1.isDir ? (folderSizes[$1.id] ?? 0) : ($1.size ?? 0)) }
         return "\(sel.count) selected · \(formatSize(bytes))"
     }

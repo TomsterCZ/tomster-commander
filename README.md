@@ -33,14 +33,16 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 
 A trusted iPhone on the same Wi-Fi (switch on “Show this iPhone when on Wi-Fi” in Finder) or on a cable appears as a drive with its camera roll, read-only.
 
-### Testing iPhone Wi-Fi in 0.5.7 (OpenAI Codex)
+### Testing iPhone Wi-Fi in 0.5.8 (OpenAI Codex)
 
 Open **Tomster Commander → iPhone Diagnostics…**. Click **Test connection** to read the DCIM folder attributes without scanning photos. While an iPhone pane is open, a 15-second timer checks the connection when idle. You can turn it off here. It cannot force iOS to stay awake.
 
-1. Unplug the phone, keep it unlocked and open a photo folder. Check for the Wi-Fi route, the directory count, time to load names and slowest metadata request.
-2. Hover briefly, then linger on one photo. The app tries up to 256 KiB for an embedded preview. If unavailable, continued hover can fetch the full image. Leaving cancels the request between reads.
+1. Unplug the phone, keep it unlocked and open a photo folder. Compare `live.names` (directory read) with `live.rows` (sorted names published to the pane). Scroll and watch `live.batch` and `live.ready`. Size and date sorting request all remaining metadata. Return to name sorting to stop that work.
+2. Hover briefly, then linger on one photo. The app tries 32, 64, 128 and 256 KiB as needed. Check `preview.prefix` for bytes read and `preview.done` for reused bytes and transfer speed. If unavailable, continued hover can fetch the full image. Leaving cancels the request between reads.
 3. Lock and wake the phone. Try copying a large video with F5. Reconnection attempts during a copy wait up to 60 seconds in total, plus time spent in system calls. A verified resume continues the temporary file within that job. Failure or cancellation removes the temporary file. No resume across app launches.
 4. Click **Copy report** before quitting. Compare with idle checks disabled if needed. The report holds the last 600 events and session counters. It includes the OS version, timestamps, sizes, timings and error codes. Nothing is sent automatically.
+
+To compare connection modes, sort by name and refresh the same folder with ⌘R before sorting by date in each mode. The experimental second connection is off by default. Changing the switch resets the connection after current work releases it. Compare `lanes`, `rowsPerSec`, `maxStatMs` and `waitMs` in the report. On a second-channel failure the app falls back to one connection. Toggle off and on to retry. No speedup is assumed.
 
 Only requested folders are read. Branch view, folder size and copying folders explicitly request recursive reads. No companion app, persistent photo index or thumbnail archive is used.
 

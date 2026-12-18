@@ -35,7 +35,7 @@ final class PhoneTrace: @unchecked Sendable {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         let totals = counts.keys.sorted().map { "\($0)=\(counts[$0]!)" }.joined(separator: "  ")
         return """
-        Tomster Commander \(version) • iPhone live v1 by OpenAI Codex • \(ProcessInfo.processInfo.operatingSystemVersionString)
+        Tomster Commander \(version) • iPhone live v2 by OpenAI Codex • \(ProcessInfo.processInfo.operatingSystemVersionString)
         \(clock.string(from: Date())) • Last observed state: \(state)
         \(totals)
         Latest 600 events, UTC (oldest first)

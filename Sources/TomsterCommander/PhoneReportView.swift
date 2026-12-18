@@ -4,6 +4,7 @@ struct PhoneReportView: View {
     @State private var report = PhoneTrace.shared.report()
     @State private var copied = false
     @AppStorage("phoneDisableHeartbeat") private var disabled = false
+    @AppStorage("phoneParallel") private var parallel = false
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -26,6 +27,8 @@ struct PhoneReportView: View {
             }
             Toggle("Check the connection every 15 seconds while browsing the iPhone",
                    isOn: Binding(get: { !disabled }, set: { disabled = !$0 }))
+            Toggle("Experimental • Use two iPhone connections for metadata", isOn: $parallel)
+                .onChange(of: parallel) { _ in Phone.shared.resetParallel() }
             ScrollView([.horizontal, .vertical]) {
                 Text(report).font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding(10)
             }

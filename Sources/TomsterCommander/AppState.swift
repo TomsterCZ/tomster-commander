@@ -116,8 +116,11 @@ final class AppState: ObservableObject {
 
     private func jobFinished(_ job: Job) {
         log.add(job: job)
-        left.folderSizes = [:]; right.folderSizes = [:]
-        left.reload(); right.reload()
+        // A job cannot modify the read-only phone. Keep its listing and scroll position.
+        for pane in [left, right] where !Phone.isPhone(pane.dir) {
+            pane.folderSizes = [:]
+            pane.reload()
+        }
         volumes = Volumes.all()
         switch job.state {
         case .done: status = "\(job.kind.verb) finished: \(job.title)"

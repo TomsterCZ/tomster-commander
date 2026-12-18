@@ -46,6 +46,33 @@ final class Phone: @unchecked Sendable {
     var renamed: (() -> Void)?
     var recovered: (() -> Void)?
     private var lastUse = 0.0
+    private let priority = NSLock()
+    private var waitingPreviews = 0
+
+    private func acquireForPreview() {
+        priority.lock()
+        waitingPreviews += 1
+        priority.unlock()
+        lock.lock()
+        priority.lock()
+        waitingPreviews -= 1
+        priority.unlock()
+    }
+
+    private func yieldToPreviews() throws {
+        while true {
+            priority.lock()
+            let pending = waitingPreviews > 0
+            priority.unlock()
+            if !pending { return }
+            try Task.checkCancellation()
+            Thread.sleep(forTimeInterval: 0.005)
+        }
+    }
+
+    private var parallelFailed = false
+    private var second: Ref?
+    private var secondService: Ref?
     private var service: UnsafeMutableRawPointer?
     private var afc: UnsafeMutableRawPointer?
     private var subscription: UnsafeMutableRawPointer?
@@ -230,12 +257,19 @@ final class Phone: @unchecked Sendable {
         try check(api.startSession(d), "session")
         defer { _ = api.stopSession(d) }
         trace.log("session", "ms=\(PhoneTrace.ms(t))")
-        var svc: Ref?
-        try check(api.startService(d, "com.apple.afc" as CFString, nil, &svc), "service")
-        guard let svc, let c = api.afcCreate(nil, api.socket(svc), 0, 0, 0) else {
-            throw LinkError(stage: "afc.create", code: -1)
+        let (svc, c) = try openChannel(api, d)
+        if UserDefaults.standard.bool(forKey: "phoneParallel") && !parallelFailed {
+            do {
+                let pair = try openChannel(api, d)
+                guard pair.1 != c else { throw LinkError(stage: "parallel.alias", code: -1) }
+                secondService = pair.0
+                second = pair.1
+                trace.log("parallel.ready", "ms=\(PhoneTrace.ms(t))")
+            } catch {
+                parallelFailed = true
+                trace.log("parallel.fallback", "open rc=\((error as? LinkError)?.code ?? -1)")
+            }
         }
-        if let tls = api.secureContext(svc) { _ = api.afcSecure(c, tls) }
         active = endpoint
         service = svc
         afc = c
@@ -249,7 +283,20 @@ final class Phone: @unchecked Sendable {
         return (api, c)
     }
 
+    private func openChannel(_ api: API, _ d: Ref) throws -> (Ref, Ref) {
+        var svc: Ref?
+        try check(api.startService(d, "com.apple.afc" as CFString, nil, &svc), "service")
+        guard let svc, let c = api.afcCreate(nil, api.socket(svc), 0, 0, 0) else {
+            throw LinkError(stage: "afc.create", code: -1)
+        }
+        if let tls = api.secureContext(svc) { _ = api.afcSecure(c, tls) }
+        return (svc, c)
+    }
+
     private func close() {
+        if let second { _ = Phone.api?.afcClose(second) }
+        second = nil
+        secondService = nil
         if let afc { _ = Phone.api?.afcClose(afc) }
         afc = nil
         service = nil
@@ -315,6 +362,78 @@ final class Phone: @unchecked Sendable {
             guard let p = n else { return out }
             let s = String(cString: p)
             if s != "." && s != ".." && !s.contains("/") { out.append(s) }
+        }
+    }
+
+    // Listing names is a single directory operation. Stat only rows requested by a pane.
+    func liveNames(_ url: URL, showHidden: Bool) throws -> [String] {
+        let start = PhoneTrace.now
+        lock.lock(); defer { lock.unlock() }
+        let wait = PhoneTrace.ms(start)
+        do {
+            let entries = try retrying("names") {
+                let (api, c) = try connection()
+                return try names(api, c, remote(url))
+            }.filter { showHidden || !$0.hasPrefix(".") }
+            trace.log("live.names", "count=\(entries.count) waitMs=\(wait) ms=\(PhoneTrace.ms(start))")
+            return entries
+        } catch {
+            if error is LinkError { needsRefresh = true }
+            trace.log(error is CancellationError ? "live.cancel" : "live.failed")
+            throw error
+        }
+    }
+
+    private final class Lane: @unchecked Sendable {
+        let handle: Ref
+        var entries: [Entry] = []
+        var error: Error?
+        var worst = 0
+        init(_ handle: Ref) { self.handle = handle }
+    }
+
+    /// The caller owns the AFC lock until both lanes join. Never share a handle between lanes.
+    func metadata(_ urls: [URL], sorting: Bool) throws -> [Entry] {
+        let start = PhoneTrace.now
+        try yieldToPreviews()
+        lock.lock()
+        defer { lock.unlock() }
+        let wait = PhoneTrace.ms(start)
+        return try retrying("metadata", delays: [1, 2]) {
+            let (api, c) = try connection()
+            let lanes = [Lane(c)] + (second.map { [Lane($0)] } ?? [])
+            try Task.checkCancellation()
+            let paths = urls.map(remote)
+            DispatchQueue.concurrentPerform(iterations: lanes.count) { i in
+                let lane = lanes[i]
+                do {
+                    for j in stride(from: i, to: paths.count, by: lanes.count) {
+                        let t = PhoneTrace.now
+                        lane.entries.append(try self.info(api, lane.handle, paths[j]))
+                        lane.worst = max(lane.worst, PhoneTrace.ms(t))
+                    }
+                } catch { lane.error = error }
+            }
+            if lanes.count > 1, lanes.contains(where: { $0.error != nil }) {
+                parallelFailed = true
+                trace.log("parallel.fallback", "retrying with one connection")
+            }
+            for lane in lanes {
+                if let error = lane.error { throw error }
+            }
+            let elapsed = PhoneTrace.ms(start)
+            let rate = urls.count * 1000 / max(1, elapsed)
+            trace.log("live.batch", "mode=\(sorting ? "sort" : "visible") lanes=\(lanes.count) count=\(urls.count) waitMs=\(wait) ms=\(elapsed) rowsPerSec=\(rate) maxStatMs=\(lanes.map(\.worst).max() ?? 0)")
+            return lanes.flatMap { $0.entries }
+        }
+    }
+
+    func resetParallel() {
+        DispatchQueue.global(qos: .utility).async {
+            self.lock.lock(); defer { self.lock.unlock() }
+            self.parallelFailed = false
+            self.close()
+            self.trace.log("parallel.setting", "enabled=\(UserDefaults.standard.bool(forKey: "phoneParallel"))", state: "Ready to reconnect")
         }
     }
 
@@ -400,28 +519,63 @@ final class Phone: @unchecked Sendable {
         return n
     }
 
-    /// Probe a bounded prefix on hover. Never walk other photos for thumbnails.
-    func prefix(_ url: URL) throws -> Data {
-        lock.lock(); defer { lock.unlock() }
+    static func jpegHeaderComplete(_ data: Data) -> Bool {
+        guard data.starts(with: [0xff, 0xd8]) else { return false }
+        let bytes = [UInt8](data)
+        var i = 2
+        while i + 3 < bytes.count && bytes[i] == 0xff {
+            if bytes[i + 1] == 0xff { i += 1; continue }
+            if bytes[i + 1] == 0xda || bytes[i + 1] == 0xd9 { return true }
+            let length = Int(bytes[i + 2]) * 256 + Int(bytes[i + 3])
+            guard length >= 2 else { return false }
+            i += 2 + length
+        }
+        return false
+    }
+
+    struct PreviewPositionError: Error {}
+
+    struct PreviewSeed {
+        let data: Data
+        fileprivate let source: String?
+        fileprivate let entry: Entry
+        fileprivate let path: String
+    }
+
+    /// Stop as soon as ImageIO can decode a thumbnail or the format rules out more header data.
+    func prefix(_ url: URL, inspect: (Data, Bool) -> Bool) throws -> PreviewSeed {
+        let start = PhoneTrace.now
+        acquireForPreview()
+        defer { lock.unlock() }
+        let wait = PhoneTrace.ms(start)
         return try retrying("preview", delays: []) {
-            try withFile(remote(url)) { api, c, ref in
+            let path = remote(url)
+            return try withFile(path) { api, c, ref in
+                let entry = try info(api, c, path)
                 var data = Data()
-                var bytes = [UInt8](repeating: 0, count: 65536)
-                for _ in 0..<4 {
+                defer { trace.log("preview.prefix", "bytes=\(data.count) waitMs=\(wait) ms=\(PhoneTrace.ms(start))") }
+                for limit in [32768, 65536, 131072, 262144] {
+                    let end = min(limit, Int(clamping: entry.size))
+                    while data.count < end {
+                        try Task.checkCancellation()
+                        var bytes = [UInt8](repeating: 0, count: end - data.count)
+                        let n = try read(api, c, ref, into: &bytes)
+                        guard n > 0 else { throw LinkError(stage: "preview.short", code: -1) }
+                        data.append(contentsOf: bytes.prefix(n))
+                    }
                     try Task.checkCancellation()
-                    let n = try read(api, c, ref, into: &bytes)
-                    if n == 0 { break }
-                    data.append(contentsOf: bytes.prefix(n))
+                    let complete = Int64(data.count) == entry.size
+                    if inspect(data, complete) || complete { break }
                 }
-                trace.log("preview.prefix", "bytes=\(data.count)")
-                return data
+                return PreviewSeed(data: data, source: identity(), entry: entry, path: path)
             }
         }
     }
 
-    func download(_ url: URL, to target: URL, preview: Bool = false,
+    func download(_ url: URL, to target: URL, preview: Bool = false, seed: PreviewSeed? = nil,
                   checkpoint: () throws -> Void = {}, chunk: (Int) throws -> Void) throws {
-        lock.lock(); defer { lock.unlock() }
+        if preview { acquireForPreview() } else { lock.lock() }
+        defer { lock.unlock() }
         try Task.checkCancellation()
         try checkpoint()
         let path = remote(url)
@@ -439,9 +593,14 @@ final class Phone: @unchecked Sendable {
         var offset: Int64 = 0
         var buffer = [UInt8](repeating: 0, count: 1 << 18)
         var last = start
+        var reused = 0
         var finished = false
         defer {
-            trace.log(kind + (finished ? ".done" : ".stopped"), "bytes=\(offset) ms=\(PhoneTrace.ms(start))")
+            let ms = PhoneTrace.ms(start)
+            let transferred = offset - Int64(reused)
+            let speed = Double(transferred) / Double(max(1, ms)) / 1000
+            trace.log(kind + (finished ? ".done" : ".stopped"),
+                      "bytes=\(offset) reused=\(reused) ms=\(ms) MBps=\(String(format: "%.2f", speed))")
         }
         try retrying(kind, delays: preview ? [] : [1, 2, 4, 8, 15, 30], checkpoint: checkpoint) {
             try withFile(path) { api, c, ref in
@@ -457,7 +616,20 @@ final class Phone: @unchecked Sendable {
                     original = file
                     trace.log(kind + ".size", "bytes=\(file.size)")
                 }
-                if offset > 0 {
+                if preview, let seed, seed.path == path, let id = seed.source, id == sourceID,
+                   seed.entry.size == file.size, seed.entry.modified != nil, seed.entry.modified == file.modified,
+                   let seek = api.seek, let tell = api.tell {
+                    var position: UInt64 = 0
+                    let skip = UInt64(seed.data.count)
+                    if seek(c, ref, skip, 0, 0) == 0, tell(c, ref, &position) == 0, position == skip {
+                        try out.write(contentsOf: seed.data)
+                        reused = seed.data.count
+                        offset = Int64(reused)
+                    } else {
+                        trace.log("preview.seekFailed")
+                        throw PreviewPositionError()
+                    }
+                } else if offset > 0 {
                     var position: UInt64 = 0
                     guard let seek = api.seek, let tell = api.tell,
                           seek(c, ref, UInt64(offset), 0, 0) == 0,
