@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import WebKit
 
 /// Spire Sprinter, the tower-climbing game, in its own window. The game's files travel in
@@ -69,5 +70,39 @@ final class SpireWindow: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.body as? String == "fullscreen" { window?.toggleFullScreen(nil) }
+    }
+}
+
+/// Nutmeg the squirrel's face, for the button next to the globe.
+struct NutmegIcon: View {
+    var body: some View {
+        Canvas { g, size in
+            g.scaleBy(x: size.width / 32, y: size.height / 32)
+            let fur = Color(red: 0.88, green: 0.49, blue: 0.20), dark = Color(red: 0.55, green: 0.27, blue: 0.08)
+            let cream = Color(red: 1.0, green: 0.90, blue: 0.75), ink = Color(red: 0.14, green: 0.06, blue: 0.13)
+            func shape(_ color: Color, _ points: [(CGFloat, CGFloat)]) {
+                var path = Path()
+                path.addLines(points.map { CGPoint(x: $0.0, y: $0.1) })
+                path.closeSubpath()
+                g.fill(path, with: .color(color))
+            }
+            func oval(_ color: Color, _ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat) {
+                g.fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2)), with: .color(color))
+            }
+            for side: CGFloat in [-1, 1] {                                   // tufted ears
+                shape(dark, [(16 + side * 10, 8), (16 + side * 13, 0), (16 + side * 8, 5)])
+                shape(fur, [(16 + side * 3, 11), (16 + side * 11, 3), (16 + side * 13, 18)])
+                shape(Color(red: 1.0, green: 0.62, blue: 0.66), [(16 + side * 6, 11), (16 + side * 10, 7), (16 + side * 10.5, 14)])
+            }
+            oval(fur, 16, 19, 13.5, 12)
+            oval(cream, 16, 23.5, 10, 7.5)
+            for side: CGFloat in [-1, 1] {
+                oval(ink, 16 + side * 5.5, 17, 2.7, 3.2)
+                oval(.white, 16 + side * 5.5 - 0.9, 15.8, 0.9, 0.9)
+            }
+            oval(dark, 16, 21.5, 2.3, 1.7)
+            g.fill(Path(CGRect(x: 14, y: 25, width: 1.8, height: 3.2)), with: .color(.white))
+            g.fill(Path(CGRect(x: 16.2, y: 25, width: 1.8, height: 3.2)), with: .color(.white))
+        }
     }
 }

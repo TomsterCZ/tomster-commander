@@ -87,9 +87,9 @@ struct PenButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "pencil")
-                .font(.system(size: 14, weight: .heavy))
-                .foregroundColor(hover ? Color(red: 1.0, green: 0.62, blue: 0.10)
+            StubbyPencil()
+                .frame(width: 14, height: 14)
+                .foregroundStyle(hover ? Color(red: 1.0, green: 0.62, blue: 0.10)
                                  : writable ? (on ? Color(red: 1.0, green: 0.86, blue: 0.30) : Color(red: 0.90, green: 0.48, blue: 0.05))
                                             : (on ? .white : .primary))
                 .opacity(writable || hover ? 1 : 0.45)
@@ -98,5 +98,21 @@ struct PenButton: View {
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .help(writable ? "Writing is on" : "Read-only — click to enable writing")
+    }
+}
+
+/// A short, thick pencil pointing down to the left: eraser, body and tip.
+struct StubbyPencil: Shape {
+    func path(in rect: CGRect) -> Path {
+        let s = min(rect.width, rect.height) / 14
+        var p = Path()                                   // drawn upright around the centre, then tilted
+        p.addRoundedRect(in: CGRect(x: -3.7, y: -7, width: 7.4, height: 2.8), cornerSize: CGSize(width: 1.2, height: 1.2))
+        p.addRect(CGRect(x: -3.7, y: -3.2, width: 7.4, height: 6))
+        p.move(to: CGPoint(x: -3.7, y: 3.4))
+        p.addLine(to: CGPoint(x: 3.7, y: 3.4))
+        p.addLine(to: CGPoint(x: 0, y: 7.6))
+        p.closeSubpath()
+        let tilt = CGAffineTransform(translationX: rect.midX, y: rect.midY).scaledBy(x: s, y: s).rotated(by: .pi / 4)
+        return p.applying(tilt)
     }
 }

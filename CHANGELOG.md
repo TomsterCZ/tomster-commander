@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-18
+
+- A thicker, shorter pen for NTFS drives
+
 ## [0.5.1] - 2026-12-18 20:35
 
 - Maintenance release
