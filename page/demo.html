@@ -1,7 +1,7 @@
 <div id="demo" aria-label="Animated demonstration of Tomster Commander">
 <div id="stage">
   <div class="title"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="wintitle">Tomster Commander</span></div>
-  <div class="bar"><b>🏠 Home</b><b>🖥 Desktop</b><b>📄 Documents</b><b>⬇️ Downloads</b><span class="sp"></span><em>↻</em><em>AA</em><em id="bMap">▦</em><em id="bFind">⌕</em><em>≣</em><em id="bQueue">⇅</em></div>
+  <div class="bar"><b>🏠 Home</b><b>🖥 Desktop</b><b>📄 Documents</b><b>⬇️ Downloads</b><span class="sp"></span><em>↻</em><em id="bAA">AA</em><em id="bCols">☷</em><em id="bMap">▦</em><em id="bFind">⌕</em><em>≣</em><em id="bQueue">⇅</em></div>
   <div class="panels"><div class="panel" id="L"></div><div class="panel" id="R"></div></div>
   <div class="keys"><b id="k5">F5 Copy</b><b>F6 Move</b><b>F7 New folder</b><b>F8 Delete</b><b id="kAll">Select all</b><b id="kSpec">Select special</b><b>⌘B Branch</b><b>⌘F1 / ⌘F2 Drives</b></div>
   <div id="preview" class="pop"></div>
@@ -34,9 +34,15 @@
 .drives span.sel{background:#4f8dbd;color:#fff}
 .path{padding:5px 10px;background:#cbdde9;color:#38597f;white-space:nowrap;overflow:hidden}
 .on .path{background:linear-gradient(#6ea2cc,#4b86b6);color:#fff}
-.cols,.r{display:grid;grid-template-columns:20px 1fr 44px 76px;gap:6px;align-items:center;padding:0 10px}
+.cols,.r{display:grid;grid-template-columns:20px 1fr 36px 56px 70px;gap:6px;align-items:center;padding:0 10px}
 .cols{height:22px;color:#777;border-bottom:1px solid #d7d4c6}
-.list{flex:1;background:#fff;padding:3px 0;overflow:hidden}
+.list{flex:1;min-height:0;background:#fff;padding:3px 0;overflow:hidden}
+.cols span{white-space:nowrap}.cols .by{color:#000}
+.panel.small .list{font-size:10.5px}.panel.small .r{height:16px}.panel.small .fi{width:14px;height:14px}
+.panel.two .list{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:max-content;align-content:start}
+.panel.two .r{grid-template-columns:20px 1fr;margin:0 2px}
+.panel.two .cols span:nth-child(n+3),.panel.two .r span:nth-child(n+3){display:none}
+.panel.two .cols{grid-template-columns:20px 1fr}
 .r{height:22px;white-space:nowrap;margin:0 4px;padding:0 6px;border-radius:5px}
 .r span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
 .r.cur{background:#d9d9dc}
@@ -85,7 +91,7 @@
 .legend{display:flex;gap:1px;height:8px;border-radius:3px;overflow:hidden;margin-bottom:6px}
 #tiles{position:relative;height:196px}
 #tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
-#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .72s cubic-bezier(.4,0,.2,1)}
+#mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .65s cubic-bezier(.4,0,.2,1)}
 #mouse.click path{fill:#d4f716}
 #pause{position:absolute;right:0;bottom:-30px;background:none;border:0;color:#969cab;font:13px -apple-system,sans-serif;cursor:pointer}
 </style>
@@ -98,30 +104,49 @@ addEventListener('resize',fit);fit();
 $('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Play':'Pause'};
 if('IntersectionObserver' in window)new IntersectionObserver(e=>visible=e[0].isIntersecting).observe(demo);
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
-async function wait(ms){await tick(ms*.8);      // overall pace
+async function wait(ms){await tick(ms*.72);      // overall pace
   while(paused||!visible)await tick(200)}
 
 /* the pretend disks: [name, extension or 'dir', size] */
-const up=['..','up',''], D=n=>[n,'dir','<DIR>'];
-const home=[up,D('definitely not cat videos'),D('Holiday Photos'),D('New Folder (37)'),D('Taxes (do not open)'),['Monday','zip','0 KB'],['budget_final_FINAL_v7','xlsx','96 KB'],['how to exit vim','txt','214 MB'],['password is password','txt','1 KB'],['todo (from 2019)','md','3 KB']];
-const photos=[up,['frozen but fine','jpg','3,2 MB'],['breakfast I did not cook','jpg','4,1 MB'],['pink house, no reason','jpg','2,8 MB'],['all the crayons','jpg','1,9 MB']];
-const videos=[up,['Alps, no drone was used','mp4','48 MB'],['cliffs, wind, regret','mp4','52 MB'],['green hills forever','mkv','700 MB'],['colourful street walk','mp4','33 MB'],['director commentary','txt','2 KB'],['the frozen summit','mp4','21 MB']];
-const work=[up,D('Meetings that were emails'),D('Ideas at 3 AM'),['New Document (12)','docx','14 KB'],['quarterly vibes','pptx','4,3 MB'],['resignation draft','docx','22 KB']];
-const usb=[up,D('Backup of Backup'),D('Backup of Backup of Backup'),D('Old laptop (haunted)'),['wedding video, final cut 2','mov','9,8 GB'],['DO NOT DELETE','bin','0 KB']];
-const zip=[up,['motivation','txt','0 bytes'],['coffee','exe','1 KB'],['excuses','docx','2,4 MB'],['is it Friday yet','txt','1 KB']];
+const up=['..','up',''], D=n=>[n,'dir','&lt;DIR&gt;'];
+/* folders first, then files by name, the way the app lists them */
+const byName=(a,b)=>a[0].localeCompare(b[0],'en',{sensitivity:'base',numeric:true});
+const L=(dirs,files)=>[up,...dirs.map(D).sort(byName),...files.map(f=>f.split('|')).sort(byName)];
+const home=L(['definitely not cat videos','Holiday Photos','New Folder (37)','Taxes (do not open)'],['Monday|zip|0 KB','budget_final_FINAL_v7|xlsx|96 KB','how to exit vim|txt|214 MB','password is password|txt|1 KB','todo (from 2019)|md|3 KB',
+ 'apology to my plants|docx|18 KB','band name ideas|txt|2 KB','bug that is a feature|md|7 KB','dentist, reschedule again|txt|1 KB','excuses, ranked|xlsx|44 KB','fridge inventory|xlsx|12 KB','gym plan (unused)|docx|1,2 MB',
+ 'install me maybe|exe|88 MB','lasagna research|pptx|37 MB','mystery cable photos|zip|412 MB','new year, same me|md|4 KB','passwords of my enemies|txt|0 KB','quarterly nap report|pptx|6,4 MB','screen recording 4 hours|mov|9,1 GB',
+ 'sock census|xlsx|27 KB','the big idea|docx|0 KB','untitled (final)|docx|640 KB','why is this so large|bin|48 GB','zz_do_not_scroll_here|txt|1 KB']);
+const photos=L([],['frozen but fine|jpg|3,2 MB','breakfast I did not cook|jpg|4,1 MB','pink house, no reason|jpg|2,8 MB','all the crayons|jpg|1,9 MB','IMG_0001 (thumb)|jpg|2,2 MB','IMG_0002 (also thumb)|jpg|2,1 MB','IMG_0003 (floor)|jpg|1,7 MB','receipt, very artistic|jpg|900 KB','screenshot of a screenshot|jpg|1,1 MB','sky (312 of 800)|jpg|3,0 MB']);
+const videos=L([],['Alps, no drone was used|mp4|48 MB','cliffs, wind, regret|mp4|52 MB','green hills forever|mkv|700 MB','colourful street walk|mp4|33 MB','the frozen summit|mp4|21 MB','director commentary|txt|2 KB','subtitles nobody asked for|txt|40 KB','thumbnail ideas|md|3 KB','upload later (2021)|txt|1 KB']);
+const work=L(['Meetings that were emails','Ideas at 3 AM','Synergy','Reply All Incidents'],['New Document (12)|docx|14 KB','quarterly vibes|pptx|4,3 MB','resignation draft|docx|22 KB','agenda for the agenda|docx|31 KB','circle back|txt|1 KB','org chart (abstract art)|pptx|12 MB','roadmap, probably|xlsx|220 KB','team building, sorry|pptx|8,8 MB','timesheet fiction|xlsx|64 KB','very important|bin|3 KB']);
+const usb=L(['Backup of Backup','Backup of Backup of Backup','Old laptop (haunted)','CDs from 2004'],['wedding video, final cut 2|mov|9,8 GB','DO NOT DELETE|bin|0 KB','drivers for a printer|exe|310 MB','holiday_2009|zip|1,4 GB','mixtape for no one|zip|96 MB','taxes but older|xlsx|51 KB','winamp skins|zip|12 MB']);
+const zip=L([],['motivation|txt|0 bytes','coffee|exe|1 KB','excuses|docx|2,4 MB','is it Friday yet|txt|1 KB','plan B|md|2 KB','plan C through Z|md|90 KB']);
+const unit={bytes:1,KB:1e3,MB:1e6,GB:1e9};
+const bytes=f=>{const[n,u]=f[2].split(' ');return parseFloat(n.replace(',','.'))*(unit[u]||0)};
+const day=f=>{let h=7;for(const c of f[0])h=(h*31+c.charCodeAt(0))%100003;return new Date(2024,0,1+h%1080)};
+const date=f=>f[1]==='up'?'':day(f).toLocaleDateString('en-GB').replaceAll('/','.');
 const icons={jpg:'%i_jpg%',mp4:'%i_mp4%',mkv:'%i_mkv%',mov:'%i_mov%',zip:'%i_zip%',xlsx:'%i_xlsx%',docx:'%i_docx%',pptx:'%i_pptx%',txt:'%i_txt%',md:'%i_md%',exe:'%i_exe%',bin:'%i_bin%'};
 
 const P={L:{},R:{}};let active='L';
 function draw(id){
-  const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'');
+  const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'')+(p.small?' small':'')+(p.two?' two':'');
   const rows=p.items.map((f,i)=>{
     const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'↰':`<img class="fi" src="${icons[f[1]]||icons.bin}" alt="">`;
     const name=f[1]==='dir'?`[${f[0]}]`:f[1]==='up'?'[..]':f[0];
-    return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span></div>`}).join('');
-  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}">⛁ Macintosh HD</span><span class="usb ${p.usb?'sel':''}">⛃ Junk Drawer ⏏</span></div><div class="path">${p.path}</div><div class="cols"><span></span><span>Name ^</span><span>Ext</span><span>Size</span></div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
+    return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span><span>${date(f)}</span></div>`}).join('');
+  const head=[['name','Name'],['ext','Ext'],['size','Size'],['date','Modified']].map(([k,t])=>`<span data-k="${k}" class="${p.sort===k?'by':''}">${t}${p.sort===k?(k==='name'?' ^':' v'):''}</span>`).join('');
+  el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}">⛁ Macintosh HD</span><span class="usb ${p.usb?'sel':''}">⛃ Junk Drawer ⏏</span></div><div class="path">${p.path}</div><div class="cols"><span></span>${head}</div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
 }
+/* column click: folders stay on top, files are reordered */
+function sortBy(id,k){
+  const p=P[id],dirs=p.items.filter(f=>f[1]==='dir'),files=p.items.filter(f=>f[1]!=='dir'&&f[1]!=='up');
+  files.sort(k==='size'?(a,b)=>bytes(b)-bytes(a):k==='date'?(a,b)=>day(b)-day(a):byName);
+  Object.assign(p,{items:[up,...dirs,...files],sort:k,cur:0});draw(id);
+}
+const header=(id,k)=>$(id).querySelector(`[data-k="${k}"]`);
+const idx=(id,name)=>P[id].items.findIndex(f=>f[0]===name);
 const both=()=>{draw('L');draw('R')};
-function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,cur:0,marked:new Set(),usb:!!isUsb});draw(id)}
+function open(id,path,items,isUsb){Object.assign(P[id],{path:path,items:items,sort:'name',cur:0,marked:new Set(),usb:!!isUsb});draw(id)}
 const row=(id,i)=>$(id).querySelector(`[data-i="${i}"]`);
 function at(el,dx,dy){const a=el.getBoundingClientRect(),s=stage.getBoundingClientRect();return[(a.left-s.left)/scale+(dx??a.width/scale*.4),(a.top-s.top)/scale+(dy??a.height/scale*.5)]}
 async function move(el,dx,dy){const[x,y]=at(el,dx,dy);$('mouse').style.transform=`translate(${x}px,${y}px)`;await wait(960)}
@@ -149,34 +174,42 @@ async function hover(i){
 
 function reset(){
   ['preview','dialog','menu','vlc','queue','find','map'].forEach(i=>show(i,false));
-  active='L';open('R','\\Users\\you\\Work',work.slice());open('L','\\Users\\you',home.slice());
+  active='L';for(const k of['L','R'])P[k].small=P[k].two=false;open('R','\\Users\\you\\Work',work.slice());open('L','\\Users\\you',home.slice());
 }
 
 async function loop(){
   reset();$('mouse').style.transform='translate(560px,330px)';await wait(700);
+  /* columns, smaller font, two columns */
+  const column=async k=>{await click(header('L',k));sortBy('L',k);await wait(850)};
+  await column('size');await column('date');await column('ext');await column('name');
+  await click($('bAA'));await press($('bAA'));P.L.small=true;draw('L');await wait(1100);
+  await click($('bCols'));await press($('bCols'));P.L.two=true;draw('L');await wait(900);
+  for(const i of[9,14,20,25]){point('L',i);await wait(260)}
+  await wait(500);await click($('bCols'));P.L.two=false;draw('L');await wait(200);await click($('bAA'));P.L.small=false;point('L',0);
   /* walk down, open the photos, look at them */
-  await walk('L',2);await click(row('L',2),2);open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
-  for(const i of[1,2,3,4])await hover(i);
+  await walk('L',idx('L','Holiday Photos'));await click(row('L',idx('L','Holiday Photos')),2);open('L','\\Users\\you\\Holiday Photos',photos.slice());await wait(300);
+  for(const name of Object.keys(pic).sort((a,b)=>idx('L',a)-idx('L',b)))await hover(idx('L',name));
   show('preview',false);await click(row('L',0),2);open('L','\\Users\\you',home.slice());
   /* other panel, external drive */
   point('R',0);await wait(300);await click($('R').querySelector('.usb'));open('R','\\Volumes\\Junk Drawer',usb.slice(),true);
-  await walk('R',4,200);await wait(500);
+  await walk('R',idx('R','wedding video, final cut 2'),120);await wait(500);
   /* the important videos */
-  await click(row('L',1),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
-  for(const i of[1,2])await frames(i);show('preview',false);
+  await click(row('L',idx('L','definitely not cat videos')),2);active='L';open('R','\\Volumes\\Junk Drawer',usb.slice(),true);open('L','\\Users\\you\\definitely not cat videos',videos.slice());await wait(400);
+  for(const n of Object.keys(clip))await frames(idx('L',n));show('preview',false);
   await click($('kSpec'));await press($('kSpec'));show('dialog');await type($('mask'),'*.mp4;*.mkv');await click($('ok'));await press($('ok'));show('dialog',false);
-  P.L.marked=new Set([1,2,3,4,6]);point('L',1);await wait(500);
-  await click(row('L',3));point('L',3);const[mx,my]=at(row('L',3),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
+  const vids=videos.map((f,i)=>/mp4|mkv/.test(f[1])?i:-1).filter(i=>i>=0);
+  P.L.marked=new Set(vids);point('L',vids[0]);await wait(500);
+  const third=vids[2];await click(row('L',third));point('L',third);const[mx,my]=at(row('L',third),170,10);Object.assign($('menu').style,{left:mx+'px',top:my+'px'});show('menu');
   await click($('mVlc'));await press($('mVlc'));show('menu',false);
-  $('vlist').innerHTML=[1,2,3,4,6].map(i=>(i===1?'▶ ':'&nbsp;&nbsp;&nbsp;')+videos[i][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
+  $('vlist').innerHTML=vids.map((v,n)=>(n?'&nbsp;&nbsp;&nbsp;':'▶ ')+videos[v][0]).join('<br>');show('vlc');await wait(1700);show('vlc',false);
   /* F5 to the drive */
-  await click($('k5'));await press($('k5'));$('qtitle').textContent='Copy 5 items → Junk Drawer';show('queue');
+  await click($('k5'));await press($('k5'));$('qtitle').textContent=`Copy ${vids.length} items → Junk Drawer`;show('queue');
   for(let n=1;n<=20;n++){$('qbar').style.width=n*5+'%';$('qinfo').textContent=n<20?`${n*5}% · about ${Math.ceil((20-n)/8)} s left`:'✓ Finished. No drone was harmed.';
-    if(n%4===0){P.R.items.push(videos[[1,2,3,4,6][n/4-1]]);draw('R')}await wait(95)}
+    if(n%4===0&&vids[n/4-1]!==undefined){P.R.items.push(videos[vids[n/4-1]]);draw('R')}await wait(95)}
   await wait(700);show('queue',false);P.L.marked=new Set();
   /* an archive opens like a folder */
   await click(row('L',0),2);open('L','\\Users\\you',home.slice());await wait(200);
-  await walk('L',5,90);await click(row('L',5),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',4,240);await wait(600);
+  const mon=idx('L','Monday');await walk('L',mon,55);await click(row('L',mon),2);open('L','\\Users\\you\\Monday.zip',zip.slice());await wait(500);await walk('L',idx('L','is it Friday yet'),200);await wait(600);
   /* search */
   await click($('bFind'));await press($('bFind'));$('hits').innerHTML='';$('query').textContent='*.*';show('find');await wait(400);await type($('query'),'*final*');await click($('go'));await press($('go'));
   for(const[n,s]of[['budget_final_FINAL_v7.xlsx','96 KB'],['final_FINAL_v8_no_really.xlsx','97 KB'],['thesis FINAL (2) use this one.docx','1,1 MB'],['final boss.sav','12 KB'],['wedding video, final cut 2.mov','9,8 GB']]){$('hits').insertAdjacentHTML('beforeend',`<div><span>${n}</span><span>${s}</span></div>`);await wait(220)}
