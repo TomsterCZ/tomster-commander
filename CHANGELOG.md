@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.4] - 2026-12-18
+## [0.5.4] - 2026-12-18 21:03
 
 - A "+ iPhone" button in the drive bar explains how to make your iPhone appear
 
