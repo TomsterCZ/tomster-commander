@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.5] - 2026-12-18
+## [0.5.5] - 2026-12-18 21:08
 
 - The free space of a drive stays visible next to the "+ iPhone" button
 - The iPhone drive no longer disappears when the phone dozes off, and reconnects by itself
