@@ -60,6 +60,9 @@ struct ShortcutBar: View {
                 Button { AnalyzerWindow.shared.open() } label: {
                     roundIcon { Image(systemName: "square.grid.2x2.fill").font(.system(size: state.fontSize - 1, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Disk analyzer — what takes the space")
+                Button { TravelWindow.shared.choose() } label: {
+                    roundIcon { Image(systemName: "globe").font(.system(size: state.fontSize, weight: .semibold)) }
+                }.buttonStyle(.plain).help("Travel map — draw the journeys in a folder of photos")
                 Button { state.openFind() } label: {
                     roundIcon { Image(systemName: "magnifyingglass").font(.system(size: state.fontSize - 1, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Find files  ⌘F / ⌥F7")

@@ -31,7 +31,7 @@ sections=[
 ("Selecting",[
 "<kbd>Space</kbd> marks an item and calculates the size of a folder",
 "<kbd>Shift</kbd> + arrows marks a range",
-"<b>Select all</b> / <b>Deselect all</b> button, also <kbd>⌘A</kbd> and <kbd>Esc</kbd>",
+"<b>Select all</b> and <b>Deselect all</b> buttons, also <kbd>⌘A</kbd> and <kbd>Esc</kbd>",
 "<b>Select special</b>: a small window that starts with <code>*.*</code> and marks everything matching your mask",
 "The status line shows how many items are marked and their size"]),
 ("File operations",[
@@ -68,6 +68,12 @@ sections=[
 "A map of what takes up space on a drive: pick the internal disk or an external one",
 "Colours and totals by category: photos, videos, music, programs, documents, archives, other",
 "Click a folder to zoom in, see its biggest files, or show it in a panel"]),
+("Travel map",[
+"A globe button: pick a folder and its photos and videos are drawn as journeys on a world map",
+"Curved arrows from stop to stop in time order, coloured by year; visited countries light up",
+"Time slider, years list, playback, zoom and three map projections; everything stays on your Mac"]),
+("NTFS drives",[
+"A pen next to the drive enables writing (needs your own NTFS mount helper)"]),
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),

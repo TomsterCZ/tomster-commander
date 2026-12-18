@@ -131,6 +131,7 @@ struct Volume: Identifiable, Hashable {
     let url: URL
     let free: Int64?
     var ejectable = false
+    var ntfsWritable: Bool? = nil    // nil: not an NTFS drive
 }
 
 enum Volumes {
@@ -143,7 +144,8 @@ enum Volumes {
             let v = try? u.resourceValues(forKeys: Set(keys))
             let ejectable = u.path != "/" && (u.path.hasPrefix("/Volumes/") || v?.volumeIsEjectable == true || v?.volumeIsRemovable == true || v?.volumeIsInternal == false)
             out.append(Volume(id: u.path, name: v?.volumeLocalizedName ?? u.lastPathComponent, url: u,
-                              free: volumeSpace(u)?.free ?? v?.volumeAvailableCapacityForImportantUsage, ejectable: ejectable))
+                              free: volumeSpace(u)?.free ?? v?.volumeAvailableCapacityForImportantUsage, ejectable: ejectable,
+                              ntfsWritable: NTFS.writable(u)))
         }
         return out
     }

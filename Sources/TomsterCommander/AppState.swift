@@ -302,6 +302,26 @@ final class AppState: ObservableObject {
         current.go(to: URL(fileURLWithPath: s.path))
     }
 
+    // MARK: NTFS writing
+
+    func enableWriting(_ v: Volume) {
+        if v.ntfsWritable == true { status = "Writing is already on for \(v.name)"; return }
+        if queue.hasActive { status = "Cannot remount while jobs are running"; return }
+        guard confirm("Enable writing on “\(v.name)”?",
+                      "All NTFS drives are unmounted for a moment and mounted again with writing on. Close any files open on them first.",
+                      ok: "Enable") else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let moved = [left, right].compactMap { p in Volumes.owner(of: p.dir, in: volumes)?.ntfsWritable != nil ? (p, p.dir) : nil }
+        for (p, _) in moved { p.go(to: home) }
+        status = "Enabling writing…"
+        Task {
+            let err = await Task.detached { NTFS.enableWriting() }.value
+            volumes = Volumes.all()
+            for (p, dir) in moved where FileManager.default.fileExists(atPath: dir.path) { p.go(to: dir) }
+            status = err.map { "Cannot enable writing: \($0)" } ?? "Writing is on"
+        }
+    }
+
     // MARK: Eject
 
     func eject(_ v: Volume) {

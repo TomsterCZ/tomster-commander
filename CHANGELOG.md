@@ -4,6 +4,12 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+- Travel map: a globe button asks for a folder and draws the journeys in its photos and videos on a world map, with years, a time slider and playback
+- A pen next to an NTFS drive enables writing on it
+- "Select all" and "Deselect all" are now two separate buttons, next to "Select special"
+
 ## [0.2.7] - 2026-12-18
 
 - Disk analyzer: you pick a drive first, the internal disk or an external one, and can go up only as far as the top of that drive

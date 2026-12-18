@@ -209,7 +209,8 @@ struct ContentView: View {
                 fButton("F6 Move") { state.copyOrMove(move: true) }
                 fButton("F7 New folder") { state.newFolder() }
                 fButton("F8 Delete") { state.delete() }
-                SelectAllButton(left: state.left, right: state.right)
+                fButton("Select all") { state.current.markAll() }
+                fButton("Deselect all") { state.current.clearMarks() }
                 fButton("Select special") { state.selectSpecial() }
                 fButton("⌘B Branch") { state.current.toggleBranch() }
                 fButton("⌘F1 / ⌘F2 Drives") { state.showDrives(state.active) }
@@ -237,22 +238,6 @@ struct ContentView: View {
     private func fButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Text(title).lineLimit(1).minimumScaleFactor(0.8) }
             .buttonStyle(GlossButtonStyle(size: state.fontSize))
-    }
-}
-
-/// "Select all", or "Deselect all" while something in the active panel is marked.
-struct SelectAllButton: View {
-    @ObservedObject var left: Pane
-    @ObservedObject var right: Pane
-    @EnvironmentObject var state: AppState
-
-    var body: some View {
-        let pane = state.active == .left ? left : right
-        let none = pane.marked.isEmpty
-        Button { if none { pane.markAll() } else { pane.clearMarks() } } label: {
-            Text(none ? "Select all" : "Deselect all").lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .buttonStyle(GlossButtonStyle(size: state.fontSize))
     }
 }
 
@@ -468,6 +453,9 @@ struct DriveBar: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            if let writable = v.ntfsWritable, NTFS.hasHelper {
+                                PenButton(writable: writable, on: on) { state.enableWriting(v) }
+                            }
                             if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
                         }
                         .padding(.horizontal, 9).padding(.vertical, 3)
