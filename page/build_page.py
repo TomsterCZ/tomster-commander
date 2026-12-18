@@ -134,6 +134,7 @@ ul{margin:0;padding-left:18px} li{margin:4px 0} li::marker{color:var(--lime)}
 .mute{color:var(--mute);font-size:14px;font-weight:400}
 kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.84em;background:#1a1e2a;border-radius:5px;padding:1px 5px}
 pre code{background:none}
+.latest{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:14px}.latest .tag{margin-top:0;text-decoration:none}.latest .tag:hover{background:var(--lime);color:var(--bg)}
 .facts{font-size:15px;margin-top:14px}.facts b{color:var(--lime)}
 .tech{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:640px;margin:10px auto 0}
 .tech span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute)}
@@ -206,7 +207,7 @@ page = f"""<!DOCTYPE html>
 <img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">
 <h1>Tomster Commander</h1>
 <p>Much more than a file manager for macOS.</p>
-<span class="tag">Version {version} · {date}</span>
+<p class="latest"><a class="tag" href="#notes">Version {version}</a><span class="mute">{date}</span></p>
 <p class="facts">Native for Apple Silicon Macs · macOS 13 or later</p>
 <p class="tech">{tech}</p>
 </header>
