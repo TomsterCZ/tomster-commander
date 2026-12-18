@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-18
+
+- The screenshot on this page has clean rounded corners
+
 ## [0.2.3] - 2026-12-18
 
 - This page now lives publicly on GitHub and updates itself with every release

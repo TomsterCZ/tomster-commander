@@ -92,7 +92,7 @@ a{color:var(--lime)}
 .source{margin-top:36px}
 .source p{margin:6px 0}
 pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;color:var(--lime)}
-.shot{display:block;width:100%;height:auto;margin-top:40px}
+.shot{display:block;width:100%;height:auto;margin-top:40px;filter:drop-shadow(0 18px 36px rgba(0,0,0,.6))}
 .release{margin-bottom:14px}
 h3{margin:0 0 8px;font-size:17px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
@@ -125,7 +125,7 @@ version, date, _ = releases[0]
 notes = "".join(block(*r) for r in releases)
 features = "".join(f"<section class='card'><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
 logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
-shot = base64.b64encode((root / "page/screenshot.jpg").read_bytes()).decode()
+shot = base64.b64encode((root / "page/screenshot.png").read_bytes()).decode()
 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -147,7 +147,7 @@ cd tomster-commander
 ./build.sh</pre>
 <p class="mute">This builds the app and installs it in Applications. You can also ask Claude Code to do it for you.</p>
 </div>
-<img class="shot" alt="Tomster Commander main window with two panels of demo files" src="data:image/jpeg;base64,{shot}">
+<img class="shot" alt="Tomster Commander main window with two panels of demo files" src="data:image/png;base64,{shot}">
 <h2>Release notes</h2>
 {notes}
 <h2>All features</h2>
