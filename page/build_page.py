@@ -111,9 +111,6 @@ a{color:var(--lime)}
 pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;color:var(--lime)}
 .release{margin-bottom:14px}
 h3{margin:0 0 8px;font-size:17px}
-.jump{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0}
-.jump a{text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 16px;font-size:14px}
-.jump a:hover{border-color:var(--lime);color:var(--lime)}
 .columns{display:flex;flex-direction:column;gap:14px}
 .feature{width:100%}
 .feature h3{display:flex;align-items:center;gap:10px;font-size:18px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
@@ -183,7 +180,6 @@ def feature(title, icon):
     items = "".join(f"<li>{i}</li>" for i in lists[title])
     return f'<section class="card feature"><h3><span class="ico" aria-hidden="true">{icon}</span>{title}</h3><ul>{items}</ul></section>'
 
-jump = "".join(f'<a href="#{key}">{name}</a>' for key, name, _ in groups) + '<a href="#notes">Release notes</a>'
 features = "".join(f'<h2 id="{key}">{name}</h2><div class="columns">{"".join(feature(*m) for m in members)}</div>' for key, name, members in groups)
 logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 demo = (root / "page/demo.html").read_text()      # the animated 30-second tour
@@ -217,7 +213,6 @@ page = f"""<!DOCTYPE html>
 <p class="tech">{tech}</p>
 </header>
 {demo}
-<nav class="jump">{jump}</nav>
 {features}
 <div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>
