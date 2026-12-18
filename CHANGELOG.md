@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-18
+
+- Travel map keeps the whole route: no more merging within 25 km; positions are rounded to about 1 km
+- Flights are recognised by distance and time, drawn as arcs, and counted with the kilometres flown
+
 ## [0.3.6] - 2026-12-18 13:41
 
 - The travel map button at the top looks like the other round buttons again

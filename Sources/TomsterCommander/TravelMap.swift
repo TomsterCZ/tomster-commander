@@ -11,6 +11,7 @@ enum TravelData {
     struct Shot: Hashable {
         let taken: String; let lat, lon: Double     // taken: "yyyy-MM-dd HH:mm:ss"
         var file = URL(fileURLWithPath: "/")
+        var zone = 0.0          // hours ahead of UTC, when the camera recorded it
         // the same picture saved twice is one shot, wherever the copies are
         static func == (a: Shot, b: Shot) -> Bool { a.taken == b.taken && a.lat == b.lat && a.lon == b.lon }
         func hash(into h: inout Hasher) { h.combine(taken); h.combine(lat); h.combine(lon) }
@@ -45,9 +46,14 @@ enum TravelData {
               let exif = p[kCGImagePropertyExifDictionary] as? [CFString: Any],
               var taken = exif[kCGImagePropertyExifDateTimeOriginal] as? String, taken.count >= 19 else { return nil }
         taken = taken.prefix(10).replacingOccurrences(of: ":", with: "-") + taken.dropFirst(10)
-        return make(taken,
+        var shot = make(taken,
                     (gps[kCGImagePropertyGPSLatitudeRef] as? String) == "S" ? -lat : lat,
                     (gps[kCGImagePropertyGPSLongitudeRef] as? String) == "W" ? -lon : lon)
+        if let offset = exif[kCGImagePropertyExifOffsetTimeOriginal] as? String {        // "+02:00"
+            let parts = offset.dropFirst().split(separator: ":").compactMap { Double($0) }
+            if parts.count == 2 { shot?.zone = (parts[0] + parts[1] / 60) * (offset.hasPrefix("-") ? -1 : 1) }
+        }
+        return shot
     }
 
     private static func video(_ url: URL) async -> Shot? {
@@ -65,6 +71,7 @@ enum TravelData {
         guard numbers.count >= 2 else { return nil }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        f.timeZone = TimeZone(identifier: "UTC")          // the video's time is already absolute
         return make(f.string(from: date), numbers[0], numbers[1])
     }
 
@@ -81,27 +88,41 @@ enum TravelData {
         return 12742 * asin(min(1, x.squareRoot()))
     }
 
-    /// Consecutive photos less than 25 km apart are one stop: [lat, lon, first day, last day, photos, country].
+    /// A jump this long in this little time was flown. Very long jumps count as flights even when
+    /// days passed between the two photos.
+    static func isFlight(km: Double, hours: Double) -> Bool {
+        km >= 1500 || (km >= 250 && km / max(hours, 0.25) >= 180)
+    }
+
+    /// Every position is a point of the route, rounded to 0.01° (about 1 km). Only photos taken one after
+    /// another at the same rounded spot share a point, so a long walk stays a route.
+    /// Each row: [lat, lon, first day, last day, photos, country, pictures for hover, arrived by air].
     static func stops(_ shots: [Shot], countries: Countries) -> (rows: [[Any]], files: [[URL]]) {
-        struct Stop { var lat, lon: Double; var first, last, count: Int; let country: String; var files: [URL] }
-        let cal = DateFormatter()
-        cal.locale = Locale(identifier: "en_US_POSIX"); cal.dateFormat = "yyyy-MM-dd"; cal.timeZone = TimeZone(identifier: "UTC")
-        let epoch = cal.date(from: "2000-01-01")!
-        var out: [Stop] = []
+        struct Stop { let lat, lon: Double; var first, last, count: Int; let country: String; var files: [URL]; var left: Double; let air: Bool }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX"); format.dateFormat = "yyyy-MM-dd HH:mm:ss"; format.timeZone = TimeZone(identifier: "UTC")
+        let epoch = format.date(from: "2000-01-01 00:00:00")!
+        var out: [Stop] = [], cells: [String: String] = [:]
         for s in shots.sorted(by: { $0.taken < $1.taken }) {
-            guard let date = cal.date(from: String(s.taken.prefix(10))) else { continue }
-            let day = Int(date.timeIntervalSince(epoch) / 86_400)
-            if var last = out.last, km(last.lat, last.lon, s.lat, s.lon) < 25 {
-                last.count += 1; last.last = day
+            guard let local = format.date(from: s.taken) else { continue }
+            let day = Int((local.timeIntervalSince(epoch) / 86_400).rounded(.down))
+            let time = local.timeIntervalSince(epoch) / 3600 - s.zone          // clock time brought to UTC
+            let lat = (s.lat * 100).rounded() / 100, lon = (s.lon * 100).rounded() / 100
+            if var last = out.last, last.lat == lat, last.lon == lon {
+                last.count += 1; last.last = day; last.left = time
                 if last.files.count < previews { last.files.append(s.file) }
-                last.lat += (s.lat - last.lat) / Double(last.count)
-                last.lon += (s.lon - last.lon) / Double(last.count)
                 out[out.count - 1] = last
             } else {
-                out.append(Stop(lat: s.lat, lon: s.lon, first: day, last: day, count: 1, country: countries.code(s.lat, s.lon), files: [s.file]))
+                var air = false
+                if let last = out.last { air = isFlight(km: km(last.lat, last.lon, lat, lon), hours: time - last.left) }
+                // one country lookup for each 0.05° square is plenty
+                let cell = "\((lat * 20).rounded()),\((lon * 20).rounded())"
+                let country = cells[cell] ?? countries.code(lat, lon)
+                cells[cell] = country
+                out.append(Stop(lat: lat, lon: lon, first: day, last: day, count: 1, country: country, files: [s.file], left: time, air: air))
             }
         }
-        let rows: [[Any]] = out.map { [($0.lat * 1000).rounded() / 1000, ($0.lon * 1000).rounded() / 1000, $0.first, $0.last, $0.count, $0.country, $0.files.count] }
+        let rows: [[Any]] = out.map { [$0.lat, $0.lon, $0.first, $0.last, $0.count, $0.country, $0.files.count, $0.air ? 1 : 0] }
         return (rows, out.map { $0.files })
     }
 

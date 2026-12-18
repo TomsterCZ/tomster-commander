@@ -70,7 +70,8 @@ sections=[
 "Click a folder to zoom in, see its biggest files, or show it in a panel"]),
 ("Travel map",[
 "A globe button: pick a folder and its photos and videos are drawn as journeys on a world map",
-"Curved arrows from stop to stop in time order, coloured by year; visited countries light up",
+"Your route point by point, positions rounded to about 1 km, coloured by year; visited countries light up",
+"Flights are recognised by long distance in short time: they arc, the way over ground runs straight, with flights and km flown counted",
 "Time slider, years list, playback, zoom and three map projections; everything stays on your Mac",
 "Choose the folder in a Commander-style list, starting where you are",
 "Rest the pointer on a point to see photos taken there",
@@ -182,7 +183,13 @@ TRIP = [(50.08,14.43,"2019-03-02","CZE"),(48.86,2.35,"2019-05-11","FRA"),(51.51,
         (-33.87,151.21,"2025-02-03","AUS"),(-36.85,174.76,"2025-02-12","NZL"),(-33.45,-70.67,"2025-02-25","CHL"),(-22.91,-43.17,"2025-03-08","BRA"),
         (50.08,14.43,"2025-03-20","CZE")]
 day = lambda d: (dt.date.fromisoformat(d) - dt.date(2000, 1, 1)).days
-stops = [[la, lo, day(d), day(d) + 3, 12 + (i * 37) % 260, cc] for i, (la, lo, d, cc) in enumerate(TRIP)]
+import math
+def far(a, b):
+    r = math.pi / 180
+    x = math.sin((b[0]-a[0])*r/2)**2 + math.cos(a[0]*r)*math.cos(b[0]*r)*math.sin((b[1]-a[1])*r/2)**2
+    return 12742 * math.asin(math.sqrt(x))
+stops = [[la, lo, day(d), day(d) + 3, 12 + (i * 37) % 260, cc, 0, int(i > 0 and far(TRIP[i-1], (la, lo)) >= 900)]
+         for i, (la, lo, d, cc) in enumerate(TRIP)]
 data = json.dumps({"stops": stops, "epoch": "2000-01-01", "points": sum(s[4] for s in stops)}, separators=(",", ":"))
 shutil.copytree(root / "page/photos", root / "build/map/photos", dirs_exist_ok=True)
 samples = json.dumps([f"photos/{p.name}" for p in sorted((root / "page/photos").glob("*.jpg"))])

@@ -62,8 +62,10 @@ label.t{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer}
   <div class="zoom" title="Zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zr" aria-label="Reset view">&#8962;</button></div>
   <div class="stats">
     <div class="stat"><b id="sC">0</b><span>countries</span></div>
-    <div class="stat"><b id="sS">0</b><span>stops</span></div>
+    <div class="stat"><b id="sS">0</b><span>points</span></div>
     <div class="stat"><b id="sK">0</b><span>km travelled</span></div>
+    <div class="stat"><b id="sF">0</b><span>flights</span></div>
+    <div class="stat"><b id="sA">0</b><span>km flown</span></div>
     <div class="stat"><b id="sP">0</b><span>photos</span></div>
   </div>
 </div>
@@ -192,29 +194,31 @@ function draw(){
  cx.textAlign='left';cx.textBaseline='alphabetic';
  // legs
  const hide=$('short').checked,trail=$('trail').checked;cx.lineCap='round';
- let dist=0,legs=0,photos=0,arrows=[];
+ let dist=0,flown=0,flights=0,legs=0,photos=0,arrows=[];
  for(let n=1;n<vis.length;n++){const ia=vis[n-1],ib=vis[n],a=S[ia],b=S[ib];const L=km(a[0],a[1],b[0],b[1]);
-  if(hide&&L<150)continue;dist+=L;legs++;
+  if(hide&&L<150)continue;dist+=L;legs++;const air=b[7]===1;if(air){flown+=L;flights++}
   const p0=stopXY[ia],p1=stopXY[ib];const x0=sx(p0[0]),y0=sy(p0[1]),x1=sx(p1[0]),y1=sy(p1[0]*0+p1[1]);
   const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);if(len<2)continue;
   if(Math.max(x0,x1)<-50||Math.min(x0,x1)>W+50||Math.max(y0,y1)<-50||Math.min(y0,y1)>H+50)continue;
-  const k=Math.min(.22,.05+L/30000),mx=(x0+x1)/2-dy*k,my=(y0+y1)/2+dx*k;
+  const k=air?Math.min(.22,.07+L/30000):0,          // flights arc, the way over ground is drawn straight
+   mx=(x0+x1)/2-dy*k,my=(y0+y1)/2+dx*k;
   let al=Math.min(.95,.30+Math.log10(1+L)/4.2);
   if(playing&&trail){const age=(head_-b[2])/120;al*=Math.max(.18,1-age)}
   const hl=hover&&hover.kind==='leg'&&hover.i===ib;
   cx.strokeStyle=col(b[2],hl?1:al);cx.lineWidth=hl?3:(len>80?1.5:1.1);
   cx.beginPath();cx.moveTo(x0,y0);cx.quadraticCurveTo(mx,my,x1,y1);cx.stroke();
-  if(len>30){const t=.58,X=(1-t)*(1-t)*x0+2*t*(1-t)*mx+t*t*x1,Y=(1-t)*(1-t)*y0+2*t*(1-t)*my+t*t*y1;
+  if(len>(air?30:60)){const t=.58,X=(1-t)*(1-t)*x0+2*t*(1-t)*mx+t*t*x1,Y=(1-t)*(1-t)*y0+2*t*(1-t)*my+t*t*y1;
    const tx=2*(1-t)*(mx-x0)+2*t*(x1-mx),ty=2*(1-t)*(my-y0)+2*t*(y1-my);arrows.push([X,Y,Math.atan2(ty,tx),Math.min(6.5,2.2+len/70),col(b[2],Math.min(1,al+.15))])}}
  for(const [X,Y,an,s,c] of arrows){cx.save();cx.translate(X,Y);cx.rotate(an);cx.fillStyle=c;cx.beginPath();cx.moveTo(s,0);cx.lineTo(-s,s*.72);cx.lineTo(-s*.45,0);cx.lineTo(-s,-s*.72);cx.closePath();cx.fill();cx.restore()}
  // stops
  for(const i of vis){const s=S[i],p=stopXY[i];photos+=s[4];const X=sx(p[0]),Y=sy(p[1]);if(X<-20||X>W+20||Y<-20||Y>H+20)continue;
-  const r=Math.min(7,1.4+Math.log10(s[4]+1)*1.5),hl=hover&&hover.kind==='stop'&&hover.i===i;
-  cx.fillStyle=col(s[2],.95);cx.shadowColor=col(s[2],.9);cx.shadowBlur=hl?18:6;cx.beginPath();cx.arc(X,Y,hl?r+2:r,0,7);cx.fill();cx.shadowBlur=0;
-  cx.strokeStyle='#fff';cx.lineWidth=1.2;cx.stroke()}
+  const many=vis.length>400,r=Math.min(many?5:7,(many?.8:1.4)+Math.log10(s[4]+1)*1.5),hl=hover&&hover.kind==='stop'&&hover.i===i;
+  cx.fillStyle=col(s[2],.95);cx.shadowColor=col(s[2],.9);cx.shadowBlur=hl?18:many?0:6;          // glow is costly with thousands of points
+  cx.beginPath();cx.arc(X,Y,hl?r+2:r,0,7);cx.fill();cx.shadowBlur=0;
+  cx.strokeStyle='#fff';cx.lineWidth=many?.5:1.2;cx.stroke()}
  // playhead date
  if(playing&&!exporting&&head!=null){cx.font='600 38px -apple-system,Helvetica,Arial';cx.fillStyle='rgba(23,58,87,.22)';cx.textAlign='left';cx.fillText(dstr(Math.round(head)).slice(0,7),22,H-125)}
- $('sC').textContent=visited.size;$('sS').textContent=vis.length.toLocaleString();$('sK').textContent=Math.round(dist).toLocaleString();$('sP').textContent=photos.toLocaleString();
+ $('sC').textContent=visited.size;$('sS').textContent=vis.length.toLocaleString();$('sK').textContent=Math.round(dist).toLocaleString();$('sP').textContent=photos.toLocaleString();$('sF').textContent=flights.toLocaleString();$('sA').textContent=Math.round(flown).toLocaleString();
  timeline();
  $('ad').textContent=dstr(lo);$('bd').textContent=dstr(playing&&head!=null?Math.round(head):hi);
 }
@@ -230,7 +234,7 @@ function caption(w,h){const u=h/1080,c=cx;c.setTransform(1,0,0,1,0,0);
  c.fillStyle='#ece9d8';c.fillRect(0,h-132*u,w,132*u);
  c.textAlign='left';c.fillStyle='#1c1c1c';c.font=`bold ${34*u}px Tahoma,sans-serif`;c.fillText(dstr(Math.round(head)),32*u,h-92*u);
  c.textAlign='right';c.fillStyle='#38597f';c.font=`${28*u}px Tahoma,sans-serif`;
- c.fillText(`${$('sC').textContent} countries   ·   ${$('sS').textContent} stops   ·   ${$('sK').textContent} km   ·   ${$('sP').textContent} photos`,w-32*u,h-92*u);
+ c.fillText(`${$('sC').textContent} countries   ·   ${$('sS').textContent} points   ·   ${$('sK').textContent} km   ·   ${$('sF').textContent} flights, ${$('sA').textContent} km flown   ·   ${$('sP').textContent} photos`,w-32*u,h-92*u);
  const x=32*u,len=w-64*u,y=h-44*u,at=v=>x+len*(v-lo)/Math.max(1,hi-lo);
  c.fillStyle='#d3d0c0';c.fillRect(x,y,len,8*u);c.fillStyle='#4f8dbd';c.fillRect(x,y,at(head)-x,8*u);
  c.fillStyle='#d63c2f';c.fillRect(at(head)-3*u,y-12*u,6*u,32*u);
