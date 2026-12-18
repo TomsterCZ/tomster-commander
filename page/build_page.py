@@ -94,7 +94,6 @@ pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px
 .shot{display:block;width:100%;height:auto;margin-top:40px}
 .release{margin-bottom:14px}
 h3{margin:0 0 8px;font-size:17px}
-h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--lime)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
 ul{margin:0;padding-left:18px} li{margin:4px 0} li::marker{color:var(--lime)}
 .mute{color:var(--mute);font-size:14px;font-weight:400}
@@ -112,8 +111,6 @@ for line in (root / "CHANGELOG.md").read_text().splitlines():
     m = re.match(r"## \[(\d+\.\d+\.\d+)\] - (\S+)", line)
     if m:
         releases.append((m[1], m[2], []))
-    elif releases and line.startswith("### "):
-        releases[-1][2].append(f"<h4>{inline(line[4:])}</h4>")
     elif releases and line.startswith("- "):
         releases[-1][2].append(f"<li>{inline(line[2:])}</li>")
     elif releases and line.strip():
