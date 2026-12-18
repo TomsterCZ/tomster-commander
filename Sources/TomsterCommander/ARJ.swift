@@ -2,19 +2,34 @@ import Foundation
 import zlib
 
 /// Reader for ARJ archives, which the system archive library does not know.
-/// Handles stored files and the four ARJ compression methods; no passwords, no split volumes.
+/// Handles stored files, the four ARJ compression methods, passwords and archives split into volumes.
+/// (The optional GOST encryption of later ARJ versions is not supported.)
 final class ARJReader: ArchiveReader {
     private let name: String
-    private let data: Data
+    private let files: [URL]
+    private let password: [UInt8]
+    private var volume = 0
+    private var data = Data()
     private var pos = 0
+    private struct Segment { let data: Data; let from, count, size, method: Int; let crc: UInt32; let modifier: UInt8 }
+    private var segments: [Segment] = []        // the rest of the current file, one per volume
+    private var locked = false
     private var decoder: ARJDecoder?
     private var expectedCRC: UInt32 = 0
     private var crc: UInt32 = 0
     private var currentName = ""
 
-    init(_ url: URL) throws {
-        name = url.lastPathComponent
-        data = try Data(contentsOf: url, options: .mappedIfSafe)
+    init(_ files: [URL], password: String?) throws {
+        name = files[0].lastPathComponent
+        self.files = files
+        self.password = Array((password ?? "").utf8)
+        try open(0)
+    }
+
+    private func open(_ i: Int) throws {
+        volume = i
+        pos = 0
+        data = try Data(contentsOf: files[i], options: .mappedIfSafe)
         guard try header() != nil else { throw damaged() }          // the main header describes the archive itself
     }
 
@@ -54,51 +69,87 @@ final class ARJReader: ArchiveReader {
         return body
     }
 
-    func next() throws -> ArchiveItem? {
-        decoder = nil
+    /// The next file header of the current volume, with the position of its packed data.
+    private func fileHeader() throws -> (h: [UInt8], start: Int, packed: Int)? {
         while true {
             guard let h = try header() else { return nil }
-            let first = Int(h[0]), host = h[3], flags = h[4], method = h[5], kind = h[6]
-            let packed = ARJReader.le(h, 12, 4), original = ARJReader.le(h, 16, 4)
+            let first = Int(h[0]), packed = ARJReader.le(h, 12, 4)
             guard first >= 30, first < h.count, packed <= data.count - pos else { throw damaged("the file is cut short") }
             let start = pos
             pos += packed
-            if kind == 2 || kind == 4 { continue }                   // comments and volume labels
-            if flags & 0x0C != 0 { throw damaged("archives split into several volumes are not supported") }
-
-            let raw = Array(h[first...].prefix { $0 != 0 })
-            // DOS-era names use the Central European code page when they are not valid UTF-8.
-            let cp852 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
-                CFStringEncoding(CFStringEncodings.dosLatin2.rawValue)))
-            var path = String(bytes: raw, encoding: .utf8) ?? String(bytes: raw, encoding: cp852) ?? ""
-            if host != 2 && host != 8 { path = path.replacingOccurrences(of: "\\", with: "/") }   // not Unix / NeXT
-
-            let isDir = kind == 3
-            let encrypted = flags & 0x01 != 0
-            if !isDir {
-                guard method <= 4 else { throw damaged("unknown compression method \(method)") }
-                decoder = ARJDecoder(data: data, from: data.startIndex + start, count: packed, size: original, method: Int(method))
-                expectedCRC = UInt32(ARJReader.le(h, 20, 4))
-                crc = 0
-                currentName = path
-            }
-            let mode = (host == 2 || host == 8) ? mode_t(ARJReader.le(h, 26, 2) & 0o777) : 0o644
-            return ArchiveItem(path: path, type: isDir ? S_IFDIR : S_IFREG, size: Int64(original),
-                               modified: ARJReader.dosDate(ARJReader.le(h, 8, 4)), permissions: mode == 0 ? 0o644 : mode,
-                               encrypted: encrypted)
+            if h[6] == 2 || h[6] == 4 { continue }                   // comments and volume labels
+            return (h, start, packed)
         }
     }
 
-    /// The next piece of the current file, empty at its end. The checksum is verified before the end is reported.
-    func read() throws -> Data {
-        guard let decoder else { return Data() }
-        guard let chunk = decoder.next() else { throw damaged("“\(currentName)” is corrupted") }
-        if chunk.isEmpty {
-            if crc != expectedCRC { throw damaged("“\(currentName)” is corrupted (checksum does not match)") }
-        } else {
-            crc = chunk.withUnsafeBufferPointer { UInt32(crc32(uLong(crc), $0.baseAddress, uInt($0.count))) }
+    private func segment(_ f: (h: [UInt8], start: Int, packed: Int)) throws -> Segment {
+        let method = Int(f.h[5])
+        guard method <= 4 || f.h[6] == 3 else { throw damaged("unknown compression method \(method)") }
+        return Segment(data: data, from: data.startIndex + f.start, count: f.packed, size: ARJReader.le(f.h, 16, 4),
+                       method: method, crc: UInt32(ARJReader.le(f.h, 20, 4)), modifier: f.h[7])
+    }
+
+    func next() throws -> ArchiveItem? {
+        decoder = nil
+        segments = []
+        var found = try fileHeader()
+        while found == nil && volume + 1 < files.count {
+            try open(volume + 1)
+            found = try fileHeader()
         }
-        return Data(chunk)
+        guard let f = found else { return nil }
+        let h = f.h, host = h[3]
+        var flags = h[4]
+        let raw = Array(h[Int(h[0])...].prefix { $0 != 0 })
+        // DOS-era names use the Central European code page when they are not valid UTF-8.
+        let cp852 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(
+            CFStringEncoding(CFStringEncodings.dosLatin2.rawValue)))
+        var path = String(bytes: raw, encoding: .utf8) ?? String(bytes: raw, encoding: cp852) ?? ""
+        if host != 2 && host != 8 { path = path.replacingOccurrences(of: "\\", with: "/") }   // not Unix / NeXT
+        currentName = path
+
+        var all = [try segment(f)]
+        while flags & 0x04 != 0 {                                    // goes on in the next volume
+            guard volume + 1 < files.count else { throw damaged("the next part of the archive is missing") }
+            try open(volume + 1)
+            guard let more = try fileHeader(), more.h[4] & 0x08 != 0 else { throw damaged("the parts do not belong together") }
+            flags = more.h[4]
+            all.append(try segment(more))
+        }
+
+        let isDir = h[6] == 3
+        locked = h[4] & 0x01 != 0
+        let size = all.reduce(0) { $0 + $1.size }
+        if !isDir { segments = all; startSegment() }
+        let mode = (host == 2 || host == 8) ? mode_t(ARJReader.le(h, 26, 2) & 0o777) : 0o644
+        return ArchiveItem(path: path, type: isDir ? S_IFDIR : S_IFREG, size: Int64(size),
+                           modified: ARJReader.dosDate(ARJReader.le(h, 8, 4)), permissions: mode == 0 ? 0o644 : mode,
+                           encrypted: locked)
+    }
+
+    private func startSegment() {
+        guard !segments.isEmpty else { decoder = nil; return }
+        let s = segments.removeFirst()
+        // "Garbled" data: every byte XORed with the password plus a per-file modifier.
+        let key = locked ? password.map { $0 &+ s.modifier } : []
+        decoder = ARJDecoder(data: s.data, from: s.from, count: s.count, size: s.size, method: s.method, key: key)
+        expectedCRC = s.crc
+        crc = 0
+    }
+
+    /// The next piece of the current file, empty at its end. Checksums are verified before the end is reported.
+    func read() throws -> Data {
+        while let current = decoder {
+            let corrupt = locked ? "wrong password, or “\(currentName)” is corrupted" : "“\(currentName)” is corrupted"
+            guard let chunk = current.next() else { throw damaged(corrupt) }
+            if !chunk.isEmpty {
+                crc = chunk.withUnsafeBufferPointer { UInt32(crc32(uLong(crc), $0.baseAddress, uInt($0.count))) }
+                return Data(chunk)
+            }
+            if crc != expectedCRC { throw damaged(corrupt + " (checksum does not match)") }
+            startSegment()
+        }
+        return Data()
     }
 
     private static func dosDate(_ d: Int) -> Date? {
@@ -118,6 +169,8 @@ private final class ARJDecoder {
     private var remaining: Int
     private var bits: UInt32 = 0, bitCount = 0
     private var overrun = 0
+    private let key: [UInt8]
+    private var keyAt = 0
     private var bad = false
 
     private static let windowSize = 1 << 15
@@ -128,7 +181,15 @@ private final class ARJDecoder {
     private var blockLeft = 0
     private var literals = Huffman([]), distances = Huffman([])
 
-    init(data: Data, from: Int, count: Int, size: Int, method: Int) {
+    private func byte() -> UInt8 {
+        var b = data[at]
+        at += 1
+        if !key.isEmpty { b ^= key[keyAt % key.count]; keyAt += 1 }
+        return b
+    }
+
+    init(data: Data, from: Int, count: Int, size: Int, method: Int, key: [UInt8]) {
+        self.key = key
         self.data = data; at = from; end = from + count; remaining = size; self.method = method
     }
 
@@ -139,8 +200,7 @@ private final class ARJDecoder {
         out.reserveCapacity(want)
         if method == 0 {
             guard at + want <= end else { return nil }
-            out = [UInt8](data[at..<(at + want)])
-            at += want
+            for _ in 0..<want { out.append(byte()) }
         } else {
             let mask = ARJDecoder.windowSize - 1
             while out.count < want {
@@ -184,9 +244,9 @@ private final class ARJDecoder {
     private func get(_ n: Int) -> Int {
         if n == 0 { return 0 }
         while bitCount < n {
-            var byte: UInt32 = 0
-            if at < end { byte = UInt32(data[at]); at += 1 } else { overrun += 1 }
-            bits = (bits << 8) | byte
+            var next: UInt32 = 0
+            if at < end { next = UInt32(byte()) } else { overrun += 1 }
+            bits = (bits << 8) | next
             bitCount += 8
         }
         bitCount -= n

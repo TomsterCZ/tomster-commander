@@ -6,7 +6,7 @@ A two-pane file manager for macOS in the spirit of Total Commander, written in S
 
 - Two panes with drive bar, folder shortcuts and Total Commander keys
 - Copy and move through a job queue with pause and cancel, plus an action log
-- Archives (ZIP, RAR, ARJ, 7z, TAR) open like folders; copying out unpacks them. Read-only, no passwords
+- Archives (ZIP, RAR, ARJ, 7z, TAR) open like folders; copying out unpacks them. Read-only. Split archives work; passwords for ZIP and ARJ only
 - File search with masks such as `*.jpg;*.png`
 - Disk analyzer showing what takes up space, by file category
 - Right-click **Play in VLC** for the marked videos or music

@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ### Added
 - Right-click "Play in VLC" for one or many videos, music files or folders
-- ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane
+- ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane. Split archives are read as one; password-protected ZIP and ARJ ask for the password
 
 ### Changed
 - The queue button is drawn at the same size as the other top buttons

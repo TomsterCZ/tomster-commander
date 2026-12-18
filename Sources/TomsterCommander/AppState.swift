@@ -380,9 +380,37 @@ final class AppState: ObservableObject {
         status = urls.count == 1 ? "Playing \(urls[0].lastPathComponent) in VLC" : "Playing \(urls.count) items in VLC"
     }
 
+    /// Asks for the password of every locked archive the items come from. False: give up.
+    private func unlock(_ urls: [URL]) -> Bool {
+        var wanted: [URL: [String]] = [:]
+        for u in urls { if let l = Archive.locate(u), !l.inner.isEmpty { wanted[l.archive, default: []].append(l.inner) } }
+        for (archive, inners) in wanted {
+            guard (try? Archive.locked(archive, inners))?.isEmpty == false else { continue }
+            guard Archive.canDecrypt(archive) else { status = "Cannot unpack: password-protected RAR and 7z are not supported yet"; return false }
+            var wrong = false
+            while true {
+                if Archive.password(archive) != nil {
+                    do { try Archive.checkPassword(archive, inners); break }
+                    catch { Archive.setPassword(nil, archive); wrong = true }
+                }
+                let a = NSAlert()
+                a.messageText = wrong ? "That password did not work" : "Password needed"
+                a.informativeText = archive.lastPathComponent
+                let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+                a.accessoryView = field
+                a.addButton(withTitle: "OK")
+                a.addButton(withTitle: "Cancel")
+                a.window.initialFirstResponder = field
+                guard a.runModal() == .alertFirstButtonReturn else { return false }
+                Archive.setPassword(field.stringValue, archive)
+            }
+        }
+        return true
+    }
+
     /// Unpacks one file to a temporary folder and opens it. Changes made to it are not written back.
     func openFromArchive(_ url: URL) {
-        guard let loc = Archive.locate(url) else { return }
+        guard let loc = Archive.locate(url), unlock([url]) else { return }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TomsterCommander/" + UUID().uuidString)
         let out = dir.appendingPathComponent(url.lastPathComponent)
         status = "Unpacking \(url.lastPathComponent)…"
@@ -492,6 +520,7 @@ final class AppState: ObservableObject {
                                        : "\(conflicts) items already exist in the target folder."
             guard confirm(title, "The existing ones will be moved to the Trash.", ok: "Replace") else { return }
         }
+        guard unlock(items.map { $0.url }) else { return }
         let what = items.count == 1 ? items[0].url.lastPathComponent : "\(items.count) items"
         let dest = destDir.lastPathComponent.isEmpty ? "/" : destDir.lastPathComponent
         current.clearMarks()
