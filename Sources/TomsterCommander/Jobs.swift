@@ -138,10 +138,19 @@ enum JobRunner {
         var tops: [Int] = []
         var dirs: [URL] = []
         var prog = Array(repeating: ItemProgress(), count: items.count)
+        var packed: [URL: [(item: Int, inner: String, dst: URL)]] = [:]     // items inside archives
+        var packedBytes: Int64 = 0, packedFiles = 0
         for (i, it) in items.enumerated() {
             try control.checkpoint()
             guard let dst = it.dst else { continue }
-            if move, let a = volumePath(it.src), let b = volumePath(dst.deletingLastPathComponent()), a == b {
+            if let loc = Archive.locate(it.src), !loc.inner.isEmpty {
+                let below = try Archive.entries(loc.archive).filter { !$0.isDir && ($0.path == loc.inner || $0.path.hasPrefix(loc.inner + "/")) }
+                prog[i].total = below.reduce(0) { $0 + $1.size }
+                prog[i].filesTotal = below.count
+                packedBytes += prog[i].total
+                packedFiles += below.count
+                packed[loc.archive, default: []].append((i, loc.inner, dst))
+            } else if move, let a = volumePath(it.src), let b = volumePath(dst.deletingLastPathComponent()), a == b {
                 renames.append((i, it.src, dst))               // same drive: a rename, instant
                 prog[i].filesTotal = 1
             } else {
@@ -150,9 +159,18 @@ enum JobRunner {
                 for e in entries[before...] { tops.append(i); prog[i].total += e.size; if !e.isDir { prog[i].filesTotal += 1 } }
             }
         }
-        let totalBytes = entries.reduce(Int64(0)) { $0 + $1.size }
-        control.setTotals(bytes: totalBytes, files: renames.count + entries.filter { !$0.isDir }.count)
+        let totalBytes = entries.reduce(Int64(0)) { $0 + $1.size } + packedBytes
+        control.setTotals(bytes: totalBytes, files: renames.count + entries.filter { !$0.isDir }.count + packedFiles)
         control.setItemTotals(prog)
+
+        for (archive, list) in packed {                        // "copying" out of an archive is unpacking
+            try Archive.extract(archive, targets: list.map { ($0.inner, $0.dst) },
+                                checkpoint: { try control.checkpoint() },
+                                startFile: { t, name, size in control.setItem(list[t].item); control.setCurrent(name); control.setFile(size) },
+                                wrote: { control.addBytes($0) },
+                                endFile: { control.addFile() })
+            for p in list { control.markItemDone(p.item) }
+        }
 
         for (i, src, dst) in renames {
             try control.checkpoint()

@@ -57,7 +57,7 @@ struct ShortcutBar: View {
             }
             sep
             HStack(spacing: 4) {
-                Button { AnalyzerWindow.shared.open(folder: state.current.dir) } label: {
+                Button { AnalyzerWindow.shared.open(folder: Archive.realFolder(state.current.dir)) } label: {
                     roundIcon { Image(systemName: "square.grid.2x2.fill").font(.system(size: state.fontSize - 1, weight: .semibold)) }
                 }.buttonStyle(.plain).help("Disk analyzer — what takes the space")
                 Button { state.openFind() } label: {

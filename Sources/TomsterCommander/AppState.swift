@@ -146,6 +146,7 @@ final class AppState: ObservableObject {
         var items = pane.items.filter { pane.marked.contains($0.id) && !$0.isParent }
         if !items.contains(where: { $0.id == grabbed.id }) { items = [grabbed] }      // unmarked row: drag just that one
         FastTip.shared.hide(); HoverPreview.shared.hide()
+        if items.contains(where: { Archive.isInside($0.url) }) { status = "Copy files out of the archive first (F5), then drag them"; return }
         let p = view.convert(event.locationInWindow, from: nil)
         let dragItems: [NSDraggingItem] = items.enumerated().map { (i, it) in
             let d = NSDraggingItem(pasteboardWriter: it.url as NSURL)
@@ -286,7 +287,7 @@ final class AppState: ObservableObject {
     // MARK: Shortcuts
 
     func addShortcut() {
-        let dir = current.dir
+        let dir = Archive.realFolder(current.dir)
         let name = dir.lastPathComponent.isEmpty ? "Root" : dir.lastPathComponent
         editing = ShortcutDraft(shortcut: Shortcut(name: name, path: dir.path, icon: "star.fill"), isNew: true)
     }
@@ -344,7 +345,7 @@ final class AppState: ObservableObject {
         if let it = pane.selectedItem, !pane.marked.contains(it.id) { pane.clearMarks() }   // right-click on an unmarked item acts on it alone
     }
 
-    func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([Archive.locate(url)?.archive ?? url]) }
 
     func copyPath(_ url: URL) {
         NSPasteboard.general.clearContents()
@@ -352,16 +353,44 @@ final class AppState: ObservableObject {
         status = "Path copied"
     }
 
-    func openFind() { FindWindow.shared.open(folder: current.dir, otherFolder: other.dir) }
+    func openFind() { FindWindow.shared.open(folder: Archive.realFolder(current.dir), otherFolder: Archive.realFolder(other.dir)) }
+
+    /// Unpacks one file to a temporary folder and opens it. Changes made to it are not written back.
+    func openFromArchive(_ url: URL) {
+        guard let loc = Archive.locate(url) else { return }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("TomsterCommander/" + UUID().uuidString)
+        let out = dir.appendingPathComponent(url.lastPathComponent)
+        status = "Unpacking \(url.lastPathComponent)…"
+        Task {
+            let err: String? = await Task.detached {
+                do {
+                    try Archive.extract(loc.archive, targets: [(loc.inner, out)], checkpoint: {},
+                                        startFile: { _, _, _ in }, wrote: { _ in }, endFile: {})
+                    return nil
+                } catch { return error.localizedDescription }
+            }.value
+            if let err { status = "Error: \(err)"; return }
+            status = "Opened a temporary copy of \(url.lastPathComponent)"
+            NSWorkspace.shared.open(out)
+        }
+    }
+
+    /// Archives can be read but not changed.
+    private func refuseInArchive(_ dir: URL) -> Bool {
+        guard Archive.locate(dir) != nil else { return false }
+        status = "Cannot change an archive — copy the files out with F5"
+        return true
+    }
 
     func rename() {
-        guard let item = current.selectedItem, !item.isParent else { return }
+        guard let item = current.selectedItem, !item.isParent, !refuseInArchive(current.dir) else { return }
         current.renamingID = item.id
     }
 
     func performRename(_ item: FileItem, _ raw: String, in pane: Pane) {
         let name = raw.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !name.contains("/"), name != item.url.lastPathComponent else { return }
+        if refuseInArchive(pane.dir) { return }
         let target = item.url.deletingLastPathComponent().appendingPathComponent(name)
         if FileManager.default.fileExists(atPath: target.path) { status = "“\(name)” already exists"; return }
         do {
@@ -412,6 +441,8 @@ final class AppState: ObservableObject {
         guard !items.isEmpty else { return }
         let verb = move ? "Move" : "Copy"
         let destDir = other.dir
+        if Archive.locate(destDir) != nil { status = "Cannot \(verb.lowercased()) into an archive — open a normal folder in the other pane"; return }
+        if move && Archive.locate(current.dir) != nil { status = "Cannot move out of an archive — use F5 to copy"; return }
         if !FileManager.default.isWritableFile(atPath: destDir.path) {
             let vol = Volumes.rootPath(of: destDir)
             let name = vol == "/" ? "this folder" : URL(fileURLWithPath: vol).lastPathComponent
@@ -446,7 +477,7 @@ final class AppState: ObservableObject {
 
     func delete() {
         let items = targets(current)
-        guard !items.isEmpty else { return }
+        guard !items.isEmpty, !refuseInArchive(current.dir) else { return }
         let title = items.count == 1 ? "Move “\(items[0].url.lastPathComponent)” to the Trash?"
                                      : "Move \(items.count) items to the Trash?"
         let info = items.count == 1 ? items[0].url.path : "From \(current.dir.path)"
@@ -459,6 +490,7 @@ final class AppState: ObservableObject {
 
     func newFolder() {
         let pane = current
+        if refuseInArchive(pane.dir) { return }
         let alert = NSAlert()
         alert.messageText = "New folder"
         alert.informativeText = "Created in \(pane.dir.path)"

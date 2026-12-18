@@ -35,6 +35,7 @@ enum Loader {
     }
 
     static func folderSize(_ url: URL) -> Int64 {
+        if Archive.locate(url) != nil { return Archive.size(url) }
         var total: Int64 = 0
         let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey]
         guard let en = FileManager.default.enumerator(at: url, includingPropertiesForKeys: keys, options: []) else { return 0 }
@@ -50,7 +51,24 @@ enum Loader {
         let fm = FileManager.default
         var out: [FileItem] = []
         var note: String?
-        if recursive {
+        if let loc = Archive.locate(dir) {
+            do {
+                let showHidden = UserDefaults.standard.bool(forKey: "showHidden")
+                for e in try Archive.children(loc, recursive: recursive) {
+                    let url = loc.archive.appendingPathComponent(e.path, isDirectory: e.isDir)
+                    if !showHidden && url.lastPathComponent.hasPrefix(".") { continue }
+                    let name = recursive ? String(e.path.dropFirst(loc.inner.isEmpty ? 0 : loc.inner.count + 1)) : url.lastPathComponent
+                    out.append(FileItem(url: url, name: name, isDir: e.isDir, size: e.isDir ? nil : e.size, modified: e.modified))
+                    if out.count >= limit { note = "List truncated at \(limit) entries"; break }
+                }
+                out.sort {
+                    if $0.isDir != $1.isDir { return $0.isDir }
+                    return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }
+            } catch {
+                note = error.localizedDescription
+            }
+        } else if recursive {
             let showAll = UserDefaults.standard.bool(forKey: "showHidden")
             guard let en = fm.enumerator(at: dir, includingPropertiesForKeys: keys,
                                          options: showAll ? [.skipsPackageDescendants] : [.skipsHiddenFiles, .skipsPackageDescendants]) else {
@@ -241,7 +259,7 @@ final class Pane: ObservableObject {
         let f = files == 1 ? "1 file" : "\(files) files"
         let d = dirs == 1 ? "1 folder" : "\(dirs) folders"
         summary = branch ? "\(f) in all levels · \(size)" : "\(d), \(f) · \(size)"
-        if let sp = volumeSpace(dir) {
+        if let sp = volumeSpace(Archive.realFolder(dir)) {
             freeText = "\(ByteCountFormatter.string(fromByteCount: sp.free, countStyle: .file)) free of "
                      + "\(ByteCountFormatter.string(fromByteCount: sp.total, countStyle: .file))"
             usedFraction = sp.total > 0 ? max(0, min(1, 1 - Double(sp.free) / Double(sp.total))) : 0
@@ -284,7 +302,8 @@ final class Pane: ObservableObject {
     func open() {
         guard let it = selectedItem else { return }
         if it.isParent { if branch { exitBranch() } else { go(to: it.url, select: dir) } }
-        else if it.isDir { go(to: it.url) }
+        else if it.isDir || Archive.isArchive(it.url) { go(to: it.url) }
+        else if Archive.isInside(it.url) { AppState.shared.openFromArchive(it.url) }
         else { NSWorkspace.shared.open(it.url) }
     }
 

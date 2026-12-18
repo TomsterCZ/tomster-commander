@@ -308,7 +308,7 @@ struct PaneView: View {
                 .background(Color.white)
                 .contextMenu {
                     Button("New Folder") { state.active = side; state.newFolder() }
-                    Button("Show Folder in Finder") { NSWorkspace.shared.open(pane.dir) }
+                    Button("Show Folder in Finder") { NSWorkspace.shared.open(Archive.realFolder(pane.dir)) }
                     Button("Copy Folder Path") { state.copyPath(pane.dir) }
                     Button("Refresh") { pane.reload() }
                     Button("Show / Hide Hidden Files  ⌘⇧.") { state.toggleHidden() }
@@ -550,7 +550,7 @@ struct RowView: View {
         .background(rowBackground)
         .contentShape(Rectangle())
         .onHover { inside in                          // full name on hover, quickly
-            if inside && !item.isParent { if isTruncated(title) { FastTip.shared.show(item.name) }; if !item.isDir { HoverPreview.shared.show(item.url) } } else { FastTip.shared.hide(); HoverPreview.shared.hide() }
+            if inside && !item.isParent { if isTruncated(title) { FastTip.shared.show(item.name) }; if !item.isDir && !Archive.isInside(item.url) { HoverPreview.shared.show(item.url) } } else { FastTip.shared.hide(); HoverPreview.shared.hide() }
         }
     }
 
