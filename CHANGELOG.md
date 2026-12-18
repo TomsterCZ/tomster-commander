@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.3.11] - 2026-12-18
+## [0.3.11] - 2026-12-18 14:44
 
 - Everything needed to write to NTFS drives now travels inside the app: nothing to download or install
 
