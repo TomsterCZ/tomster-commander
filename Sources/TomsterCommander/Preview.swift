@@ -64,14 +64,41 @@ final class HoverPreview {
         case .image:
             if let c = cache[key] { model.image = c; present(); return }
             task = Task { [weak self] in
-                var url = url
-                if Phone.isPhone(url) {            // fetch the picture, keeping the last one only
-                    let copy = FileManager.default.temporaryDirectory.appendingPathComponent("tc-preview." + url.pathExtension)
+                let phone = Phone.isPhone(url)
+                var local = url
+                var temporary: URL?
+                defer { if let temporary { try? FileManager.default.removeItem(at: temporary) } }
+                if phone {
                     let source = url
-                    let fetched = await Task.detached { (try? Phone.shared.download(source, to: copy) { _ in try Task.checkCancellation() }) != nil }.value
-                    guard fetched, !Task.isCancelled else { return }
-                    url = copy
+                    let probe = Task.detached { () -> CGImage? in
+                        guard let data = try? Phone.shared.prefix(source), !Task.isCancelled else { return nil }
+                        let src = CGImageSourceCreateIncremental(nil)
+                        CGImageSourceUpdateData(src, data as CFData, false)
+                        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageIfAbsent: false,
+                                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                                        kCGImageSourceThumbnailMaxPixelSize: 420]
+                        return CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary)
+                    }
+                    let embedded = await withTaskCancellationHandler { await probe.value } onCancel: { probe.cancel() }
+                    guard !Task.isCancelled else { return }
+                    if let embedded {
+                        PhoneTrace.shared.log("preview.embedded")
+                        self?.model.image = NSImage(cgImage: embedded, size: NSSize(width: embedded.width, height: embedded.height))
+                        self?.present()
+                        return
+                    }
+                    // Delay expensive fallback until the pointer has settled.
+                    do { try await Task.sleep(nanoseconds: 550_000_000) } catch { return }
+                    let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + source.pathExtension)
+                    temporary = copy
+                    let fetch = Task.detached {
+                        try Phone.shared.download(source, to: copy, preview: true) { _ in }
+                    }
+                    let result = await withTaskCancellationHandler { await fetch.result } onCancel: { fetch.cancel() }
+                    guard case .success = result, !Task.isCancelled else { return }
+                    local = copy
                 }
+                let url = local
                 var img: NSImage?
                 let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 380, height: 380), scale: 2, representationTypes: .thumbnail)
                 if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { img = rep.nsImage }
@@ -80,7 +107,7 @@ final class HoverPreview {
                     if let cg { img = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height)) }
                 }
                 guard let self, !Task.isCancelled, let img else { return }
-                self.cache[key] = img
+                if !phone { self.cache[key] = img }
                 self.model.image = img
                 self.present()
             }

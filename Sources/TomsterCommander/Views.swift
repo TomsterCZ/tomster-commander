@@ -482,6 +482,10 @@ struct DriveBar: View {
                     if let writable = v.ntfsWritable {
                         PenButton(writable: writable, on: on) { state.enableWriting(v) }
                     }
+                    if v.phone {
+                        Button { PhoneReportWindow.shared.open() } label: { Image(systemName: "waveform.path.ecg") }
+                            .buttonStyle(.plain).help("iPhone diagnostics")
+                    }
                     if v.ejectable { EjectButton(on: on, name: v.name) { state.eject(v) } }
                 }
                 .padding(.horizontal, 9).padding(.vertical, 3)

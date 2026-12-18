@@ -44,6 +44,7 @@ struct TomsterCommanderApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Setup & Permissions…") { AppState.shared.showSetup = true }
+                PhoneReportButton()
             }
         }
     }

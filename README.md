@@ -33,6 +33,17 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 
 A trusted iPhone on the same Wi-Fi (switch on “Show this iPhone when on Wi-Fi” in Finder) or on a cable appears as a drive with its camera roll, read-only.
 
+### Testing iPhone Wi-Fi in 0.5.7 (OpenAI Codex)
+
+Open **Tomster Commander → iPhone Diagnostics…**. Click **Test connection** to read the DCIM folder attributes without scanning photos. While an iPhone pane is open, a 15-second timer checks the connection when idle. You can turn it off here. It cannot force iOS to stay awake.
+
+1. Unplug the phone, keep it unlocked and open a photo folder. Check for the Wi-Fi route, the directory count, time to load names and slowest metadata request.
+2. Hover briefly, then linger on one photo. The app tries up to 256 KiB for an embedded preview. If unavailable, continued hover can fetch the full image. Leaving cancels the request between reads.
+3. Lock and wake the phone. Try copying a large video with F5. Reconnection attempts during a copy wait up to 60 seconds in total, plus time spent in system calls. A verified resume continues the temporary file within that job. Failure or cancellation removes the temporary file. No resume across app launches.
+4. Click **Copy report** before quitting. Compare with idle checks disabled if needed. The report holds the last 600 events and session counters. It includes the OS version, timestamps, sizes, timings and error codes. Nothing is sent automatically.
+
+Only requested folders are read. Branch view, folder size and copying folders explicitly request recursive reads. No companion app, persistent photo index or thumbnail archive is used.
+
 ## NTFS drives
 
 The pen next to an NTFS drive turns on writing. It asks for an administrator password. The app carries [FUSE-T](https://www.fuse-t.org) and ntfs-3g itself (Apple Silicon); licences are in `Vendor/ntfs`. FUSE-T is free for non-commercial use only.

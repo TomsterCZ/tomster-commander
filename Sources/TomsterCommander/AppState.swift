@@ -76,11 +76,34 @@ final class AppState: ObservableObject {
                 self.volumes = Volumes.all()
                 if let name {
                     self.status = "\(name) is here"
-                    for p in [self.left, self.right] where Phone.isPhone(p.dir) { p.reload() }   // back again: show it fresh
+                    for p in [self.left, self.right] where Phone.isPhone(p.dir) && !p.loading { p.reload() }   // back again: show it fresh
                 } else {
                     let home = FileManager.default.homeDirectoryForCurrentUser
                     for p in [self.left, self.right] where Phone.isPhone(p.dir) { p.go(to: home) }
                 }
+            }
+        }
+        Phone.shared.renamed = { [weak self] in
+            MainActor.assumeIsolated { self?.volumes = Volumes.all() }
+        }
+        Phone.shared.browsing = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return false }
+                return Phone.isPhone(self.left.dir) || Phone.isPhone(self.right.dir)
+            }
+        }
+        Phone.shared.recovered = { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                for p in [self.left, self.right] where Phone.isPhone(p.dir) && !p.loading && p.note != nil {
+                    p.reload()
+                }
+            }
+        }
+        for (event, label) in [(NSWorkspace.willSleepNotification, "mac.sleep"),
+                               (NSWorkspace.didWakeNotification, "mac.wake")] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: event, object: nil, queue: .main) { _ in
+                PhoneTrace.shared.log(label)
             }
         }
         Phone.shared.watch()

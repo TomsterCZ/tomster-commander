@@ -4,6 +4,15 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.7] - 2026-12-18
+
+iPhone Wi-Fi diagnostic build by OpenAI Codex (build 30).
+
+- Load the current folder live, show early rows and progress, and flag incomplete results. No photo catalogue or background indexing.
+- Try embedded thumbnails on hover, cancel abandoned requests and remove temporary previews.
+- Check idle connections while browsing, track device changes during transfers and retry interrupted operations. Resume a copy only after verifying the source and seek position.
+- Open iPhone Diagnostics from the app menu to test the link, toggle idle checks or copy a timestamped report. Reports stay in memory and exclude filenames and device identifiers.
+
 ## [0.5.6] - 2026-12-18 22:12
 
 - Free space and drive size are always written next to the usage bar, in a shorter form when the window is narrow
