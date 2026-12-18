@@ -1,0 +1,47 @@
+import SwiftUI
+
+struct PhoneReportView: View {
+    @State private var report = PhoneTrace.shared.report()
+    @State private var copied = false
+    @AppStorage("phoneDisableHeartbeat") private var disabled = false
+    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("iPhone diagnostics").font(.title2.bold())
+                Spacer()
+                Button("Test connection") { Phone.shared.probe(manual: true) }
+                Button("Clear") {
+                    PhoneTrace.shared.clear()
+                    report = PhoneTrace.shared.report()
+                    copied = false
+                }
+                Button(copied ? "Copied" : "Copy report") {
+                    report = PhoneTrace.shared.report()
+                    NSPasteboard.general.clearContents()
+                    copied = NSPasteboard.general.setString(report, forType: .string)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                }.keyboardShortcut("c", modifiers: [.command, .shift])
+            }
+            Toggle("Check the connection every 15 seconds while browsing the iPhone",
+                   isOn: Binding(get: { !disabled }, set: { disabled = !$0 }))
+            ScrollView([.horizontal, .vertical]) {
+                Text(report).font(.system(.caption, design: .monospaced)).textSelection(.enabled).padding(10)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color(nsColor: .textBackgroundColor))
+            Text("In memory only. No photo names, device names, network addresses or identifiers. Copy before quitting.")
+                .foregroundColor(.secondary).font(.caption)
+        }
+        .padding(16).frame(minWidth: 660, minHeight: 360)
+        .onReceive(timer) { _ in report = PhoneTrace.shared.report() }
+    }
+}
+
+struct PhoneReportButton: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View {
+        Button("iPhone Diagnostics…") { openWindow(id: "phone-report") }
+    }
+}

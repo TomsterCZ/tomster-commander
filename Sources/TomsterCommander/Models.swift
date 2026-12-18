@@ -48,7 +48,7 @@ enum Loader {
         return total
     }
 
-    static func list(_ dir: URL, recursive: Bool) -> LoadResult {
+    static func list(_ dir: URL, recursive: Bool, progress: (([Phone.Entry], Int) -> Void)? = nil) -> LoadResult {
         let fm = FileManager.default
         var out: [FileItem] = []
         var note: String?
@@ -61,7 +61,7 @@ enum Loader {
                         FileItem(url: $0.url, name: String($0.url.path.dropFirst(prefix.count)), isDir: false, size: $0.size, modified: $0.modified)
                     }
                 } else {
-                    out = try Phone.shared.list(dir).filter { showHidden || !$0.name.hasPrefix(".") }.map {
+                    out = try Phone.shared.list(dir, visibleOnly: !showHidden, progress: progress).map {
                         FileItem(url: dir.appendingPathComponent($0.name, isDirectory: $0.isDir), name: $0.name, isDir: $0.isDir,
                                  size: $0.isDir ? nil : $0.size, modified: $0.modified)
                     }
@@ -227,6 +227,7 @@ final class Pane: ObservableObject {
     @Published var freeText = ""
     @Published var usedFraction: Double = 0
     private var branchOrigin: URL?
+    private var loadID = UUID()
     private var loadTask: Task<Void, Never>?
 
     init(key: String) {
@@ -257,10 +258,35 @@ final class Pane: ObservableObject {
         loadTask?.cancel()
         loading = true
         let d = dir, rec = branch, keepIdx = selected
+        let token = UUID()
+        loadID = token
+        let live = Phone.isPhone(d) && !rec && items.isEmpty
         loadTask = Task {
-            let work = Task.detached(priority: .userInitiated) { Loader.list(d, recursive: rec) }
+            let work = Task.detached(priority: .userInitiated) {
+                Loader.list(d, recursive: rec) { entries, total in
+                    guard live else { return }
+                    DispatchQueue.main.async {
+                        guard self.loadID == token, self.loading else { return }
+                        self.note = "Reading iPhone… \(entries.count) of \(total)"
+                        // Show the first page early. Keep rows stable until final sorting.
+                        guard self.items.isEmpty else { return }
+                        self.items = entries.map {
+                            FileItem(url: d.appendingPathComponent($0.name, isDirectory: $0.isDir),
+                                     name: $0.name, isDir: $0.isDir, size: $0.isDir ? nil : $0.size, modified: $0.modified)
+                        }
+                        self.selected = 0
+                        self.generation += 1
+                    }
+                }
+            }
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             if Task.isCancelled { return }
+            if Phone.isPhone(d), let problem = result.note, !items.isEmpty {
+                note = "Incomplete or stale listing. " + problem
+                loading = false
+                return
+            }
+            let selection = target ?? (live ? selectedItem?.url : nil)
             var list = sortedItems(result.items)
             if rec || !Volumes.isRoot(d) {      // in the ⌘B view ".." leads back to where ⌘B was pressed
                 list.insert(FileItem(url: rec ? d : d.deletingLastPathComponent(), name: "..", isDir: true,
@@ -270,7 +296,7 @@ final class Pane: ObservableObject {
             marked = marked.intersection(Set(list.map { $0.id }))
             note = result.note
             updateSummary(list, branch: rec)
-            if let t = target, let i = list.firstIndex(where: { !$0.isParent && $0.url.path == t.path }) {
+            if let t = selection, let i = list.firstIndex(where: { !$0.isParent && $0.url.path == t.path }) {
                 selected = i
             } else {
                 selected = max(0, min(keepIdx, list.count - 1))

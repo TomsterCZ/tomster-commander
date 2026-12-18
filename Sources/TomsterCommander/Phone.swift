@@ -31,8 +31,21 @@ final class Phone: @unchecked Sendable {
     private var giveUp: DispatchWorkItem?    // main thread only
 
     private let lock = NSRecursiveLock()
-    private var device: UnsafeMutableRawPointer?
-    private var devices: [UnsafeMutableRawPointer] = []
+    private let trace = PhoneTrace.shared
+    private let discovery = DispatchQueue(label: "tc.phone.discovery")
+    private final class Endpoint: @unchecked Sendable {
+        let raw: Ref
+        init(_ raw: Ref) { self.raw = raw; _ = Unmanaged<AnyObject>.fromOpaque(raw).retain() }
+        deinit { Unmanaged<AnyObject>.fromOpaque(raw).release() }
+    }
+    private var devices: [Endpoint] = [] // discovery queue only
+    private var active: Endpoint?         // AFC lock only
+    private var needsRefresh = false
+    private var heartbeat: Timer?
+    var browsing: (() -> Bool)?
+    var renamed: (() -> Void)?
+    var recovered: (() -> Void)?
+    private var lastUse = 0.0
     private var service: UnsafeMutableRawPointer?
     private var afc: UnsafeMutableRawPointer?
     private var subscription: UnsafeMutableRawPointer?
@@ -40,7 +53,15 @@ final class Phone: @unchecked Sendable {
     // MARK: The system library
 
     private typealias Ref = UnsafeMutableRawPointer
+    private typealias Seek = @convention(c) (Ref, Int, UInt64, Int32, Int32) -> Int32
+    private typealias Tell = @convention(c) (Ref, Int, UnsafeMutablePointer<UInt64>) -> Int32
+    private typealias Interface = @convention(c) (Ref) -> Int32
+    private typealias Identifier = @convention(c) (Ref) -> Unmanaged<CFString>?
     private struct API {
+        let seek: Seek?
+        let tell: Tell?
+        let interface: Interface?
+        let identifier: Identifier?
         let subscribe: @convention(c) (@convention(c) (UnsafeMutableRawPointer, UnsafeMutableRawPointer?) -> Void, UInt32, UInt32, UnsafeMutableRawPointer?, UnsafeMutablePointer<UnsafeMutableRawPointer?>) -> Int32
         let connect, disconnect, validate, startSession, stopSession, isPaired: @convention(c) (UnsafeMutableRawPointer) -> Int32
         let copyValue: @convention(c) (UnsafeMutableRawPointer, CFString?, CFString) -> Unmanaged<CFTypeRef>?
@@ -68,7 +89,13 @@ final class Phone: @unchecked Sendable {
             guard let p = dlsym(lib, name) else { complete = false; return unsafeBitCast(UnsafeMutableRawPointer(bitPattern: 1)!, to: T.self) }
             return unsafeBitCast(p, to: T.self)
         }
-        let api = API(subscribe: f("AMDeviceNotificationSubscribe"), connect: f("AMDeviceConnect"), disconnect: f("AMDeviceDisconnect"),
+        func optional<T>(_ symbol: String) -> T? {
+            guard let p = dlsym(lib, symbol) else { return nil }
+            return unsafeBitCast(p, to: T.self)
+        }
+        let api = API(seek: optional("AFCFileRefSeek"), tell: optional("AFCFileRefTell"),
+                      interface: optional("AMDeviceGetInterfaceType"), identifier: optional("AMDeviceCopyDeviceIdentifier"),
+                      subscribe: f("AMDeviceNotificationSubscribe"), connect: f("AMDeviceConnect"), disconnect: f("AMDeviceDisconnect"),
                       validate: f("AMDeviceValidatePairing"), startSession: f("AMDeviceStartSession"), stopSession: f("AMDeviceStopSession"),
                       isPaired: f("AMDeviceIsPaired"), copyValue: f("AMDeviceCopyValue"), startService: f("AMDeviceSecureStartService"),
                       socket: f("AMDServiceConnectionGetSocket"), secureContext: f("AMDServiceConnectionGetSecureIOContext"),
@@ -83,40 +110,57 @@ final class Phone: @unchecked Sendable {
 
     /// Starts listening; call on the main thread.
     func watch() {
-        guard subscription == nil, let api = Phone.api else { return }
+        guard subscription == nil else { return }
+        guard let api = Phone.api else {
+            trace.log("framework.missing", state: "MobileDevice unavailable")
+            return
+        }
         var sub: Ref?
-        _ = api.subscribe({ info, _ in
+        let code = api.subscribe({ info, _ in
             // the notification is a struct: the device first, then what happened (1 connected, 2 gone)
             let device = info.load(as: UnsafeMutableRawPointer.self)
             let what = info.load(fromByteOffset: MemoryLayout<UnsafeMutableRawPointer>.size, as: UInt32.self)
             Phone.shared.changed(device, connected: what == 1, gone: what == 2)
         }, 0, 0, nil, &sub)
+        trace.log("subscribe", "rc=\(code) seek=\(api.seek != nil && api.tell != nil) identity=\(api.identifier != nil)")
+        guard code == 0 else { return }
         subscription = sub
-    }
-
-    /// The same phone can be announced twice (cable and Wi-Fi), so every announcement is kept.
-    private func changed(_ d: Ref, connected: Bool, gone: Bool) {
-        guard connected || gone else { return }
-        if connected { _ = Unmanaged<AnyObject>.fromOpaque(d).retain() }
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.lock.lock()
-            if connected { self.devices.append(d) } else { self.devices.removeAll { $0 == d } }
-            if gone && self.device == d { self.close(); self.device = nil }
-            if self.device == nil { self.device = self.devices.first }
-            // shown as soon as it is there; a locked or sleeping phone says so when it is opened
-            let name = self.device.map { self.name(of: $0) ?? self.name ?? "iPhone" }
-            self.lock.unlock()
-            DispatchQueue.main.async { self.announce(name) }
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            guard let self, self.browsing?() == true,
+                  !UserDefaults.standard.bool(forKey: "phoneDisableHeartbeat") else { return }
+            self.probe(manual: false)
         }
     }
 
-    /// Main thread: a phone that is there is announced at once, a missing one only after a long wait.
-    private func announce(_ found: String?) {
+    // Keep discovery responsive even during a blocking read or a copy retry.
+    private func changed(_ d: Ref, connected: Bool, gone: Bool) {
+        guard connected || gone else { return }
+        let endpoint = Endpoint(d)
+        discovery.async {
+            let previous = self.devices.first
+            if connected {
+                if !self.devices.contains(where: { $0.raw == endpoint.raw }) { self.devices.append(endpoint) }
+            } else {
+                self.devices.removeAll { $0.raw == endpoint.raw }
+            }
+            let current = self.devices.first
+            self.trace.log(connected ? "attach" : "detach", "routes=\(self.devices.count)",
+                           state: current == nil ? "Out of reach" : nil)
+            guard previous !== current else { return }
+            DispatchQueue.main.async { self.announce(current != nil) }
+            DispatchQueue.global(qos: .utility).async {
+                self.lock.lock(); defer { self.lock.unlock() }
+                if self.active === previous { self.close() }
+            }
+        }
+    }
+
+    private func announce(_ found: Bool) {
         giveUp?.cancel()
         giveUp = nil
-        if let found {
-            name = found
-            onChange?(found)
+        if found {
+            name = name ?? "iPhone"
+            onChange?(name)
         } else if name != nil {
             let work = DispatchWorkItem { [weak self] in self?.name = nil; self?.onChange?(nil) }
             giveUp = work
@@ -124,104 +168,205 @@ final class Phone: @unchecked Sendable {
         }
     }
 
-    /// A connection that went stale while the phone slept is thrown away and made again, once.
-    private func retrying<T>(_ body: () throws -> T) throws -> T {
-        do { return try body() } catch {
-            close()
-            Thread.sleep(forTimeInterval: 1.5)
-            return try body()
+    private struct LinkError: Error, LocalizedError {
+        let stage: String
+        let code: Int32
+        var errorDescription: String? {
+            "iPhone unavailable (\(stage), \(code)). Unlock it, check Wi-Fi and trust, then press ⌘R."
         }
     }
 
-    /// Runs `body` inside a trusted session with the phone.
-    private func session<T>(_ d: Ref, _ body: (API) throws -> T) throws -> T {
-        guard let api = Phone.api else { throw Failure(message: "This macOS cannot talk to the iPhone") }
-        guard api.connect(d) == 0 else { throw Failure(message: "The iPhone does not answer — wake it and keep it on the same Wi-Fi") }
-        defer { _ = api.disconnect(d) }
-        guard api.isPaired(d) == 1, api.validate(d) == 0 else { throw Failure(message: "The iPhone does not trust this Mac yet — connect it once by cable and tap Trust") }
-        guard api.startSession(d) == 0 else { throw Failure(message: "Unlock the iPhone and try again") }
-        defer { _ = api.stopSession(d) }
-        return try body(api)
+    private func check(_ code: Int32, _ stage: String) throws {
+        if code != 0 { throw LinkError(stage: stage, code: code) }
     }
 
-    private func name(of d: Ref) -> String? {
-        try? session(d) { api in (api.copyValue(d, nil, "DeviceName" as CFString)?.takeRetainedValue() as? String) ?? "iPhone" }
+    private func failed(_ e: LinkError) {
+        trace.log("failure", "\(e.stage) rc=\(e.code) hex=0x\(String(UInt32(bitPattern: e.code), radix: 16))",
+                  state: "Failed at \(e.stage)")
+        close()
     }
 
-    // MARK: Files
+    private func retrying<T>(_ label: String, delays: [Int] = [1, 2, 4],
+                             checkpoint: () throws -> Void = {}, _ body: () throws -> T) throws -> T {
+        var attempt = 0
+        while true {
+            try Task.checkCancellation()
+            try checkpoint()
+            do {
+                let value = try body()
+                if attempt > 0 { trace.log("recovered", "\(label) retries=\(attempt)") }
+                return value
+            } catch let error as LinkError {
+                failed(error)
+                guard attempt < delays.count else { throw error }
+                let delay = delays[attempt]
+                attempt += 1
+                trace.log("retry", "\(label) attempt=\(attempt) delay=\(delay)s", state: "Reconnecting")
+                for _ in 0..<(delay * 10) {
+                    try Task.checkCancellation()
+                    try checkpoint()
+                    Thread.sleep(forTimeInterval: 0.1)
+                }
+            }
+        }
+    }
 
     private func connection() throws -> (API, Ref) {
-        if let api = Phone.api, let afc { return (api, afc) }
-        guard let d = device else { throw Failure(message: "The iPhone is asleep or out of reach — wake it, then press ⌘R") }
-        return try session(d) { api in
-            var svc: Ref?
-            guard api.startService(d, "com.apple.afc" as CFString, nil, &svc) == 0, let svc,
-                  let c = api.afcCreate(nil, api.socket(svc), 0, 0, 0) else { throw Failure(message: "Unlock the iPhone and try again") }
-            if let tls = api.secureContext(svc) { _ = api.afcSecure(c, tls) }
-            service = svc
-            afc = c
-            if let real = api.copyValue(d, nil, "DeviceName" as CFString)?.takeRetainedValue() as? String {
-                DispatchQueue.main.async { if self.name != real { self.name = real; self.onChange?(real) } }
-            }
-            return (api, c)
+        guard let api = Phone.api else { throw Failure(message: "MobileDevice unavailable") }
+        let endpoint = discovery.sync { devices.first }
+        if active !== endpoint { close() }
+        guard let endpoint else { throw LinkError(stage: "discovery", code: -1) }
+        lastUse = PhoneTrace.now
+        if let afc { return (api, afc) }
+        let d = endpoint.raw
+        let route = [1: "USB", 2: "Wi-Fi"][Int(api.interface?(d) ?? 0)] ?? "unknown"
+        let t = PhoneTrace.now
+        trace.log("connect", "route=\(route)", state: "Connecting via \(route)")
+        try check(api.connect(d), "connect")
+        defer { _ = api.disconnect(d) }
+        guard api.isPaired(d) == 1 else { throw LinkError(stage: "pairing", code: -1) }
+        trace.log("connected", "ms=\(PhoneTrace.ms(t))")
+        try check(api.validate(d), "validate")
+        try check(api.startSession(d), "session")
+        defer { _ = api.stopSession(d) }
+        trace.log("session", "ms=\(PhoneTrace.ms(t))")
+        var svc: Ref?
+        try check(api.startService(d, "com.apple.afc" as CFString, nil, &svc), "service")
+        guard let svc, let c = api.afcCreate(nil, api.socket(svc), 0, 0, 0) else {
+            throw LinkError(stage: "afc.create", code: -1)
         }
+        if let tls = api.secureContext(svc) { _ = api.afcSecure(c, tls) }
+        active = endpoint
+        service = svc
+        afc = c
+        trace.log("ready", "route=\(route) ms=\(PhoneTrace.ms(t))", state: "Connected via \(route)")
+        if let real = api.copyValue(d, nil, "DeviceName" as CFString)?.takeRetainedValue() as? String {
+            DispatchQueue.main.async {
+                guard self.discovery.sync(execute: { self.devices.first === endpoint }) else { return }
+                if self.name != real { self.name = real; self.renamed?() }
+            }
+        }
+        return (api, c)
     }
 
     private func close() {
         if let afc { _ = Phone.api?.afcClose(afc) }
         afc = nil
         service = nil
+        active = nil
     }
 
-    /// /iPhone/x/y -> the path on the phone, under the camera roll folder.
+    func probe(manual: Bool) {
+        DispatchQueue.global(qos: .utility).async {
+            guard self.lock.try() else { self.trace.log("probe.busy"); return }
+            defer { self.lock.unlock() }
+            guard manual || PhoneTrace.now - self.lastUse >= 14 else { return }
+            let t = PhoneTrace.now
+            self.trace.log("probe.start", manual ? "manual" : "idle")
+            do {
+                let (api, c) = try self.connection()
+                _ = try self.info(api, c, "/DCIM")
+                self.trace.log("probe.ok", "ms=\(PhoneTrace.ms(t))", state: "Responding")
+                if self.needsRefresh {
+                    self.needsRefresh = false
+                    DispatchQueue.main.async { self.recovered?() }
+                }
+            } catch let e as LinkError {
+                self.failed(e)
+            } catch { self.trace.log("probe.failed") }
+        }
+    }
+
     private func remote(_ url: URL) -> String { "/DCIM" + String(url.path.dropFirst(Phone.root.count)) }
 
-    private func info(_ api: API, _ c: Ref, _ path: String) -> Entry? {
+    private func info(_ api: API, _ c: Ref, _ path: String) throws -> Entry {
         var kv: Ref?
-        guard api.infoOpen(c, path, &kv) == 0, let kv else { return nil }
+        try check(api.infoOpen(c, path, &kv), "stat.open")
+        guard let kv else { throw LinkError(stage: "stat.handle", code: -1) }
         defer { _ = api.infoClose(kv) }
         var values: [String: String] = [:]
-        var k: UnsafeMutablePointer<CChar>?, v: UnsafeMutablePointer<CChar>?
-        while api.infoRead(kv, &k, &v) == 0, let key = k, let value = v { values[String(cString: key)] = String(cString: value) }
+        while true {
+            var k: UnsafeMutablePointer<CChar>?, v: UnsafeMutablePointer<CChar>?
+            try check(api.infoRead(kv, &k, &v), "stat.read")
+            guard let key = k, let value = v else { break }
+            values[String(cString: key)] = String(cString: value)
+        }
+        guard let type = values["st_ifmt"], type != "S_IFREG" || values["st_size"].flatMap({ Int64($0) }) != nil else { throw LinkError(stage: "stat.incomplete", code: -1) }
         let nanos = values["st_mtime"].flatMap(Double.init)
-        return Entry(name: (path as NSString).lastPathComponent, isDir: values["st_ifmt"] == "S_IFDIR",
+        return Entry(name: (path as NSString).lastPathComponent, isDir: type == "S_IFDIR",
                      size: values["st_size"].flatMap { Int64($0) } ?? 0, modified: nanos.map { Date(timeIntervalSince1970: $0 / 1e9) })
     }
 
     private func names(_ api: API, _ c: Ref, _ path: String) throws -> [String] {
         var dir: Ref?
-        guard api.dirOpen(c, path, &dir) == 0, let dir else { close(); throw Failure(message: "Cannot read the iPhone — unlock it and try again") }
+        try check(api.dirOpen(c, path, &dir), "dir.open")
+        guard let dir else { throw LinkError(stage: "dir.handle", code: -1) }
         defer { _ = api.dirClose(c, dir) }
-        var out: [String] = [], n: UnsafeMutablePointer<CChar>?
-        while api.dirRead(c, dir, &n) == 0, let p = n {
+        var out: [String] = []
+        while true {
+            try Task.checkCancellation()
+            var n: UnsafeMutablePointer<CChar>?
+            try check(api.dirRead(c, dir, &n), "dir.read")
+            guard let p = n else { return out }
             let s = String(cString: p)
-            if s != "." && s != ".." { out.append(s) }
+            if s != "." && s != ".." && !s.contains("/") { out.append(s) }
         }
-        return out
     }
 
-    /// The content of one folder. `progress` reports how many files have been looked at.
-    func list(_ url: URL, progress: ((Int, Int) -> Void)? = nil) throws -> [Entry] {
+    func list(_ url: URL, visibleOnly: Bool = false,
+              progress: (([Entry], Int) -> Void)? = nil) throws -> [Entry] {
+        let start = PhoneTrace.now
+        trace.log("list.start", "depth=\(url.pathComponents.count - 2)")
         lock.lock(); defer { lock.unlock() }
         let path = remote(url)
-        let (api, c, all) = try retrying { () -> (API, Ref, [String]) in
-            let (api, c) = try connection()
-            return (api, c, try names(api, c, path))
+        do {
+            let all = try retrying("list") {
+                let (api, c) = try connection()
+                return try names(api, c, path)
+            }.filter { !visibleOnly || !$0.hasPrefix(".") }
+            trace.log("list.names", "count=\(all.count) ms=\(PhoneTrace.ms(start))")
+            var out: [Entry] = []
+            var worst = 0
+            let origin = active
+            let id = identity()
+            var last = PhoneTrace.now
+            for name in all {
+                let t = PhoneTrace.now
+                let entry = try retrying("stat") {
+                    let (api, c) = try connection()
+                    if active !== origin && (id == nil || identity() != id) {
+                        throw Failure(message: "Device changed. Refresh the folder with ⌘R.")
+                    }
+                    return try info(api, c, path + "/" + name)
+                }
+                out.append(entry)
+                worst = max(worst, PhoneTrace.ms(t))
+                if out.count == 24 || PhoneTrace.now - last > 2 {
+                    trace.log("list.progress", "read=\(out.count)/\(all.count) maxStatMs=\(worst)")
+                    progress?(out, all.count)
+                    last = PhoneTrace.now
+                }
+            }
+            trace.log("list.done", "count=\(out.count) ms=\(PhoneTrace.ms(start)) maxStatMs=\(worst)")
+            return out
+        } catch {
+            if let link = error as? LinkError, !link.stage.hasPrefix("stat.") { needsRefresh = true }
+            trace.log(error is CancellationError ? "list.cancel" : "list.failed")
+            throw error
         }
-        var out: [Entry] = []
-        for (i, name) in all.enumerated() {
-            if Task.isCancelled { break }
-            if let e = info(api, c, path + "/" + name) { out.append(e) }
-            if i % 100 == 0 { progress?(i, all.count) }
-        }
-        return out
     }
 
-    /// Every file at or below `url`, with its size.
+    private func identity() -> String? {
+        guard let d = active?.raw, let value = Phone.api?.identifier?(d)?.takeRetainedValue() else { return nil }
+        return value as String
+    }
+
     func files(_ url: URL) throws -> [(url: URL, size: Int64, modified: Date?)] {
         lock.lock(); defer { lock.unlock() }
-        let (api, c) = try connection()
-        guard let me = info(api, c, remote(url)) else { throw Failure(message: "\(url.lastPathComponent) is no longer on the iPhone") }
+        let me = try retrying("stat") {
+            let (api, c) = try connection()
+            return try info(api, c, remote(url))
+        }
         if !me.isDir { return [(url, me.size, me.modified)] }
         return try list(url).flatMap { e -> [(URL, Int64, Date?)] in
             let child = url.appendingPathComponent(e.name)
@@ -229,31 +374,117 @@ final class Phone: @unchecked Sendable {
         }
     }
 
-    /// Copies one file off the phone, in pieces; `chunk` gets each piece's size and may throw to stop.
-    func download(_ url: URL, to target: URL, chunk: (Int) throws -> Void) throws {
-        lock.lock(); defer { lock.unlock() }
+    private func withFile<T>(_ path: String, _ body: (API, Ref, Int) throws -> T) throws -> T {
+        let (api, c) = try connection()
         var ref = 0
-        let (api, c) = try retrying { () -> (API, Ref) in
-            let (api, c) = try connection()
-            guard api.fileOpen(c, remote(url), 1, &ref) == 0, ref != 0 else { throw Failure(message: "Cannot read \(url.lastPathComponent) from the iPhone") }
-            return (api, c)
+        try check(api.fileOpen(c, path, 1, &ref), "file.open")
+        guard ref != 0 else { throw LinkError(stage: "file.handle", code: -1) }
+        defer { _ = api.fileClose(c, ref) } // unwind before invalidating the connection
+        return try body(api, c, ref)
+    }
+
+    private func read(_ api: API, _ c: Ref, _ ref: Int, into bytes: inout [UInt8]) throws -> Int {
+        var n = bytes.count
+        try check(bytes.withUnsafeMutableBytes { api.fileRead(c, ref, $0.baseAddress!, &n) }, "file.read")
+        guard n >= 0, n <= bytes.count else { throw LinkError(stage: "file.length", code: -1) }
+        return n
+    }
+
+    /// Probe a bounded prefix on hover. Never walk other photos for thumbnails.
+    func prefix(_ url: URL) throws -> Data {
+        lock.lock(); defer { lock.unlock() }
+        return try retrying("preview", delays: []) {
+            try withFile(remote(url)) { api, c, ref in
+                var data = Data()
+                var bytes = [UInt8](repeating: 0, count: 65536)
+                for _ in 0..<4 {
+                    try Task.checkCancellation()
+                    let n = try read(api, c, ref, into: &bytes)
+                    if n == 0 { break }
+                    data.append(contentsOf: bytes.prefix(n))
+                }
+                trace.log("preview.prefix", "bytes=\(data.count)")
+                return data
+            }
         }
-        defer { _ = api.fileClose(c, ref) }
-        guard FileManager.default.createFile(atPath: target.path, contents: nil), let out = FileHandle(forWritingAtPath: target.path) else {
-            throw Failure(message: "Cannot write to \(target.deletingLastPathComponent().lastPathComponent)")
-        }
-        var complete = false
-        defer { try? out.close(); if !complete { try? FileManager.default.removeItem(at: target) } }
+    }
+
+    func download(_ url: URL, to target: URL, preview: Bool = false,
+                  checkpoint: () throws -> Void = {}, chunk: (Int) throws -> Void) throws {
+        lock.lock(); defer { lock.unlock() }
+        try Task.checkCancellation()
+        try checkpoint()
+        let path = remote(url)
+        let start = PhoneTrace.now
+        let kind = preview ? "preview" : "copy"
+        trace.log(kind + ".start")
+        let fm = FileManager.default
+        let part = target.deletingLastPathComponent().appendingPathComponent(".tc-\(UUID().uuidString).part")
+        guard fm.createFile(atPath: part.path, contents: nil) else { throw Failure(message: "Cannot create temporary file") }
+        defer { try? fm.removeItem(at: part) }
+        let out = try FileHandle(forWritingTo: part)
+        defer { try? out.close() }
+        var original: Entry?
+        var sourceID: String?
+        var offset: Int64 = 0
         var buffer = [UInt8](repeating: 0, count: 1 << 18)
-        while true {
-            var n = buffer.count
-            let code = buffer.withUnsafeMutableBytes { api.fileRead(c, ref, $0.baseAddress!, &n) }
-            guard code == 0 else { close(); throw Failure(message: "The connection to the iPhone was lost") }
-            if n == 0 { break }
-            try out.write(contentsOf: buffer[0..<n])
-            try chunk(n)
+        var last = start
+        var finished = false
+        defer {
+            trace.log(kind + (finished ? ".done" : ".stopped"), "bytes=\(offset) ms=\(PhoneTrace.ms(start))")
         }
-        complete = true
+        try retrying(kind, delays: preview ? [] : [1, 2, 4, 8, 15, 30], checkpoint: checkpoint) {
+            try withFile(path) { api, c, ref in
+                let file = try info(api, c, path)
+                if let original {
+                    guard let sourceID, sourceID == identity(), original.size == file.size,
+                          original.modified != nil, original.modified == file.modified else {
+                        trace.log("resume.refused")
+                        throw Failure(message: "Cannot verify the original iPhone file. Start a new copy.")
+                    }
+                } else {
+                    sourceID = identity()
+                    original = file
+                    trace.log(kind + ".size", "bytes=\(file.size)")
+                }
+                if offset > 0 {
+                    var position: UInt64 = 0
+                    guard let seek = api.seek, let tell = api.tell,
+                          seek(c, ref, UInt64(offset), 0, 0) == 0,
+                          tell(c, ref, &position) == 0, position == UInt64(offset) else {
+                        trace.log("resume.unsupported")
+                        throw Failure(message: "Cannot verify the iPhone resume position. Start a new copy.")
+                    }
+                    trace.log("resume", "offset=\(offset)")
+                }
+                while true {
+                    try Task.checkCancellation()
+                    try checkpoint()
+                    let n = try read(api, c, ref, into: &buffer)
+                    if n == 0 { break }
+                    guard offset + Int64(n) <= file.size else { throw Failure(message: "The iPhone file grew during transfer") }
+                    try out.write(contentsOf: buffer.prefix(n))
+                    offset += Int64(n)
+                    try chunk(n)
+                    if PhoneTrace.now - last > 3 {
+                        trace.log(kind + ".progress", "bytes=\(offset)/\(file.size) ms=\(PhoneTrace.ms(start))")
+                        last = PhoneTrace.now
+                    }
+                }
+                guard offset == file.size else { throw LinkError(stage: "file.short", code: -1) }
+            }
+        }
+        try out.close()
+        try Task.checkCancellation()
+        try checkpoint()
+        if fm.fileExists(atPath: target.path) {
+            let values = try target.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+            guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure(message: "Unsafe destination") }
+            _ = try fm.replaceItemAt(target, withItemAt: part, options: .usingNewMetadataOnly)
+        } else {
+            try fm.moveItem(at: part, to: target)
+        }
+        finished = true
     }
 }
 
@@ -289,6 +520,7 @@ struct AddPhoneButton: View {
                     Text("Looking for an iPhone…").foregroundColor(.secondary)
                 }
                 Button("Open Finder") { NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser) }
+                PhoneReportButton()
             }
             .fixedSize()
             .padding(16)

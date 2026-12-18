@@ -44,7 +44,12 @@ struct TomsterCommanderApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button("Setup & Permissions…") { AppState.shared.showSetup = true }
+                PhoneReportButton()
             }
         }
+        Window("iPhone Diagnostics", id: "phone-report") {
+            PhoneReportView()
+        }
+        .defaultSize(width: 830, height: 520)
     }
 }

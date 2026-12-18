@@ -178,10 +178,9 @@ enum JobRunner {
                 let rest = String(f.url.path.dropFirst(p.src.path.count).drop(while: { $0 == "/" }))
                 let out = rest.isEmpty ? p.dst : p.dst.appendingPathComponent(rest)
                 try fm.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
-                if fm.fileExists(atPath: out.path) { try fm.removeItem(at: out) }
                 control.setCurrent(out.lastPathComponent)
                 control.setFile(f.size)
-                try Phone.shared.download(f.url, to: out) { n in try control.checkpoint(); control.addBytes(Int64(n)) }
+                try Phone.shared.download(f.url, to: out, checkpoint: { try control.checkpoint() }) { n in control.addBytes(Int64(n)) }
                 if let d = f.modified { try? fm.setAttributes([.modificationDate: d], ofItemAtPath: out.path) }
                 control.addFile()
             }
