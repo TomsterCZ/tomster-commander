@@ -240,7 +240,7 @@ struct ContentView: View {
     }
 }
 
-/// "Select all", or "Deselect all" while something in the active pane is marked.
+/// "Select all", or "Deselect all" while something in the active panel is marked.
 struct SelectAllButton: View {
     @ObservedObject var left: Pane
     @ObservedObject var right: Pane
@@ -379,8 +379,8 @@ struct PaneView: View {
             Button("Show in Finder") { state.reveal(item.url) }
             Button("Copy Path") { state.copyPath(item.url) }
             Divider()
-            Button("Copy to Other Pane") { state.select(side, idx); state.copyOrMove(move: false) }
-            Button("Move to Other Pane") { state.select(side, idx); state.copyOrMove(move: true) }
+            Button("Copy to Other Panel") { state.select(side, idx); state.copyOrMove(move: false) }
+            Button("Move to Other Panel") { state.select(side, idx); state.copyOrMove(move: true) }
             Button("Rename…") { state.select(side, idx); state.rename() }
             Divider()
             Button("New Folder") { state.active = side; state.newFolder() }

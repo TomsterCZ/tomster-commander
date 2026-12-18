@@ -4,12 +4,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Changed
+- The two sides are now called panels everywhere, in buttons, menus and tips
+- The source code is public on GitHub
+- New dark design of this page, with the app icon as its logo
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
 - "Select all / Deselect all" and "Select special" buttons
 - Right-click "Play in VLC" for one or many videos, music files or folders
-- ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other pane. Split archives are read as one; password-protected ZIP and ARJ ask for the password
+- ZIP, RAR, ARJ, 7z and TAR archives open like folders; F5 unpacks the selected items into the other panel. Split archives are read as one; password-protected ZIP and ARJ ask for the password
 
 ### Changed
 - Search and "Select special" start with `*.*`, which means everything
@@ -25,7 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com), and versions 
 First versioned release.
 
 ### Added
-- Two-pane file browser with drive bar and editable folder shortcuts
+- Two-panel file browser with drive bar and editable folder shortcuts
 - Copy, move, new folder, rename and delete, with a job queue and action log
 - File search and disk analyzer
 - Image and video hover previews

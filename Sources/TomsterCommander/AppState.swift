@@ -511,7 +511,7 @@ final class AppState: ObservableObject {
         guard !items.isEmpty else { return }
         let verb = move ? "Move" : "Copy"
         let destDir = other.dir
-        if Archive.locate(destDir) != nil { status = "Cannot \(verb.lowercased()) into an archive — open a normal folder in the other pane"; return }
+        if Archive.locate(destDir) != nil { status = "Cannot \(verb.lowercased()) into an archive — open a normal folder in the other panel"; return }
         if move && Archive.locate(current.dir) != nil { status = "Cannot move out of an archive — use F5 to copy"; return }
         if !FileManager.default.isWritableFile(atPath: destDir.path) {
             let vol = Volumes.rootPath(of: destDir)

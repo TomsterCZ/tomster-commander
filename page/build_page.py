@@ -7,21 +7,21 @@ root = pathlib.Path(__file__).resolve().parent.parent
 REPO = "https://github.com/TomsterCZ/tomster-commander"
 
 sections=[
-("Panes and navigation",[
-"Two panes side by side, in the style of Total Commander: blue title bar, yellow folders, Tahoma font",
-"<kbd>Tab</kbd> switches panes, <kbd>Return</kbd> or double-click opens, <kbd>Backspace</kbd> goes up",
+("Panels and navigation",[
+"Two panels side by side: blue title bar, yellow folders, Tahoma font",
+"<kbd>Tab</kbd> switches panels, <kbd>Return</kbd> or double-click opens, <kbd>Backspace</kbd> goes up",
 "Arrows, Page Up/Down, Home and End move the cursor; left and right arrows jump to the top and bottom",
-"Drive bar above each pane with free space and a usage bar; <kbd>⌘F1</kbd> / <kbd>⌘F2</kbd> opens the drive menu",
+"Drive bar above each panel with free space and a usage bar; <kbd>⌘F1</kbd> / <kbd>⌘F2</kbd> opens the drive menu",
 "External drives can be ejected safely from the drive bar, after a confirmation",
-"Each pane remembers its folder, also separately for every drive",
-"Choosing the drive the other pane is on mirrors that pane’s folder",
-"Editable folder shortcuts above the panes, each with its own name and icon",
+"Each panel remembers its folder, also separately for every drive",
+"Choosing the drive the other panel is on mirrors that panel’s folder",
+"Editable folder shortcuts above the panels, each with its own name and icon",
 "Sort by name, extension, size or date by clicking a column header",
 "Hidden files on or off with <kbd>⌘⇧.</kbd>; the top level of a drive always shows everything not starting with a dot",
 "Branch view (<kbd>⌘B</kbd>): all files from all subfolders in one list",
 "Refresh with <kbd>⌘R</kbd> or the refresh button"]),
 ("Look of the lists",[
-"Font button: five list sizes, set for each pane separately",
+"Font button: five list sizes, set for each panel separately",
 "Names-only view in two columns",
 "<kbd>⌘+</kbd>, <kbd>⌘−</kbd>, <kbd>⌘0</kbd> change the text size of the whole window",
 "Full name shown on hover when it is cut off",
@@ -44,7 +44,7 @@ sections=[
 ("Right-click menu",[
 "Open, Show in Finder, Copy path",
 "<b>Play in VLC</b>: send one or twenty marked videos, music files or folders to VLC as one playlist (needs VLC)",
-"Copy to other pane, Move to other pane, Rename, New folder, Move to Trash"]),
+"Copy to other panel, Move to other panel, Rename, New folder, Move to Trash"]),
 ("Job queue and action log",[
 "Copies and moves run one after another in a queue, with progress for each item, speed and time left",
 "Jobs can be paused and cancelled; a cancelled copy leaves no half-written file",
@@ -62,11 +62,11 @@ sections=[
 "<kbd>⌘F</kbd> or <kbd>⌥F7</kbd>, in a window that looks like the main one",
 "Starts with <code>*.*</code>; several masks can be combined, plain text means “contains”",
 "With or without subfolders and hidden files; results appear while searching",
-"Go to the file in the pane, show it in Finder or copy its path"]),
+"Go to the file in the panel, show it in Finder or copy its path"]),
 ("Disk analyzer",[
 "A map of what takes up space, for a folder or a whole drive",
 "Colours and totals by category: photos, videos, music, programs, documents, archives, other",
-"Click a folder to zoom in, see its biggest files, or show it in a pane"]),
+"Click a folder to zoom in, see its biggest files, or show it in a panel"]),
 ("Previews",[
 "Hover over an image for a thumbnail",
 "Hover over a video for a strip of ten frames (formats such as MKV or AVI need <code>ffmpeg</code>)"]),
@@ -76,20 +76,30 @@ sections=[
 ]
 
 CSS = """<style>
-:root{--bg:#f4f3ea;--card:#fff;--ink:#1f2328;--mute:#5d646c;--blue:#3f76a6;--line:#dedbcb}
-@media(prefers-color-scheme:dark){:root{--bg:#17191c;--card:#1f2226;--ink:#e8e9eb;--mute:#a4abb3;--blue:#8cbbe2;--line:#33373d}}
-:root[data-theme=dark]{--bg:#17191c;--card:#1f2226;--ink:#e8e9eb;--mute:#a4abb3;--blue:#8cbbe2;--line:#33373d}
-:root[data-theme=light]{--bg:#f4f3ea;--card:#fff;--ink:#1f2328;--mute:#5d646c;--blue:#3f76a6;--line:#dedbcb}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tahoma,-apple-system,sans-serif}
-main{max-width:900px;margin:0 auto;padding:32px 20px 60px}
-h1{margin:0 0 4px;font-size:30px} h2{margin:36px 0 10px;font-size:21px} h4{margin:10px 0 2px;font-size:14px} h3{margin:22px 0 6px;font-size:16px;color:var(--blue)}
-a{color:var(--blue)} p{margin:8px 0} .mute{color:var(--mute);font-size:14px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:18px 0}
-img{display:block;width:100%;height:auto;margin-top:18px}
-pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;font-size:13px}
-ul{margin:0;padding-left:20px} li{margin:3px 0}
-kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.85em;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--card)}
-.tag{display:inline-block;background:var(--blue);color:var(--bg);border-radius:999px;padding:2px 12px;font-weight:bold;font-size:14px}
+:root{color-scheme:dark;--bg:#07080c;--card:#10121a;--ink:#e9ebf1;--mute:#969cab;--lime:#d4f716;--line:#222634}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 420px at 50% -80px,rgba(212,247,22,.13),transparent 70%),var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:48px 20px 80px}
+header{text-align:center}
+.logo{width:132px;height:132px;border-radius:30px;box-shadow:0 0 60px rgba(212,247,22,.28)}
+h1{margin:18px 0 2px;font-size:clamp(32px,6vw,48px);letter-spacing:-.02em;line-height:1.15}
+header p{margin:6px 0;color:var(--mute);font-size:18px}
+.tag{display:inline-block;margin-top:14px;border:1px solid var(--lime);color:var(--lime);border-radius:999px;padding:3px 16px;font-size:14px;font-weight:600}
+h2{margin:56px 0 16px;font-size:24px}
+a{color:var(--lime)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+.source{margin-top:36px}
+.source p{margin:6px 0}
+pre{background:#000;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;color:var(--lime)}
+.shot{display:block;width:100%;height:auto;margin-top:40px}
+.release{margin-bottom:14px}
+h3{margin:0 0 8px;font-size:17px}
+h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--lime)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+ul{margin:0;padding-left:18px} li{margin:4px 0} li::marker{color:var(--lime)}
+.mute{color:var(--mute);font-size:14px;font-weight:400}
+kbd,code{font-family:ui-monospace,Menlo,monospace;font-size:.84em;background:#1a1e2a;border-radius:5px;padding:1px 5px}
+pre code{background:none}
 </style>"""
 
 def inline(s):
@@ -111,35 +121,38 @@ for line in (root / "CHANGELOG.md").read_text().splitlines():
 
 def block(version, date, lines):
     body = re.sub(r"((?:<li>.*?</li>)+)", r"<ul>\1</ul>", "".join(lines))
-    return f'<section><h3><a href="{REPO}/releases/tag/v{version}">Version {version}</a> <span class="mute">{date}</span></h3>{body}</section>'
+    return f'<section class="card release"><h3><a href="{REPO}/releases/tag/v{version}">Version {version}</a> <span class="mute">{date}</span></h3>{body}</section>'
 
 version, date, _ = releases[0]
 notes = "".join(block(*r) for r in releases)
-features = "".join(f"<section><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
+features = "".join(f"<section class='card'><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
+logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 shot = base64.b64encode((root / "page/screenshot.jpg").read_bytes()).decode()
 
 page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tomster Commander</title>
-<meta name="claude:search" content="Release notes and overview of Tomster Commander, a two-pane file manager for macOS similar to Total Commander. Shows the latest version, the GitHub link, how to build it, a screenshot, what changed in each release and a detailed list of features.">
+<meta name="claude:search" content="Release notes and overview of Tomster Commander, a two-panel file manager for macOS. Shows the latest version, the GitHub link, how to build it, a screenshot, what changed in each release and a detailed list of features.">
 {CSS}</head><body><main>
+<header>
+<img class="logo" alt="Tomster Commander icon: two green eyes on a black tile" src="data:image/png;base64,{logo}">
 <h1>Tomster Commander</h1>
-<p>A two-pane file manager for macOS in the spirit of Total Commander.</p>
-<p><span class="tag">Latest: {version}</span> <span class="mute">released {date}</span></p>
-<div class="box">
+<p>A two-panel file manager for macOS.</p>
+<span class="tag">Version {version} · {date}</span>
+</header>
+<div class="card source">
 <p><b>Source code:</b> <a href="{REPO}">github.com/TomsterCZ/tomster-commander</a></p>
-<p class="mute">The repository is private. The link works only after you have been invited as a collaborator.</p>
 <p>You need macOS 13 or later and Apple’s Command Line Tools (<code>xcode-select --install</code>). Then:</p>
-<pre>gh repo clone TomsterCZ/tomster-commander
+<pre>git clone {REPO}
 cd tomster-commander
 ./build.sh</pre>
 <p class="mute">This builds the app and installs it in Applications. You can also ask Claude Code to do it for you.</p>
 </div>
-<img alt="Tomster Commander main window with two panes of demo files" src="data:image/jpeg;base64,{shot}">
+<img class="shot" alt="Tomster Commander main window with two panels of demo files" src="data:image/jpeg;base64,{shot}">
 <h2>Release notes</h2>
 {notes}
-<h2>All features in {version}</h2>
-{features}
+<h2>All features</h2>
+<div class="grid">{features}</div>
 </main></body></html>"""
 (root / "build").mkdir(exist_ok=True)
 (root / "build/page.html").write_text(page)

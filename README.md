@@ -1,10 +1,10 @@
 # Tomster Commander
 
-A two-pane file manager for macOS in the spirit of Total Commander, written in Swift and SwiftUI.
+A two-panel file manager for macOS, written in Swift and SwiftUI.
 
 ## Features
 
-- Two panes with drive bar, folder shortcuts and Total Commander keys
+- Two panels with drive bar, folder shortcuts and function-key commands
 - Copy and move through a job queue with pause and cancel, plus an action log
 - Archives (ZIP, RAR, ARJ, 7z, TAR) open like folders; copying out unpacks them. Read-only. Split archives work; passwords for ZIP and ARJ only
 - File search with masks such as `*.jpg;*.png`
@@ -37,7 +37,7 @@ The script signs with a self-signed certificate named `Tomster Commander Dev` if
 | Key | Action |
 | --- | --- |
 | `F5` / `F6` / `F7` / `F8` | Copy / Move / New folder / Delete |
-| `Tab` | Switch pane |
+| `Tab` | Switch panel |
 | `Return` / `Backspace` | Open / Go up |
 | `Space` | Mark item (and calculate folder size) |
 | `Shift` + arrows | Mark a range |

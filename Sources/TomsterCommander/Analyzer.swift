@@ -335,7 +335,7 @@ struct AnalyzerView: View {
             }
             Spacer()
             if let cur = model.current, cur.isDir {
-                Button("Show in pane") {
+                Button("Show in panel") {
                     state.current.go(to: cur.url)
                     NSApp.activate(ignoringOtherApps: true)
                     NSApp.windows.first { !($0 is AuxWindow) && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)

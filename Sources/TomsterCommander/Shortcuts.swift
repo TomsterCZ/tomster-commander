@@ -51,9 +51,9 @@ struct ShortcutBar: View {
                             Text("A").font(.system(size: 13, weight: .semibold))
                         }
                     }
-                }.buttonStyle(.plain).help("List font of the active pane: 5 sizes")
+                }.buttonStyle(.plain).help("List font of the active panel: 5 sizes")
                 Button { state.current.compact.toggle() } label: { roundIcon { TwoColumnsIcon() } }
-                    .buttonStyle(.plain).help("Active pane: names only, two columns")
+                    .buttonStyle(.plain).help("Active panel: names only, two columns")
             }
             sep
             HStack(spacing: 4) {

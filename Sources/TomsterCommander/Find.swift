@@ -154,8 +154,8 @@ struct FindView: View {
                 Text("Search in:").frame(width: 78, alignment: .trailing)
                 TextField("Folder", text: $model.searchIn).textFieldStyle(.roundedBorder)
                 button("Browse…") { browse() }
-                button("Active pane") { model.searchIn = Archive.realFolder(thisFolder()).path }
-                button("Other pane") { model.searchIn = Archive.realFolder(otherFolder()).path }
+                button("Active panel") { model.searchIn = Archive.realFolder(thisFolder()).path }
+                button("Other panel") { model.searchIn = Archive.realFolder(otherFolder()).path }
             }
             HStack(spacing: 8) {
                 Text("Search for:").frame(width: 78, alignment: .trailing)
