@@ -100,6 +100,12 @@ final class AppState: ObservableObject {
                 }
             }
         }
+        for (event, label) in [(NSWorkspace.willSleepNotification, "mac.sleep"),
+                               (NSWorkspace.didWakeNotification, "mac.wake")] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: event, object: nil, queue: .main) { _ in
+                PhoneTrace.shared.log(label)
+            }
+        }
         Phone.shared.watch()
         queue.onFinish = { [weak self] job in MainActor.assumeIsolated { self?.jobFinished(job) } }
         queue.onTick = { [weak self] in MainActor.assumeIsolated { self?.refreshDestinations() } }

@@ -281,6 +281,11 @@ final class Phone: @unchecked Sendable {
 
     private func info(_ api: API, _ c: Ref, _ path: String) throws -> Entry {
         var kv: Ref?
+        let start = PhoneTrace.now
+        defer {
+            let elapsed = PhoneTrace.ms(start)
+            if elapsed >= 1000 { trace.log("stat.slow", "ms=\(elapsed)") }
+        }
         try check(api.infoOpen(c, path, &kv), "stat.open")
         guard let kv else { throw LinkError(stage: "stat.handle", code: -1) }
         defer { _ = api.infoClose(kv) }
@@ -384,6 +389,11 @@ final class Phone: @unchecked Sendable {
     }
 
     private func read(_ api: API, _ c: Ref, _ ref: Int, into bytes: inout [UInt8]) throws -> Int {
+        let start = PhoneTrace.now
+        defer {
+            let elapsed = PhoneTrace.ms(start)
+            if elapsed >= 1000 { trace.log("read.slow", "ms=\(elapsed)") }
+        }
         var n = bytes.count
         try check(bytes.withUnsafeMutableBytes { api.fileRead(c, ref, $0.baseAddress!, &n) }, "file.read")
         guard n >= 0, n <= bytes.count else { throw LinkError(stage: "file.length", code: -1) }

@@ -39,9 +39,30 @@ struct PhoneReportView: View {
     }
 }
 
+@MainActor
+final class PhoneReportWindow: NSObject, NSWindowDelegate {
+    static let shared = PhoneReportWindow()
+    private var window: AuxWindow?
+
+    func open() {
+        if window == nil {
+            let w = AuxWindow(contentRect: NSRect(x: 0, y: 0, width: 830, height: 520),
+                              styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
+            w.title = "iPhone Diagnostics"
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.contentView = NSHostingView(rootView: PhoneReportView())
+            w.center()
+            window = w
+        }
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) { window = nil }
+}
+
 struct PhoneReportButton: View {
-    @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Button("iPhone Diagnostics…") { openWindow(id: "phone-report") }
+        Button("iPhone Diagnostics…") { PhoneReportWindow.shared.open() }
     }
 }

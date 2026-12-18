@@ -47,9 +47,5 @@ struct TomsterCommanderApp: App {
                 PhoneReportButton()
             }
         }
-        Window("iPhone Diagnostics", id: "phone-report") {
-            PhoneReportView()
-        }
-        .defaultSize(width: 830, height: 520)
     }
 }
