@@ -4,6 +4,12 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-18
+
+- Disk analyzer: you pick a drive first, the internal disk or an external one, and can go up only as far as the top of that drive
+- Disk analyzer: the totals by file type are compact, with size and share under each name
+- Disk analyzer: more room for the list of biggest files
+
 ## [0.2.6] - 2026-12-18
 
 - The disk analyzer now looks like the main window: blue title bar, grey background, same font, buttons and rounded boxes

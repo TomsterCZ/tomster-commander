@@ -77,8 +77,9 @@ enum DiskScanner {
     static let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey, .totalFileAllocatedSizeKey, .fileSizeKey]
     static let skip: Set<String> = ["/System/Volumes", "/Volumes", "/dev", "/.Spotlight-V100", "/.fseventsd", "/private/var/vm", "/.vol", "/cores"]
 
-    static func scan(_ url: URL, box: ScanBox) -> DNode {
-        let root = DNode(name: url.lastPathComponent.isEmpty ? "/" : url.lastPathComponent, url: url, isDir: true)
+    /// Scans one drive. Other drives are never counted: /Volumes is skipped.
+    static func scan(_ url: URL, name: String, box: ScanBox) -> DNode {
+        let root = DNode(name: name, url: url, isDir: true)
         walk(root, box)
         return root
     }
@@ -227,20 +228,26 @@ final class AnalyzerModel: ObservableObject {
     @Published var files = 0
     @Published var bytes: Int64 = 0
     @Published var path = ""
-    @Published var scope = 0              // 0 folder, 1 whole drive
-    @Published var folder = URL(fileURLWithPath: "/")
-    var driveURL = URL(fileURLWithPath: "/")
+    @Published var drive: Volume?         // nothing is scanned until a drive is picked
+    var driveURL: URL { drive?.url ?? URL(fileURLWithPath: "/") }
     private var box: ScanBox?
     private var timer: Timer?
 
-    func start(folder: URL, drive: URL) {
-        self.folder = folder; self.driveURL = drive
+    /// Back to the choice of drive.
+    func reset() {
+        stop()
+        drive = nil; root = nil; current = nil
+    }
+
+    func scan(_ v: Volume) {
+        drive = v
         run()
     }
 
     func run() {
+        guard let drive else { return }
         box?.cancel()
-        let target = scope == 0 ? folder : driveURL
+        let target = drive.url, name = drive.name
         let b = ScanBox(); box = b
         root = nil; current = nil; scanning = true; files = 0; bytes = 0
         timer?.invalidate()
@@ -251,7 +258,7 @@ final class AnalyzerModel: ObservableObject {
             }
         }
         Task { [weak self] in
-            let node = await Task.detached(priority: .userInitiated) { DiskScanner.scan(target, box: b) }.value
+            let node = await Task.detached(priority: .userInitiated) { DiskScanner.scan(target, name: name, box: b) }.value
             guard let self, !b.cancelled else { return }
             self.timer?.invalidate(); self.timer = nil
             self.root = node; self.current = node; self.scanning = false
@@ -271,8 +278,7 @@ final class AnalyzerWindow {
     private var window: AuxWindow?
     let model = AnalyzerModel()
 
-    func open(folder: URL) {
-        let drive = URL(fileURLWithPath: Volumes.rootPath(of: folder))
+    func open() {
         if window == nil {
             let w = AuxWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 700),
                               styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
@@ -285,7 +291,7 @@ final class AnalyzerWindow {
                 MainActor.assumeIsolated { self?.model.stop() }
             }
         }
-        model.start(folder: folder, drive: drive)
+        if !model.scanning { model.reset() }
         window?.makeKeyAndOrderFront(nil)
     }
 }
@@ -300,7 +306,18 @@ struct AnalyzerView: View {
     var body: some View {
         VStack(spacing: 8) {
             topBar
-            if model.scanning || model.current == nil {
+            if model.drive == nil {
+                VStack(spacing: 14) {
+                    Text("Which drive?").font(tcFont(18, bold: true))
+                    ForEach(state.volumes) { v in
+                        Button { model.scan(v) } label: {
+                            Label(v.name, systemImage: v.ejectable ? "externaldrive.fill" : "internaldrive.fill").frame(width: 240)
+                        }
+                        .buttonStyle(GlossButtonStyle(size: state.fontSize + 2)).fixedSize()
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity).card(radius: 12)
+            } else if model.scanning || model.current == nil {
                 VStack(spacing: 10) {
                     ProgressView()
                     Text("Scanning… \(model.files.formatted()) files · \(formatSize(model.bytes))").font(tcFont(13))
@@ -327,10 +344,11 @@ struct AnalyzerView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            scopeButton("This folder", 0)
-            scopeButton("Whole drive", 1)
+            if model.drive != nil {
+                ForEach(state.volumes) { driveButton($0) }
+            }
             button("▲ Up") { model.current = model.current?.parent }
-                .disabled(model.current?.parent == nil || model.scanning).help("Up one level")
+                .disabled(model.current?.parent == nil || model.scanning).help("Up one level, as far as the top of the drive")
             if let cur = model.current {
                 Text(crumbs(cur)).lineLimit(1).truncationMode(.head)
             }
@@ -342,7 +360,7 @@ struct AnalyzerView: View {
                     NSApp.windows.first { !($0 is AuxWindow) && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
                 }
             }
-            button("Scan again") { model.run() }.disabled(model.scanning)
+            button("Scan again") { model.run() }.disabled(model.scanning || model.drive == nil)
         }
     }
 
@@ -350,14 +368,14 @@ struct AnalyzerView: View {
         Button(title, action: action).buttonStyle(GlossButtonStyle(size: state.fontSize)).fixedSize()
     }
 
-    /// The chosen scope is shown filled in the Commander's blue, like the selected drive.
-    @ViewBuilder private func scopeButton(_ title: String, _ scope: Int) -> some View {
-        if model.scope == scope {
-            Text(title).font(tcFont(state.fontSize)).foregroundColor(.white)
+    /// The chosen drive is shown filled in the Commander's blue, like in the drive bar.
+    @ViewBuilder private func driveButton(_ v: Volume) -> some View {
+        if model.drive?.id == v.id {
+            Text(v.name).font(tcFont(state.fontSize)).foregroundColor(.white)
                 .padding(.vertical, 6).padding(.horizontal, 10)
                 .background(RoundedRectangle(cornerRadius: 7).fill(tcBlue))
         } else {
-            button(title) { model.scope = scope; model.run() }
+            button(v.name) { model.scan(v) }
         }
     }
 
@@ -381,18 +399,15 @@ struct AnalyzerView: View {
                 }
             }
             .frame(height: 10).clipShape(RoundedRectangle(cornerRadius: 3))
-            HStack(spacing: 14) {
+            HStack(alignment: .top, spacing: 16) {
                 ForEach(Cat.allCases, id: \.rawValue) { c in
                     let b = cur.catBytes[c.rawValue]
                     if b > 0 {
-                        HStack(spacing: 4) {
-                            Circle().fill(c.color).frame(width: 8, height: 8)
-                            Text("\(c.name) \(formatSize(b)) · \(Int((Double(b) / Double(total) * 100).rounded()))%").font(tcFont(11))
-                        }
+                        stat(c.name, "\(formatSize(b)) · \(Int((Double(b) / Double(total) * 100).rounded()))%", c.color)
                     }
                 }
-                Spacer()
-                Text("Total \(formatSize(cur.size)) · \(cur.count.formatted()) files").font(tcFont(11)).foregroundColor(.secondary)
+                Spacer(minLength: 0)
+                stat("Total", "\(formatSize(cur.size)) · \(cur.count.formatted()) files", nil)
             }
             if let sp = volumeSpace(model.driveURL) {
                 Text("Drive: \(formatSize(sp.total - sp.free)) used of \(formatSize(sp.total)) · \(formatSize(sp.free)) free")
@@ -402,8 +417,19 @@ struct AnalyzerView: View {
         .padding(.horizontal, 10).padding(.top, 8)
     }
 
+    private func stat(_ name: String, _ value: String, _ color: Color?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 4) {
+                if let color { Circle().fill(color).frame(width: 8, height: 8) }
+                Text(name).font(tcFont(12, bold: true))
+            }
+            Text(value).font(tcFont(12)).foregroundColor(.secondary).padding(.leading, color == nil ? 0 : 12)
+        }
+        .lineLimit(1).fixedSize()
+    }
+
     private func infoPanel(_ n: DNode) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Circle().fill(n.dominant.color).frame(width: 9, height: 9)
                 Text(n.isRest ? n.name : n.url.path).font(tcFont(12, bold: true)).lineLimit(1).truncationMode(.middle)
@@ -423,7 +449,7 @@ struct AnalyzerView: View {
                 Text("File").font(tcFont(11)).foregroundColor(.secondary)
             }
         }
-        .padding(10).frame(height: 108, alignment: .top).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14).padding(.vertical, 12).frame(height: 156, alignment: .top).frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

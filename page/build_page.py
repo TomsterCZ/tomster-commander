@@ -65,7 +65,7 @@ sections=[
 "With or without subfolders and hidden files; results appear while searching",
 "Go to the file in the panel, show it in Finder or copy its path"]),
 ("Disk analyzer",[
-"A map of what takes up space, for a folder or a whole drive",
+"A map of what takes up space on a drive: pick the internal disk or an external one",
 "Colours and totals by category: photos, videos, music, programs, documents, archives, other",
 "Click a folder to zoom in, see its biggest files, or show it in a panel"]),
 ("Previews",[
@@ -125,6 +125,8 @@ notes = "".join(block(*r) for r in releases)
 features = "".join(f"<section class='card'><h3>{t}</h3><ul>{''.join(f'<li>{i}</li>' for i in items)}</ul></section>" for t, items in sections)
 logo = base64.b64encode((root / "page/logo.png").read_bytes()).decode()
 demo = (root / "page/demo.html").read_text()      # the animated 30-second tour
+for icon in (root / "page/icons").glob("*.png"):              # the icons the app itself shows
+    demo = demo.replace(f"%i_{icon.stem}%", "data:image/png;base64," + base64.b64encode(icon.read_bytes()).decode())
 for photo in (root / "page/photos").glob("*.jpg"):              # scenery only, no people, metadata removed
     demo = demo.replace(f"%{photo.stem}%", "data:image/jpeg;base64," + base64.b64encode(photo.read_bytes()).decode())
 

@@ -10,7 +10,7 @@
   <div id="vlc" class="pop"><div class="vtitle">VLC · playlist</div><div class="screen"><span>▶</span></div><div id="vlist"></div></div>
   <div id="queue" class="pop"><strong>Queue</strong><div id="qtitle"></div><div class="track"><div id="qbar"></div></div><small id="qinfo"></small></div>
   <div id="find" class="pop win"><div class="title"><i style="background:#ff5f57"></i><span>Find Files</span></div><div class="row2">Search for: <div class="field" id="query"></div><b class="ok" id="go">Search</b></div><div id="hits"></div></div>
-  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">This folder</b><b class="ok">Whole drive</b><b class="ok">▲ Up</b><span>you</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div id="tiles"></div></div><div class="abox info"><b>/Users/you</b><span>415 GB · mostly screenshots</span></div></div>
+  <div id="map" class="pop win"><div class="title"><i style="background:#ff5f57" id="mapClose"></i><span>Disk Analyzer</span></div><div class="abar"><b class="chosen">Macintosh HD</b><b class="ok">Junk Drawer</b><b class="ok">▲ Up</b><span>Macintosh HD</span><span class="sp"></span><b class="ok">Show in panel</b><b class="ok">Scan again</b></div><div class="abox"><div class="legend"><i style="width:47%;background:#a86bc4"></i><i style="width:22%;background:#4c8dcc"></i><i style="width:14%;background:#ee8c4d"></i><i style="width:9%;background:#5cad66"></i><i style="width:8%;background:#b38c61"></i></div><div class="stats"><p><b>● <span>Photos</span></b>212 GB · 47%</p><p><b>● <span>Programs</span></b>98 GB · 22%</p><p><b>● <span>Videos</span></b>64 GB · 14%</p><p><b>● <span>Other</span></b>41 GB · 9%</p><p><b>● <span>Archives</span></b>36 GB · 8%</p></div><div id="tiles"></div></div><div class="abox info"><b>Macintosh HD · 451 GB</b><span>Screenshots of things to remember</span><span>212 GB</span><span>Games I will finish</span><span>98 GB</span><span>Cat videos</span><span>64 GB</span></div></div>
   <svg id="mouse" viewBox="0 0 20 28" width="13" height="18"><path d="M2 2v21l5.500-5 3.5 8 4-1.700-3.500-7.800h7.500z" fill="#111" stroke="#fff" stroke-width="1.600"/></svg>
 </div>
 <button id="pause" type="button">Pause</button>
@@ -44,7 +44,7 @@
 .r.mk{color:#e0342c}
 .on .r.cur.mk{color:#ffb0aa}
 .foot{padding:4px 10px;color:#77756a}
-.fi{width:15px;height:15px;border-radius:4px}
+.fi{width:18px;height:18px}
 .fo{width:17px;height:13px;background:linear-gradient(#fff29e,#f5c738);border:1px solid #b88514;border-radius:2px;position:relative}
 .fo:before{content:"";position:absolute;left:-1px;top:-4px;width:7px;height:3px;background:#f9dc6a;border:1px solid #b88514;border-bottom:0;border-radius:2px 2px 0 0}
 #stage .keys{display:flex;gap:8px;padding:8px 10px}
@@ -78,9 +78,12 @@
 #stage .abar .ok{flex:0 0 auto}
 .abar .chosen{font-weight:400;background:#4f8dbd;color:#fff;border-radius:7px;padding:5px 9px}
 .abox{margin:0 10px;background:#fff;border:1px solid #d5d2c2;border-radius:12px;padding:8px}
-.abox.info{margin-top:8px;background:#ece9d8;display:flex;justify-content:space-between}
+.abox.info{margin-top:8px;background:#ece9d8;display:grid;grid-template-columns:1fr auto;padding:8px 14px}
+.abox.info b{grid-column:1/-1}
+.stats{display:flex;gap:18px;margin-bottom:6px}.stats p{margin:0;color:#666}.stats b{display:block;color:#111}
+.stats p:nth-child(1) b{color:#a86bc4}.stats p:nth-child(2) b{color:#4c8dcc}.stats p:nth-child(3) b{color:#ee8c4d}.stats p:nth-child(4) b{color:#5cad66}.stats p:nth-child(5) b{color:#b38c61}.stats b span{color:#111}
 .legend{display:flex;gap:1px;height:8px;border-radius:3px;overflow:hidden;margin-bottom:6px}
-#tiles{position:relative;height:308px}
+#tiles{position:relative;height:196px}
 #tiles div{position:absolute;border:1px solid #fff;border-radius:3px;color:#fff;padding:6px 8px;overflow:hidden;transition:transform .5s,opacity .5s}
 #mouse{position:absolute;left:0;top:0;z-index:9;transition:transform .72s cubic-bezier(.4,0,.2,1)}
 #mouse.click path{fill:#d4f716}
@@ -106,13 +109,13 @@ const videos=[up,['Alps, no drone was used','mp4','48 MB'],['cliffs, wind, regre
 const work=[up,D('Meetings that were emails'),D('Ideas at 3 AM'),['New Document (12)','docx','14 KB'],['quarterly vibes','pptx','4,3 MB'],['resignation draft','docx','22 KB']];
 const usb=[up,D('Backup of Backup'),D('Backup of Backup of Backup'),D('Old laptop (haunted)'),['wedding video, final cut 2','mov','9,8 GB'],['DO NOT DELETE','bin','0 KB']];
 const zip=[up,['motivation','txt','0 bytes'],['coffee','exe','1 KB'],['excuses','docx','2,4 MB'],['is it Friday yet','txt','1 KB']];
-const colors={jpg:'#c061cb',mp4:'#f08c3a',mkv:'#f08c3a',mov:'#f08c3a',zip:'#5cc46a',xlsx:'#2e9e54',docx:'#3b6fd0',pptx:'#d9603b',txt:'#9aa4ad',md:'#6b7785',exe:'#444',bin:'#444'};
+const icons={jpg:'%i_jpg%',mp4:'%i_mp4%',mkv:'%i_mkv%',mov:'%i_mov%',zip:'%i_zip%',xlsx:'%i_xlsx%',docx:'%i_docx%',pptx:'%i_pptx%',txt:'%i_txt%',md:'%i_md%',exe:'%i_exe%',bin:'%i_bin%'};
 
 const P={L:{},R:{}};let active='L';
 function draw(id){
   const p=P[id],el=$(id);el.className='panel'+(active===id?' on':'');
   const rows=p.items.map((f,i)=>{
-    const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'↰':`<i class="fi" style="background:${colors[f[1]]||'#999'}"></i>`;
+    const icon=f[1]==='dir'?'<i class="fo"></i>':f[1]==='up'?'↰':`<img class="fi" src="${icons[f[1]]||icons.bin}" alt="">`;
     const name=f[1]==='dir'?`[${f[0]}]`:f[1]==='up'?'[..]':f[0];
     return `<div class="r${i===p.cur?' cur':''}${p.marked.has(i)?' mk':''}" data-i="${i}">${icon}<span>${name}</span><span>${/dir|up/.test(f[1])?'':f[1]}</span><span>${f[2]}</span></div>`}).join('');
   el.innerHTML=`<div class="drives"><span class="${p.usb?'':'sel'}">⛁ Macintosh HD</span><span class="usb ${p.usb?'sel':''}">⛃ Junk Drawer ⏏</span></div><div class="path">${p.path}</div><div class="cols"><span></span><span>Name ^</span><span>Ext</span><span>Size</span></div><div class="list">${rows}</div><div class="foot">${p.marked.size?p.marked.size+' selected  |  ':''}${p.items.length-1} items</div>`;
