@@ -36,6 +36,8 @@ sections=[
 "The status line shows how many items are marked and their size"]),
 ("File operations",[
 "<kbd>F5</kbd> copy, <kbd>F6</kbd> move, <kbd>F7</kbd> new folder, <kbd>F8</kbd> move to Trash, as keys and as buttons",
+"<kbd>⇧F8</kbd> deletes permanently, after asking",
+"On a drive without a Trash, such as an NTFS one, <kbd>F8</kbd> says the files will be deleted permanently",
 "The MacBook top row works as F5–F8 without <kbd>fn</kbd> while the app is in front (needs Accessibility permission)",
 "Rename in place with a slow second click, or from the right-click menu",
 "Drag files out to other apps such as Finder, VLC or Mail",

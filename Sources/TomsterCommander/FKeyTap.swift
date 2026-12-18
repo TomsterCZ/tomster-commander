@@ -6,7 +6,7 @@ import ApplicationServices
 /// It needs the Accessibility permission, and it never touches keys when another app is in front.
 final class FKeyTap {
     static let shared = FKeyTap()
-    var onFKey: ((Int, Bool) -> Void)?   // F number, Command held
+    var onFKey: ((Int, Bool, Bool) -> Void)?   // F number, Command held, Shift held
     var onStateChange: ((Bool) -> Void)?
     private var tap: CFMachPort?
     private var timer: Timer?
@@ -67,7 +67,8 @@ final class FKeyTap {
             if log { FileHandle.standardError.write(Data("media key \(code) down=\(down)\n".utf8)) }
             guard let n = media[code] else { return pass }
             let cmd = ns.modifierFlags.contains(.command)
-            if down && !rep { DispatchQueue.main.async { self.onFKey?(n, cmd) } }
+            let shift = ns.modifierFlags.contains(.shift)
+            if down && !rep { DispatchQueue.main.async { self.onFKey?(n, cmd, shift) } }
             return nil
         }
         let kc = Int(event.getIntegerValueField(.keyboardEventKeycode))
@@ -75,7 +76,8 @@ final class FKeyTap {
         guard let n = special[kc] else { return pass }
         if type == .keyDown && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
             let cmd = event.flags.contains(.maskCommand)
-            DispatchQueue.main.async { self.onFKey?(n, cmd) }
+            let shift = event.flags.contains(.maskShift)
+            DispatchQueue.main.async { self.onFKey?(n, cmd, shift) }
         }
         return nil
     }

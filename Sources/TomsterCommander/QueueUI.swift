@@ -170,7 +170,7 @@ struct JobRow: View {
         case .scanning: return "Preparing…"
         case .running:
             var parts: [String] = []
-            if queue.paused && job.kind != .trash { parts.append("Paused") }
+            if queue.paused && !job.kind.deletes { parts.append("Paused") }
             if job.bytesTotal > 0 { parts.append("\(formatSize(job.bytesDone)) of \(formatSize(job.bytesTotal))") }
             if job.filesTotal > 1 { parts.append("\(job.filesDone) of \(job.filesTotal) files") }
             if job.speed > 1, !queue.paused {

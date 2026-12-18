@@ -48,7 +48,7 @@ final class ActionLog: ObservableObject {
         if let s = job.started, let f = job.finished { detail += String(format: " · %.0f s", f.timeIntervalSince(s)) }
         add(LogEntry(date: Date(), action: job.kind.verb, what: job.title.components(separatedBy: " → ").first.map {
             String($0.dropFirst(job.kind.verb.count + 1)) } ?? job.title,
-                     from: dir, to: job.destDir?.path ?? (job.kind == .trash ? "Trash" : ""),
+                     from: dir, to: job.destDir?.path ?? (job.kind == .trash ? "Trash" : job.kind == .erase ? "Deleted permanently" : ""),
                      result: res, detail: detail, bytes: job.bytesDone,
                      paths: job.items.prefix(1000).map { it in it.dst.map { d in "\(it.src.path)  →  \(d.path)" } ?? it.src.path }))
     }

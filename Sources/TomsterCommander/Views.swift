@@ -388,6 +388,7 @@ struct PaneView: View {
             Button("New Folder") { state.active = side; state.newFolder() }
             Divider()
             Button("Move to Trash") { state.select(side, idx); state.delete() }
+            Button("Delete Permanently…") { state.select(side, idx); state.deletePermanently() }
         }
     }
 

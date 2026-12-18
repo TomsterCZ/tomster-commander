@@ -4,9 +4,10 @@ import SwiftUI
 // MARK: Model
 
 enum JobKind {
-    case copy, move, trash
-    var verb: String { switch self { case .copy: return "Copy"; case .move: return "Move"; case .trash: return "Delete" } }
-    var icon: String { switch self { case .copy: return "doc.on.doc"; case .move: return "arrow.right.circle"; case .trash: return "trash" } }
+    case copy, move, trash, erase
+    var deletes: Bool { self == .trash || self == .erase }     // erase: for good, not through the Trash
+    var verb: String { switch self { case .copy: return "Copy"; case .move: return "Move"; case .trash, .erase: return "Delete" } }
+    var icon: String { switch self { case .copy: return "doc.on.doc"; case .move: return "arrow.right.circle"; case .trash: return "trash"; case .erase: return "trash.slash" } }
 }
 
 enum JobState {
@@ -39,9 +40,12 @@ final class JobControl: @unchecked Sendable {
     private var bytes: Int64 = 0, files = 0, totalBytes: Int64 = 0, totalFiles = 0
     private var current = ""
     private var cur = -1
+    private var untrashable: [URL] = []       // on a drive that has no Trash
     private var itemProg: [ItemProgress] = []
     private var fileDone: Int64 = 0, fileTotal: Int64 = 0
 
+    var noTrash: [URL] { lock.lock(); defer { lock.unlock() }; return untrashable }
+    func addNoTrash(_ u: URL) { lock.lock(); untrashable.append(u); lock.unlock() }
     func initItems(_ n: Int) { lock.lock(); itemProg = Array(repeating: ItemProgress(), count: n); lock.unlock() }
     func setItem(_ i: Int) { lock.lock(); cur = i; lock.unlock() }
     func setItemTotals(_ t: [ItemProgress]) {
@@ -297,7 +301,7 @@ enum JobRunner {
         }
     }
 
-    static func trash(items: [JobItem], control: JobControl) throws {
+    static func trash(items: [JobItem], permanently: Bool = false, control: JobControl) throws {
         control.setTotals(bytes: 0, files: items.count)
         control.initItems(items.count)
         control.setItemTotals(Array(repeating: ItemProgress(total: 0, filesTotal: 1), count: items.count))
@@ -306,13 +310,21 @@ enum JobRunner {
             try control.checkpoint()
             control.setItem(i)
             control.setCurrent(it.src.lastPathComponent)
-            do { try FileManager.default.trashItem(at: it.src, resultingItemURL: nil) }
-            catch { failures.append("\(it.src.lastPathComponent): \(error.localizedDescription)") }
+            do {
+                if permanently { try FileManager.default.removeItem(at: it.src) }
+                else { try FileManager.default.trashItem(at: it.src, resultingItemURL: nil) }
+            }
+            catch {
+                failures.append("\(it.src.lastPathComponent): \(error.localizedDescription)")
+                let e = error as NSError
+                if !permanently && e.domain == NSCocoaErrorDomain && e.code == NSFeatureUnsupportedError { control.addNoTrash(it.src) }
+            }
             control.addFile()
             control.markItemDone(i)
         }
         if !failures.isEmpty {
-            throw JobFailure(message: "\(failures.count) of \(items.count) could not be moved to the Trash. \(failures[0])")
+            let what = permanently ? "could not be deleted" : "could not be moved to the Trash (⇧F8 deletes permanently)"
+            throw JobFailure(message: "\(failures.count) of \(items.count) \(what). \(failures[0])")
         }
     }
 }
@@ -364,7 +376,7 @@ final class JobQueue: ObservableObject {
 
     func togglePause() {
         paused.toggle()
-        for j in jobs where j.kind != .trash && (j.state == .running || j.state == .scanning) { j.control.setPaused(paused) }
+        for j in jobs where !j.kind.deletes && (j.state == .running || j.state == .scanning) { j.control.setPaused(paused) }
         if !paused { pump() }
     }
 
@@ -383,13 +395,13 @@ final class JobQueue: ObservableObject {
 
     /// Starts the next copy/move (one at a time) and any delete that does not touch a running job.
     private func pump() {
-        if !paused, !jobs.contains(where: { $0.kind != .trash && ($0.state == .running || $0.state == .scanning) }),
-           let next = jobs.first(where: { $0.kind != .trash && $0.state == .queued }) {
+        if !paused, !jobs.contains(where: { !$0.kind.deletes && ($0.state == .running || $0.state == .scanning) }),
+           let next = jobs.first(where: { !$0.kind.deletes && $0.state == .queued }) {
             start(next)
         }
-        if !jobs.contains(where: { $0.kind == .trash && ($0.state == .running || $0.state == .scanning) }),
-           let del = jobs.first(where: { $0.kind == .trash && $0.state == .queued }) {
-            let busy = jobs.filter { $0.kind != .trash && ($0.state == .running || $0.state == .scanning) }.flatMap { $0.touchedPaths }
+        if !jobs.contains(where: { $0.kind.deletes && ($0.state == .running || $0.state == .scanning) }),
+           let del = jobs.first(where: { $0.kind.deletes && $0.state == .queued }) {
+            let busy = jobs.filter { !$0.kind.deletes && ($0.state == .running || $0.state == .scanning) }.flatMap { $0.touchedPaths }
             let clash = del.touchedPaths.contains { p in busy.contains { b in b == p || b.hasPrefix(p + "/") || p.hasPrefix(b + "/") } }
             if !clash { start(del) }
         }
@@ -400,7 +412,7 @@ final class JobQueue: ObservableObject {
         job.started = Date()
         job.lastTick = Date()
         let kind = job.kind, items = job.items, control = job.control
-        if paused && kind != .trash { control.setPaused(true) }
+        if paused && !kind.deletes { control.setPaused(true) }
         Task.detached(priority: .utility) {
             let err: String? = {
                 do {
@@ -408,6 +420,7 @@ final class JobQueue: ObservableObject {
                     case .copy:  try JobRunner.transfer(move: false, items: items, control: control)
                     case .move:  try JobRunner.transfer(move: true, items: items, control: control)
                     case .trash: try JobRunner.trash(items: items, control: control)
+                    case .erase: try JobRunner.trash(items: items, permanently: true, control: control)
                     }
                     return nil
                 } catch is JobCancelled {

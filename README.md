@@ -60,6 +60,9 @@ The pen next to an NTFS drive turns on writing. It asks for an administrator pas
 | Key | Action |
 | --- | --- |
 | `F5` / `F6` / `F7` / `F8` | Copy / Move / New folder / Delete |
+| `⇧F8` | Delete permanently, without the Trash (asks first) |
+
+On a drive without a Trash, such as an NTFS one, `F8` says so and deletes permanently once you confirm.
 | `Tab` | Switch panel |
 | `Return` / `Backspace` | Open / Go up |
 | `Space` | Mark item (and calculate folder size) |

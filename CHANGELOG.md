@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.9] - 2026-12-18
+
+- ⇧F8 (or right-click "Delete Permanently…") deletes without the Trash, after asking; useful on drives that have none
+- F8 on a drive without a Trash (such as NTFS) says the files will be deleted permanently, and does so once you confirm
+
 ## [0.5.8] - 2026-12-18 23:06
 
 iPhone live browsing by OpenAI Codex (build 31).

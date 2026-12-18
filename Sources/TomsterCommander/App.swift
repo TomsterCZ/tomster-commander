@@ -4,7 +4,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        FKeyTap.shared.onFKey = { n, cmd in MainActor.assumeIsolated { AppState.shared.fkey(n, cmd: cmd) } }
+        FKeyTap.shared.onFKey = { n, cmd, shift in MainActor.assumeIsolated { AppState.shared.fkey(n, cmd: cmd, shift: shift) } }
         FKeyTap.shared.onStateChange = { on in MainActor.assumeIsolated { AppState.shared.fkeysOn = on } }
         FKeyTap.shared.start()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {   // first run: offer the guided setup

@@ -122,6 +122,10 @@ final class AppState: ObservableObject {
             pane.reload()
         }
         volumes = Volumes.all()
+        let stuck = job.control.noTrash          // a drive with no Trash that was not recognised beforehand: ask again
+        if !stuck.isEmpty {
+            DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.confirmErase(stuck, noTrash: true) } }
+        }
         switch job.state {
         case .done: status = "\(job.kind.verb) finished: \(job.title)"
         case .failed: status = "Error: \(job.error ?? "the job failed")"
@@ -201,7 +205,7 @@ final class AppState: ObservableObject {
     }
 
     /// Called by the real F-keys (via the key monitor) and by the remapped media keys (via FKeyTap).
-    func fkey(_ n: Int, cmd: Bool = false) {
+    func fkey(_ n: Int, cmd: Bool = false, shift: Bool = false) {
         if menuOpen || NSApp.keyWindow is AuxWindow { return }
         if NSApp.keyWindow?.sheetParent != nil || NSApp.keyWindow?.attachedSheet != nil { return }
         if cmd {
@@ -212,7 +216,7 @@ final class AppState: ObservableObject {
         case 5: copyOrMove(move: false)
         case 6: copyOrMove(move: true)
         case 7: newFolder()
-        case 8: delete()
+        case 8: shift ? deletePermanently() : delete()
         default: break
         }
     }
@@ -247,6 +251,7 @@ final class AppState: ObservableObject {
             case 115: current.move(-1_000_000, extend: true)
             case 124: current.move(current.sideStep, extend: true)
             case 119: current.move(1_000_000, extend: true)
+            case 100: if !e.isARepeat { fkey(8, shift: true) }
             default: return false
             }
             return true
@@ -634,6 +639,8 @@ final class AppState: ObservableObject {
     func delete() {
         let items = targets(current)
         guard !items.isEmpty, !refuseInArchive(current.dir) else { return }
+        // a drive without a Trash: say at once that deleting there is for good
+        if !Phone.isPhone(current.dir) && items.allSatisfy({ Self.hasNoTrash($0.url) }) { deletePermanently(noTrash: true); return }
         let title = items.count == 1 ? "Move “\(items[0].url.lastPathComponent)” to the Trash?"
                                      : "Move \(items.count) items to the Trash?"
         let info = items.count == 1 ? items[0].url.path : "From \(current.dir.path)"
@@ -641,6 +648,38 @@ final class AppState: ObservableObject {
         let urls = items.map { $0.url }
         current.clearMarks()
         queue.add(kind: .trash, title: items.count == 1 ? "Delete \(urls[0].lastPathComponent)" : "Delete \(urls.count) items",
+                  items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)
+    }
+
+    private static func hasNoTrash(_ url: URL) -> Bool {
+        do { _ = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: url, create: false); return false }
+        catch let e as NSError { return e.domain == NSCocoaErrorDomain && e.code == NSFeatureUnsupportedError }
+    }
+
+    /// Shift+F8: past the Trash, for drives that have none or to free the space at once.
+    func deletePermanently(noTrash: Bool = false) {
+        let items = targets(current)
+        guard !items.isEmpty, !refuseInArchive(current.dir) else { return }
+        if Phone.isPhone(current.dir) { status = "Cannot delete on the iPhone — it is read-only here"; return }
+        // a mounted drive listed as a folder would lose everything on it
+        if let drive = items.first(where: { (try? $0.url.resourceValues(forKeys: [.isVolumeKey]))?.isVolume == true }) {
+            status = "\(drive.url.lastPathComponent) is a drive — it is not deleted"; return
+        }
+        confirmErase(items.map { $0.url }, noTrash: noTrash)
+    }
+
+    private func confirmErase(_ urls: [URL], noTrash: Bool) {
+        guard let first = urls.first else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        let what = urls.count == 1 ? "“\(first.lastPathComponent)”" : "\(urls.count) items"
+        alert.messageText = noTrash ? "This drive has no Trash. Delete \(what) permanently?" : "Permanently delete \(what)?"
+        alert.informativeText = (urls.count == 1 ? first.path : "From \(first.deletingLastPathComponent().path)")
+            + "\n\nThis cannot be undone."
+        alert.addButton(withTitle: "Delete Permanently").hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        queue.add(kind: .erase, title: urls.count == 1 ? "Delete \(first.lastPathComponent)" : "Delete \(urls.count) items",
                   items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)
     }
 
