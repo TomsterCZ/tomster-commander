@@ -167,7 +167,7 @@
       else if (e.type === 'coin') Chip.sfx(e.kind);
       else if (e.type === 'berry') Chip.sfx('berry', e.count);
       else Chip.sfx(e.type);
-      if (e.type === 'blast') hitstop = 0.14;
+      if (e.type === 'blast' || e.type === 'smite') hitstop = 0.14;
       if (e.type === 'bossStart') Chip.setSong('boss');
       if (e.type === 'bossGone') Chip.setSong(info(who).song);
       if (e.type === 'die') {

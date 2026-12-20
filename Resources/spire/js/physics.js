@@ -42,9 +42,10 @@
   // Gems and how often each turns up (out of 100 gems).
   const GEMS = [['ruby', 30], ['green', 24], ['blue', 20], ['violet', 16], ['diamond', 10]];
   const BERRIES_NEEDED = 3;
-  const FLIGHT_FLOORS = 100, CHARGE_TIME = 0.9, CRUISE_TIME = 6.5;
-  const BERRY_MAX = 6, MEGA_FLOORS = 300, MEGA_TIME = 11;
+  const FLIGHT_FLOORS = 100, CHARGE_TIME = 0.9, CRUISE_TIME = 9;
+  const BERRY_MAX = 6, MEGA_FLOORS = 300, MEGA_TIME = 15;
   const STRIKE = 0.2; // share of a boss's full health one berry strike takes
+  const WINDUP = 0.35, RISE = 0.75; // a berry strike: gather, then rocket up into the boss
   const SLOW_AT = 0.76; // fraction of the cruise where braking and zoom-in begin
 
   const BOSS_EVERY = 1000, ARENA_FLOORS = 10, HEARTS = 3, BOSS_BONUS = 5000;
@@ -79,7 +80,8 @@
       dead: false,
       coins: [], coinScore: 0, bronze: 0, silver: 0, gold: 0,
       ruby: 0, green: 0, blue: 0, violet: 0, diamond: 0,
-      berries: 0, nextBerry: 6, nextChest: 14, keys: 0, lockNext: false, keyAt: Infinity,
+      berries: 0, nextBerry: 6, nextMagnet: 25, nextChest: 14,
+      bats: [], batIn: 6, batRand: rng(seed ^ 0x5bd1e995), dazed: 0, keys: 0, lockNext: false, keyAt: Infinity,
       boost: null, pads: new Set(),
       boss: null, bossAt: BOSS_EVERY, bosses: 0,
       events: [],
@@ -117,6 +119,9 @@
     } else if (game.keyAt !== null && n >= game.keyAt) {
       addItem(game, (x0 + x0 + w) / 2, y + FLOATING, 'key');
       game.keyAt = null; // placed
+    } else if (n >= game.nextMagnet) {
+      addItem(game, (x0 + x0 + w) / 2, y + FLOATING, 'magnet');
+      game.nextMagnet = n + 50 + Math.floor(game.rand() * 40);
     } else if (n >= game.nextBerry) addBerry(game, plat);
     else addCoins(game, plat);
     return plat;
@@ -146,7 +151,7 @@
 
   function addBerry(game, plat) {
     addItem(game, (plat.x0 + plat.x1) / 2, plat.y + FLOATING, 'berry');
-    game.nextBerry = plat.n + 6 + Math.floor(game.rand() * 6);
+    game.nextBerry = plat.n + 12 + Math.floor(game.rand() * 9);
   }
 
   function ensurePlatforms(game, upToY) {
@@ -221,6 +226,7 @@
     game.boost = { t: 0, phase: 'charge', from: p.y, to: target * FLOOR_GAP + 48, target, mega, time: mega ? MEGA_TIME : CRUISE_TIME };
     p.grounded = false; p.cuttable = false; p.vy = 0;
     game.coyote = game.buffer = 0;
+    game.bats = []; // nothing gets in the way of a flight
     // A winding river of treasure along the flight path.
     const start = Math.floor(p.y / FLOOR_GAP);
     // Long, gentle swings that can be followed at flying speed, starting where you are.
@@ -228,7 +234,7 @@
       const sway = Math.min(1, (n - start - 5) / 12);
       const x = p.x + (WIDTH / 2 - p.x) * sway + Math.sin((n - start) * 0.1) * 110 * sway;
       const kind = n % (mega ? 9 : 23) === 7 ? pickGem(game) : n % 17 === 0 ? 'gold' : n % 5 === 0 ? 'silver' : 'bronze';
-      addItem(game, x, n * FLOOR_GAP + FLOATING, (n - start) % 22 === 16 ? 'berry' : kind);
+      addItem(game, x, n * FLOOR_GAP + FLOATING, (n - start) % 40 === 30 ? 'berry' : kind);
     }
     game.events.push({ type: 'charge', x: p.x, y: p.y, mega });
   }
@@ -271,24 +277,72 @@
     const reach = game.boost ? 30 : game.P.grab;
     // keys matter, so they are easy to catch: a wide, tall grab
     for (const c of game.coins) {
-      const extra = c.kind === 'key' || c.kind === 'berry' ? 24 : 0;
+      const extra = c.kind === 'key' || c.kind === 'berry' || c.kind === 'magnet' ? 24 : 0;
       if (c.taken || c.delay > 0 || c.y < lo - extra || c.y > hi + extra || Math.abs(c.x - p.x) > reach + extra) continue;
-      if (c.kind === 'berry') {
-        c.taken = true; game.berries++;
-        game.events.push({ type: 'berry', count: game.berries, x: c.x, y: c.y });
-        continue;
-      }
-      if (c.kind === 'key') {
-        c.taken = true; game.keys++;
-        game.events.push({ type: 'key', x: c.x, y: c.y });
-        continue;
-      }
-      c.taken = true;
+      take(game, c);
+    }
+  }
+
+  function take(game, c) {
+    c.taken = true;
+    if (c.kind === 'magnet') return pull(game);
+    if (c.kind === 'berry') {
+      game.berries++;
+      game.events.push({ type: 'berry', count: game.berries, x: c.x, y: c.y });
+    } else if (c.kind === 'key') {
+      game.keys++;
+      game.events.push({ type: 'key', x: c.x, y: c.y });
+    } else {
       const value = COIN[c.kind];
       game.coinScore += value;
       game[c.kind]++;
       game.events.push({ type: 'coin', kind: c.kind, value, x: c.x, y: c.y });
     }
+  }
+
+  // The magnet works at once and is never carried: everything on the screen flies to you.
+  function pull(game) {
+    for (const c of game.coins) {
+      if (c.taken || c.kind === 'magnet' || c.y < game.camY - 60 || c.y > game.camY + VIEW_H * 1.25) continue;
+      c.pulled = 0; c.loose = false; c.delay = 0;
+    }
+    game.events.push({ type: 'magnet', x: game.player.x, y: game.player.y + 16 });
+  }
+
+  function pullStep(game, dt) {
+    const p = game.player;
+    for (const c of game.coins) {
+      if (c.taken || c.pulled === undefined) continue;
+      c.pulled += dt;
+      const dx = p.x - c.x, dy = p.y + 16 - c.y, far = Math.hypot(dx, dy), go = (250 + 2200 * c.pulled) * dt;
+      if (far <= go + 16) take(game, c);
+      else { c.x += dx / far * go; c.y += dy / far * go; }
+    }
+  }
+
+  // Now and then a bat crosses your way. Touching it knocks you back down.
+  function batStep(game, dt) {
+    const p = game.player;
+    game.dazed = Math.max(0, game.dazed - dt);
+    if (game.highest >= 30 && (game.batIn -= dt) <= 0) {
+      const side = game.batRand() < 0.5 ? -1 : 1;
+      const y = p.y + 90 + game.batRand() * 170;
+      game.bats.push({ x: side < 0 ? 10 : WIDTH - 10, y, base: y, vx: -side * (100 + game.batRand() * 60), t: 0, warn: 0.9 });
+      game.batIn = 7 + game.batRand() * 7;
+      game.events.push({ type: 'bat' });
+    }
+    for (const q of game.bats) {
+      if (q.warn > 0) { q.warn -= dt; continue; }
+      q.t += dt; q.x += q.vx * dt; q.y = q.base + Math.sin(q.t * 5) * 14;
+      const dy = q.y - Math.max(p.y + 8, Math.min(p.y + 24, q.y));
+      if (game.dazed > 0 || Math.hypot(q.x - p.x, dy) >= 19) continue;
+      if (p.grounded) p.y -= 1; // off the ledge you were standing on
+      p.vy = -460; p.vx = Math.sign(q.vx) * 240; p.grounded = false; p.cuttable = false;
+      game.coyote = game.buffer = 0; game.dazed = 1.2;
+      endCombo(game);
+      game.events.push({ type: 'batHit', x: p.x, y: p.y + 16 });
+    }
+    game.bats = game.bats.filter((q) => q.x > -30 && q.x < WIDTH + 30 && q.y > game.camY - 60);
   }
 
   // A chest struck from above flings its hoard up the tower; each piece stops at a random place.
@@ -333,15 +387,39 @@
     }
   }
 
-  // No flying away from a boss: in a fight three berries become a strike at it.
+  // No flying away from a boss: in a fight three berries send you rocketing into it.
   function strike(game) {
     const b = game.boss, p = game.player;
-    if (b.t < 1.8) return; // the boss is still on its way in: the berries are kept
+    if (b.t < 1.8 || b.dive) return; // the boss is still on its way in: the berries are kept
     game.berries -= BERRIES_NEEDED;
+    b.dive = { t: 0, x: p.x, y: p.y };
+    p.vx = p.vy = 0; p.grounded = false; p.cuttable = false;
+    game.coyote = game.buffer = 0;
+    game.events.push({ type: 'strike', x: p.x, y: p.y + 16 });
+  }
+
+  // The way up. The damage is dealt only when you reach him; then you drop back down.
+  function rush(game, input, dt) {
+    const p = game.player, b = game.boss, d = b.dive;
+    game.jumpWas = input.jump; game.berryWas = !!input.berry;
+    b.safe = Math.max(b.safe, 0.1);
+    b.next = Math.max(b.next, 0.8); // he holds his fire while you come at him
+    bossStep(game, {}, dt);
+    if (!game.boss) return;
+    d.t += dt;
+    const u = Math.min(Math.max(d.t - WINDUP, 0) / RISE, 1), e = u * u;
+    const lift = 18 * Math.sin(Math.min(d.t / WINDUP, 1) * Math.PI / 2);
+    p.x = d.x + (b.x - d.x) * e;
+    p.y = d.y + lift + (b.y - 30 - d.y - lift) * e;
+    if (u < 1) return;
     const damage = Math.ceil(b.max * STRIKE);
     b.hp -= damage;
-    b.safe = Math.max(b.safe, 1);
-    game.events.push({ type: 'strike', x: p.x, y: p.y + 16, tx: b.x, ty: b.y, damage });
+    delete b.dive;
+    b.safe = 1.6;
+    p.vy = -60; p.vx = p.x < WIDTH / 2 ? 90 : -90;
+    game.airJumps = game.P.airJumps; game.freeLanding = true;
+    game.events.push({ type: 'smite', x: p.x, y: p.y + 16, tx: b.x, ty: b.y, damage });
+    if (b.hp <= 0) winBoss(game);
   }
 
   const smooth = (u) => u * u * u * (u * (u * 6 - 15) + 10);
@@ -388,6 +466,7 @@
   // ---- boss fight ----
   function startBoss(game) {
     const floorY = game.bossAt * FLOOR_GAP;
+    game.bats = [];
     ensurePlatforms(game, floorY + VIEW_H);
     const hp = game.P.bossHealth + game.bosses * 12;
     game.boss = { floorY, t: 0, hp, max: hp, hearts: game.P.bossHearts, full: game.P.bossHearts, safe: 0, x: WIDTH / 2, y: floorY + 640, next: 2.2, wave: 0, cool: 0, hazards: [], shots: [] };
@@ -504,7 +583,9 @@
     const P = game.P, p = game.player, dt = STEP;
     game.time += dt;
     tumble(game, dt);
+    pullStep(game, dt);
     if (game.boost) return fly(game, input, dt);
+    if (game.boss && game.boss.dive) return rush(game, input, dt);
 
     const pressed = input.jump && !game.jumpWas;
     game.jumpWas = input.jump;
@@ -587,6 +668,7 @@
     }
 
     collect(game, prevY);
+    if (!game.boss) batStep(game, dt);
     attract(game, dt);
     nearChests(game);
 

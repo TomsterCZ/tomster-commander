@@ -15,6 +15,7 @@ sections=[
 "Drive bar above each panel with free space and a usage bar; <kbd>⌘F1</kbd> / <kbd>⌘F2</kbd> opens the drive menu",
 "External drives can be ejected safely from the drive bar, after a confirmation",
 "Each panel remembers its folder, also separately for every drive",
+"A drive that can no longer be read is left at once and the panel returns to the computer’s drive",
 "Choosing the drive the other panel is on mirrors that panel’s folder",
 "Editable folder shortcuts above the panels, each with its own name and icon",
 "Sort by name, extension, size or date by clicking a column header",

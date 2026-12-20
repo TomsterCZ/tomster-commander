@@ -357,6 +357,16 @@ final class Pane: ObservableObject {
             }
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             if Task.isCancelled { return }
+            // A drive that cannot be read at all (unplugged, dead mount) is not shown with an error: go back to the computer.
+            let drive = Volumes.rootPath(of: d)
+            if result.note != nil, result.items.isEmpty, !Phone.isPhone(d), drive != "/" {
+                let alive = await Task.detached { (try? FileManager.default.contentsOfDirectory(atPath: drive)) != nil }.value
+                if Task.isCancelled { return }
+                if !alive, let computer = Volumes.all().first(where: { $0.url.path == "/" }) {
+                    switchDrive(to: computer)
+                    return
+                }
+            }
             if Phone.isPhone(d), let problem = result.note, !items.isEmpty {
                 note = "Incomplete or stale listing. " + problem
                 loading = false

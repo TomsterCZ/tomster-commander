@@ -47,7 +47,7 @@
     const g = canvas.getContext('2d');
     let scale = 1, offX = 0, full = W;
     let particles = [], popups = [], ghosts = [];
-    let who = 'pip', together = false, bossHurt = 0, cards = [];
+    let who = 'pip', together = false, bossHurt = 0, bossRed = 0, cards = [];
     let shake = 0, squash = 0, spin = 0, spinDir = 1, clock = 0, banner = null, lastTheme = 0;
     // zoom: 1 = normal, smaller = pulled back. vt..vb is the visible height in view units.
     let zoom = 1, rush = 0, flash = 0, rings = [], vt = 0, vb = H;
@@ -164,13 +164,23 @@
         rings.push({ x: e.x, y: e.y, t: 0.25, life: 0.25, r: 34, color: '#fff3b0' });
         popup('-1', e.x + (Math.random() - 0.5) * 30, e.y + 20, 15, '#ffe27a', 0.5);
       }
-      if (e.type === 'strike') { // a comet of berry light from the hero into the boss
-        flash = 0.85; shake = 20; bossHurt = 0.5;
-        for (let i = 0; i <= 8; i++) burst(e.x + (e.tx - e.x) * i / 8, e.y + (e.ty - e.y) * i / 8, 9, i % 2 ? '#ff5fb0' : '#ffd35a', 90, 0.6);
-        for (const [r, color, life] of [[80, '#fff', 0.35], [180, '#ff5fb0', 0.6]]) rings.push({ x: e.tx, y: e.ty, t: life, life, r, color });
-        burst(e.tx, e.ty, 60, '#ff8fc8', 320, 0.9);
+      if (e.type === 'strike') { // take-off towards the boss
+        flash = 0.35; shake = 8;
+        rings.push({ x: e.x, y: e.y, t: 0.35, life: 0.35, r: -90, color: '#ff5fb0' });
+        popup('BERRY ROCKET!', WIDTH / 2, e.y + 90, 24, '#ff8fc8', 1);
+      }
+      if (e.type === 'smite') { // the hit: the boss flashes red
+        shake = 24; bossHurt = 0.9; bossRed = 0.9;
+        for (const [r, color, life] of [[90, '#fff', 0.3], [200, '#ff2a3a', 0.6]]) rings.push({ x: e.tx, y: e.ty, t: life, life, r, color });
+        burst(e.tx, e.ty, 60, '#ff3040', 320, 0.9);
         popup('BERRY STRIKE!  -' + Math.round(Sim.STRIKE * 100) + '%', WIDTH / 2, e.ty - 90, 28, '#ff8fc8', 1.6);
       }
+      if (e.type === 'magnet') {
+        flash = Math.max(flash, 0.2);
+        for (const r of [-260, -150]) rings.push({ x: e.x, y: e.y, t: 0.6, life: 0.6, r, color: '#7ff3ff' });
+        popup('MAGNET!', WIDTH / 2, e.y + 90, 30, '#7ff3ff', 1.3);
+      }
+      if (e.type === 'batHit') { flash = 0.4; shake = 14; burst(e.x, e.y, 30, '#b57bff', 200, 0.6); popup('BAT!', e.x, e.y + 30, 22, '#d9b8ff', 0.9); }
       if (e.type === 'shot') { burst(p.x, p.y + 18, 8, WORLDS[who].top, 110, 0.3); rings.push({ x: p.x, y: p.y + 16, t: 0.18, life: 0.18, r: 22, color: '#fff' }); }
       if (e.type === 'throw' && game.boss) { // the boss flares as it lets fly
         const [main, hot] = art.SPELL[who];
@@ -231,6 +241,8 @@
     function update(dt, game) {
       clock += dt;
       bossHurt = Math.max(0, bossHurt - dt);
+      bossRed = Math.max(0, bossRed - dt);
+      if (game?.boss?.dive) burst(game.player.x, game.player.y + 6, 3, '#ff8fc8', 90, 0.4, -60); // rocket trail
       const phase = game?.boost?.phase, flying = phase === 'cruise';
       zoomPrev = zoom;
       // a long streak jumps higher, so the view pulls back a little to fit it
@@ -281,13 +293,13 @@
 
     // ---- the climber ----
     function hero(x, y, p, game) {
-      if (together) for (const [id, dx] of LINE) art.flow(id, x + dx, y, p, clock, !!game.boost);
-      else art.flow(who, x, y, p, clock, !!game.boost);
-      if (game.boost) light(x, y - 14, 70 + Math.sin(clock * 24) * 8, '#ff5fb0', 0.9);
+      if (together) for (const [id, dx] of LINE) art.flow(id, x + dx, y, p, clock, !!(game.boost || game.boss?.dive));
+      else art.flow(who, x, y, p, clock, !!(game.boost || game.boss?.dive));
+      if (game.boost || game.boss?.dive) light(x, y - 14, 70 + Math.sin(clock * 24) * 8, '#ff5fb0', 0.9);
       if (who === 'pip') light(x + p.face * 12, y - 10, 46, '#ffcf5a', 0.75);
       else light(x, y - 14, 34, WORLDS[who].glow, 0.35);
       if (Sim.flow(game) > 0.15) light(x, y - 14, 30 + Sim.flow(game) * 30, '#6ff0ff', Sim.flow(game));
-      if (game.boss && game.boss.safe > 0 && Math.sin(clock * 40) > 0) return; // blink while recovering
+      if (game.boss && !game.boss.dive && game.boss.safe > 0 && Math.sin(clock * 40) > 0) return; // blink while recovering
       body(x, y, p.face, p, false);
     }
 
@@ -466,6 +478,36 @@
       g.fillStyle = '#62d96b'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.95, r * 0.5, r * 0.22, -0.5, 0, TAU); g.fill();
     }
 
+    function magnetIcon(x, y) {
+      g.lineCap = 'butt'; g.lineWidth = 6; g.strokeStyle = '#e8323c';
+      g.beginPath(); g.arc(x, y - 1, 8, Math.PI, 0, true); g.stroke();
+      g.fillStyle = '#e8323c'; g.fillRect(x - 11, y - 8, 6, 7); g.fillRect(x + 5, y - 8, 6, 7);
+      g.fillStyle = '#eef4ff'; g.fillRect(x - 11, y - 12, 6, 4); g.fillRect(x + 5, y - 12, 6, 4);
+    }
+
+    function bats(game, sy) {
+      for (const q of game.bats) {
+        const y = sy(q.y);
+        if (q.warn > 0) { // where it is about to come from
+          if (Math.sin(clock * 20) > -0.3) text('!', WALL + (q.vx > 0 ? 14 : WIDTH - 14), y + 8, 24, '#d9b8ff');
+          continue;
+        }
+        const x = WALL + q.x, flap = Math.sin(clock * 18) * 9;
+        light(x, y, 30, '#9a4dff', 0.8);
+        g.fillStyle = '#2a1240'; g.strokeStyle = '#c9a0ff'; g.lineWidth = 1.2;
+        for (const side of [-1, 1]) {
+          g.beginPath(); g.moveTo(x, y - 3);
+          g.quadraticCurveTo(x + side * 14, y - 12 - flap, x + side * 25, y - flap);
+          g.quadraticCurveTo(x + side * 17, y - 1 - flap / 2, x + side * 15, y + 6 - flap / 2);
+          g.quadraticCurveTo(x + side * 9, y + 1, x, y + 6);
+          g.fill(); g.stroke();
+        }
+        g.beginPath(); g.ellipse(x, y + 1, 6, 8, 0, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(x - 5, y - 4); g.lineTo(x - 4, y - 12); g.lineTo(x - 1, y - 6); g.lineTo(x + 1, y - 6); g.lineTo(x + 4, y - 12); g.lineTo(x + 5, y - 4); g.fill();
+        g.fillStyle = '#ff4040'; g.fillRect(x - 3.5, y - 2, 2, 2); g.fillRect(x + 1.5, y - 2, 2, 2);
+      }
+    }
+
     function treasure(game, sy, hi, lo) {
       for (const c of game.coins) {
         if (c.taken || c.y < lo - 20 || c.y > hi + 20) continue;
@@ -474,6 +516,11 @@
         if (c.kind === 'key') {
           light(x, y, 30, '#ffd23a', 0.9);
           key(x, y, 12);
+          continue;
+        }
+        if (c.kind === 'magnet') {
+          light(x, y, 34, '#7ff3ff', 0.9);
+          magnetIcon(x, y);
           continue;
         }
         if (c.kind === 'berry') {
@@ -585,7 +632,7 @@
         text(`JUMP +${Math.round(Sim.jumpBoost(game) * 100)}%`, 56, 254, 8, '#fff');
       }
       // hints appear only when they can be used
-      if (game.berries >= 3 && !game.boost) {
+      if (game.berries >= 3 && !game.boost && !game.boss?.dive) {
         const mega = game.berries >= Sim.BERRY_MAX;
         g.globalAlpha = 0.8 + Math.sin(clock * 8) * 0.2;
         light(W / 2, 92, mega ? 150 : 110, mega ? '#ffb01f' : '#ff3f9a', 0.6);
@@ -613,6 +660,7 @@
       if (!b) return;
       // the boss gathers light just before it attacks
       art.boss(who, WALL + b.x, sy(b.y), b.t, bossHurt, 1 - b.hp / b.max, b.t > 1.8 ? Math.max(0, 1 - b.next / 0.55) : 0);
+      if (bossRed > 0 && Math.sin(clock * 30) > -0.4) { light(WALL + b.x, sy(b.y), 120, '#ff1020', 1); light(WALL + b.x, sy(b.y), 60, '#ff1020', 1); }
       for (const h of b.hazards) {
         if (h.warn > 0) art.warning(who, h, WALL + h.x, sy(h.y), sy(b.floorY), clock);
         else art.hazard(who, h, WALL + h.x, sy(h.y), clock);
@@ -781,6 +829,7 @@
       }
       treasure(game, sy, hi, lo);
       fight(game, sy);
+      bats(game, sy);
 
       for (const q of ghosts) { g.globalAlpha = q.t * 2; body(WALL + q.x, sy(q.y), q.face, { grounded: false, vx: 0, vy: 0, x: q.x }, true); }
       g.globalAlpha = 1;

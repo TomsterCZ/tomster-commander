@@ -390,7 +390,7 @@
     // ---------------- bosses and what they throw ----------------
     function boss(id, x, y, t, hurt, rage = 0, charge = 0) {
       const flash = hurt > 0 && Math.sin(t * 60) > 0;
-      const c = (col) => (flash ? '#ffffff' : col);
+      const c = (col) => (flash ? (hurt > 0.2 ? '#ff2233' : '#ffffff') : col); // a berry strike turns him red
       const aura = id === 'pip' ? '#9a3aff' : id === 'lyra' ? '#3a8aff' : '#ff8a1a';
       const beat = Math.sin(t * 5), flap = Math.sin(t * 4.2);
       const curve = (fill, start, segs) => { g.fillStyle = fill; g.beginPath(); g.moveTo(...start); for (const s of segs) g.quadraticCurveTo(...s); g.closePath(); g.fill(); };
