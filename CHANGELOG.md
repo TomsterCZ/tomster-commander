@@ -7,7 +7,6 @@ One list of what is new or different in each version. Versions follow [Semantic 
 ## [0.5.13] - 2026-12-20 18:40
 
 - A drive that cannot be read (unplugged or a dead connection) is no longer shown with an error: the panel goes back to the computer's drive
-- Spire Sprinter 1.4: a berry strike rockets you into the boss, flights are slower, fewer berries, a magnet and bats
 
 ## [0.5.12] - 2026-12-18 23:40
 
