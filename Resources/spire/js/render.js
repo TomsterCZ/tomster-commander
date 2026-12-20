@@ -42,6 +42,9 @@
     return c;
   }
 
+  // The colour that goes with each animal: its glow, warning and name.
+  const CRITTER = { bat: '#b57bff', owl: '#ffc86a', moth: '#e8dcc0', swallow: '#6aa8ff', goose: '#ffffff', butterfly: '#ff7ac4',
+    bee: '#ffd21e', hawk: '#ff8a3a', dragonfly: '#4dffd8' };
   function createRenderer(canvas) {
     const oval = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(1, rx), ry, 0, 0, TAU); g.fill(); };
     const g = canvas.getContext('2d');
@@ -180,8 +183,16 @@
         for (const r of [-260, -150]) rings.push({ x: e.x, y: e.y, t: 0.6, life: 0.6, r, color: '#7ff3ff' });
         popup('MAGNET!', WIDTH / 2, e.y + 90, 30, '#7ff3ff', 1.3);
       }
-      if (e.type === 'batHit') { flash = 0.4; shake = 14; burst(e.x, e.y, 30, '#b57bff', 200, 0.6); popup('BAT!', e.x, e.y + 30, 22, '#d9b8ff', 0.9); }
+      if (e.type === 'batHit') { flash = 0.4; shake = 14; burst(e.x, e.y, 30, CRITTER[e.kind], 200, 0.6); popup(e.kind.toUpperCase() + '!', e.x, e.y + 30, 22, CRITTER[e.kind], 0.9); }
+      if (e.type === 'cloud') {
+        flash = Math.max(flash, 0.2); burst(e.x, e.y, 40, '#ffffff', 190, 0.8);
+        rings.push({ x: e.x, y: e.y, t: 0.6, life: 0.6, r: 130, color: '#ffffff' });
+        popup('FLYING CLOUD!', WIDTH / 2, e.y + 90, 28, '#ffffff', 1.4);
+      }
+      if (e.type === 'cloudEnd') burst(e.x, e.y, 36, '#e6f3ff', 160, 0.7);
       if (e.type === 'shot') { burst(p.x, p.y + 18, 8, WORLDS[who].top, 110, 0.3); rings.push({ x: p.x, y: p.y + 16, t: 0.18, life: 0.18, r: 22, color: '#fff' }); }
+      if (e.type === 'zap') { flash = Math.max(flash, 0.3); shake = Math.max(shake, 9); burst(e.x, e.y + 4, 24, '#eafcff', 240, 0.5); }
+      if (e.type === 'throw' && e.name && game.boss) popup(e.name, WIDTH / 2, game.boss.floorY + 300, 24, '#ffd35a', 1.1);
       if (e.type === 'throw' && game.boss) { // the boss flares as it lets fly
         const [main, hot] = art.SPELL[who];
         rings.push({ x: game.boss.x, y: game.boss.y, t: 0.4, life: 0.4, r: 120, color: hot });
@@ -478,33 +489,186 @@
       g.fillStyle = '#62d96b'; g.beginPath(); g.ellipse(x + r * 0.35, y - r * 0.95, r * 0.5, r * 0.22, -0.5, 0, TAU); g.fill();
     }
 
+    // A tilted horseshoe magnet: glossy red body, steel poles, sparks jumping between them.
     function magnetIcon(x, y) {
-      g.lineCap = 'butt'; g.lineWidth = 6; g.strokeStyle = '#e8323c';
-      g.beginPath(); g.arc(x, y - 1, 8, Math.PI, 0, true); g.stroke();
-      g.fillStyle = '#e8323c'; g.fillRect(x - 11, y - 8, 6, 7); g.fillRect(x + 5, y - 8, 6, 7);
-      g.fillStyle = '#eef4ff'; g.fillRect(x - 11, y - 12, 6, 4); g.fillRect(x + 5, y - 12, 6, 4);
+      g.save(); g.translate(x, y); g.rotate(0.6);
+      g.lineCap = 'butt'; g.lineJoin = 'round';
+      const horseshoe = () => { // outline, open towards the top
+        g.beginPath();
+        g.moveTo(-13, -6); g.lineTo(-13, 1); g.arc(0, 1, 13, Math.PI, 0, true); g.lineTo(13, -6);
+        g.lineTo(5, -6); g.lineTo(5, 1); g.arc(0, 1, 5, 0, Math.PI); g.lineTo(-5, -6);
+        g.closePath();
+      };
+      const red = g.createLinearGradient(-13, -6, 13, 14);
+      red.addColorStop(0, '#ff8a80'); red.addColorStop(0.45, '#e8262f'); red.addColorStop(1, '#8c0a1c');
+      horseshoe(); g.strokeStyle = '#2a0610'; g.lineWidth = 3; g.stroke(); g.fillStyle = red; g.fill();
+      const steel = g.createLinearGradient(0, -13, 0, -6);
+      steel.addColorStop(0, '#ffffff'); steel.addColorStop(1, '#93a4bd');
+      for (const px of [-13, 5]) {
+        g.strokeStyle = '#2a0610'; g.lineWidth = 1.5; g.strokeRect(px, -13, 8, 7);
+        g.fillStyle = steel; g.fillRect(px, -13, 8, 7);
+      }
+      g.strokeStyle = '#ffffff99'; g.lineWidth = 2; g.lineCap = 'round'; // shine
+      g.beginPath(); g.moveTo(-10, -3); g.lineTo(-10, 1); g.arc(0, 1, 10, Math.PI, Math.PI * 0.62, true); g.stroke();
+      g.strokeStyle = '#d6fcff'; g.lineWidth = 1.3; // sparks, flickering in turn
+      for (let i = 0; i < 2; i++) {
+        const t = (clock * 1.8 + i / 2) % 1, top = -15 - t * 6, half = 9 - t * 3;
+        g.globalAlpha = 1 - t;
+        g.beginPath(); g.moveTo(-half, top); g.lineTo(-half / 3, top - 3); g.lineTo(half / 3, top + 1); g.lineTo(half, top - 2); g.stroke();
+      }
+      g.restore(); // also puts the alpha back
+    }
+
+    // The magnet at work: lightning to everything it has caught, and in a berry flight
+    // a humming field around the hero with waves closing in and bolts circling.
+    function magnetField(game, sy, x, y) {
+      const caught = game.coins.filter((c) => !c.taken && c.pulled !== undefined);
+      if (!caught.length && !game.magnetOn) return;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
+      const bolt = (x0, y0, x1, y1, seed, jag) => {
+        const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, tick = Math.floor(clock * 24);
+        g.beginPath(); g.moveTo(x0, y0);
+        for (let i = 1; i < 6; i++) {
+          const off = (hash(seed + i, tick) - 0.5) * jag * 2;
+          g.lineTo(x0 + dx * i / 6 - dy / len * off, y0 + dy * i / 6 + dx / len * off);
+        }
+        g.lineTo(x1, y1); g.stroke();
+      };
+      caught.slice(0, 14).forEach((c, i) => {
+        const cx = WALL + c.x, cy = sy(c.y);
+        g.strokeStyle = '#2fbfff'; g.globalAlpha = 0.28; g.lineWidth = 6; bolt(x, y, cx, cy, i * 11, 11);
+        g.strokeStyle = '#e8feff'; g.globalAlpha = 0.85; g.lineWidth = 1.3; bolt(x, y, cx, cy, i * 11, 11);
+        light(cx, cy, 16, '#7ff3ff', 0.8);
+      });
+      if (game.magnetOn) {
+        light(x, y, 78 + Math.sin(clock * 9) * 8, '#38d8ff', 0.55);
+        for (let i = 0; i < 3; i++) { // waves closing in
+          const t = (clock * 1.5 + i / 3) % 1;
+          g.globalAlpha = t * 0.8; g.strokeStyle = i === 1 ? '#ff8fc8' : '#7ff3ff'; g.lineWidth = 1 + t * 3;
+          g.beginPath(); g.ellipse(x, y, 120 - t * 98, 100 - t * 80, 0, 0, TAU); g.stroke();
+        }
+        g.globalAlpha = 0.95; g.strokeStyle = '#d6fcff'; g.lineWidth = 1.6;
+        for (let i = 0; i < 4; i++) { // bolts circling the hero
+          const a = clock * 5 + i * TAU / 4;
+          bolt(x + Math.cos(a) * 34, y + Math.sin(a) * 30, x + Math.cos(a + 1.1) * 34, y + Math.sin(a + 1.1) * 30, i * 37, 7);
+        }
+        g.globalAlpha = 1;
+        g.translate(x, y - 56 + Math.sin(clock * 5) * 3); magnetIcon(0, 0); // the badge above
+      }
+      g.restore();
+    }
+
+    // A soft white cloud with little wings; (x, y) is its middle, s its size.
+    function cloudShape(x, y, s) {
+      g.save(); g.translate(x, y); g.scale(s, s);
+      const flap = Math.sin(clock * 9) * 3;
+      g.fillStyle = '#cfe6ff';
+      for (const side of [-1, 1]) {
+        g.beginPath(); g.moveTo(side * 16, -1);
+        g.quadraticCurveTo(side * 30, -14 - flap, side * 34, -6 - flap);
+        g.quadraticCurveTo(side * 28, -3 - flap / 2, side * 29, 1 - flap / 2);
+        g.quadraticCurveTo(side * 23, 0, side * 17, 6); g.fill();
+      }
+      const puffs = [[-13, 2, 8], [-4, -3, 11], [8, -1, 10], [15, 3, 7], [1, 4, 10]];
+      g.fillStyle = '#8fb8e8'; for (const [px, py, r] of puffs) oval(px, py + 2, r, r, '#8fb8e8');
+      for (const [px, py, r] of puffs) oval(px, py, r, r, '#ffffff');
+      oval(-6, -7, 4, 2.5, '#eaf6ff');
+      g.restore();
+    }
+
+    // Under the hero while riding; it blinks when the ride is about to end.
+    function cloudRide(game, x, y) {
+      if (!(game.cloud > 0)) return;
+      if (game.cloud < 1.5 && Math.sin(clock * 24) < -0.2) return;
+      light(x, y + 4, 52, '#bfe4ff', 0.7);
+      cloudShape(x, y + 4, 1.35);
+      g.fillStyle = '#0006'; g.fillRect(x - 22, y + 20, 44, 4); g.fillStyle = '#fff'; g.fillRect(x - 22, y + 20, 44 * game.cloud / Sim.CLOUD_TIME, 4);
+    }
+
+    // Every animal is drawn facing right, around (0, 0).
+    function critter(kind) {
+      const flap = Math.sin(clock * (kind === 'goose' || kind === 'owl' ? 10 : 18));
+      const shape = (color, ...pts) => { g.fillStyle = color; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); };
+      const eye = (x, y, r = 2, white = '#fff') => { oval(x, y, r, r, white); oval(x + r * 0.3, y, r * 0.55, r * 0.55, '#150a10'); };
+      if (kind === 'bat') {
+        g.fillStyle = '#2a1240'; g.strokeStyle = '#c9a0ff'; g.lineWidth = 1.2;
+        const f = flap * 9;
+        for (const side of [-1, 1]) {
+          g.beginPath(); g.moveTo(0, -3);
+          g.quadraticCurveTo(side * 14, -12 - f, side * 25, -f);
+          g.quadraticCurveTo(side * 17, -1 - f / 2, side * 15, 6 - f / 2);
+          g.quadraticCurveTo(side * 9, 1, 0, 6);
+          g.fill(); g.stroke();
+        }
+        g.beginPath(); g.ellipse(0, 1, 6, 8, 0, 0, TAU); g.fill(); g.stroke();
+        shape('#2a1240', -5, -4, -4, -12, -1, -6, 1, -6, 4, -12, 5, -4);
+        g.fillStyle = '#ff4040'; g.fillRect(-3.5, -2, 2, 2); g.fillRect(1.5, -2, 2, 2);
+      } else if (kind === 'owl') {
+        for (const s of [-1, 1]) shape('#6b4a32', s * 8, -5, s * 29, -9 - flap * 9, s * 24, -1 - flap * 6, s * 27, 3 - flap * 5, s * 8, 8);
+        oval(0, 1, 12, 15, '#8a6242'); oval(0, 6, 8, 9, '#e9d3a8');
+        shape('#6b4a32', -11, -8, -10, -19, -3, -12); shape('#6b4a32', 11, -8, 10, -19, 3, -12);
+        eye(-5, -5, 5, '#ffd23a'); eye(5, -5, 5, '#ffd23a'); shape('#e8871e', -2, -1, 2, -1, 0, 4);
+      } else if (kind === 'moth') {
+        const w = 0.55 + Math.abs(flap) * 0.45;
+        for (const s of [-1, 1]) {
+          oval(s * 11 * w, -5, 12 * w, 9, '#d9d2c2'); oval(s * 8 * w, 6, 8 * w, 6, '#b7ab97');
+          oval(s * 12 * w, -5, 3 * w, 3, '#6a5570');
+          g.strokeStyle = '#f2ecdd'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -7); g.quadraticCurveTo(s * 3, -17, s * 9, -18); g.stroke();
+        }
+        oval(0, 1, 3.5, 10, '#7a6a58'); eye(-2, -7, 1.6); eye(2, -7, 1.6);
+      } else if (kind === 'swallow') {
+        shape('#1c3f8f', -8, -2, -26, -8, -18, 0, -26, 8, -8, 3);
+        shape('#2a5fc4', 4, -2, -10, -18 - flap * 6, -5, -1);
+        oval(0, 0, 13, 6, '#2a5fc4'); oval(3, 3, 9, 3.5, '#fff3e0'); oval(10, -1, 5, 5, '#2a5fc4');
+        oval(11, 2, 3, 2, '#d9462e'); shape('#2b2b33', 14, -2, 20, 0, 14, 1); eye(11, -2, 1.7);
+        shape('#1c3f8f', 2, 1, -12, 12 + flap * 7, -4, 2);
+      } else if (kind === 'goose') {
+        shape('#cfd6e0', 4, -3, -8, -22 - flap * 8, -12, -1);
+        oval(-3, 3, 15, 9, '#f4f7fb'); shape('#f4f7fb', -15, 0, -25, -4, -16, 7);
+        g.strokeStyle = '#f4f7fb'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(7, 2); g.quadraticCurveTo(16, 0, 17, -10); g.stroke();
+        oval(19, -12, 5.5, 4.5, '#f4f7fb'); shape('#ff9b1a', 23, -14, 31, -10, 23, -9); eye(20, -13, 1.6);
+        shape('#e3e8f0', 2, 2, -10, -14 + flap * 16, -14, 5);
+      } else if (kind === 'butterfly') {
+        const w = 0.3 + Math.abs(Math.sin(clock * 9)) * 0.7;
+        for (const s of [-1, 1]) {
+          oval(s * 11 * w, -7, 13 * w, 11, '#2a1030'); oval(s * 11 * w, -7, 11 * w, 9, '#ff5fb0');
+          oval(s * 8 * w, 7, 9 * w, 8, '#2a1030'); oval(s * 8 * w, 7, 7 * w, 6, '#ffb02e');
+          oval(s * 13 * w, -9, 3.5 * w, 3, '#fff');
+          g.strokeStyle = '#2a1030'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -8); g.lineTo(s * 6, -18); g.stroke();
+          oval(s * 6, -18, 1.6, 1.6, '#2a1030');
+        }
+        oval(0, 1, 3, 11, '#2a1030');
+      } else if (kind === 'bee') {
+        g.globalAlpha *= 0.75; oval(-3, -10 - flap * 2, 6, 8, '#dff6ff'); oval(5, -9 + flap * 2, 5, 7, '#dff6ff'); g.globalAlpha = 1;
+        shape('#2b1a08', -12, -1, -18, 1, -12, 3);
+        oval(-1, 1, 12, 9, '#ffc81e');
+        g.fillStyle = '#2b1a08'; g.fillRect(-7, -6, 3.5, 14); g.fillRect(0, -8, 3.5, 18);
+        oval(10, 0, 6, 6, '#2b1a08'); eye(11, -1, 2.4);
+      } else if (kind === 'hawk') {
+        shape('#5a2f14', 2, -3, -8, -20 - flap * 8, -16, -17 - flap * 7, -12, -1);
+        shape('#7a4320', -10, -2, -25, -6, -23, 7, -10, 4);
+        oval(0, 1, 14, 8, '#8c4f24'); oval(3, 4, 9, 4.5, '#f0d9ae'); oval(13, -3, 6.5, 6, '#8c4f24');
+        shape('#ffc22e', 17, -6, 24, -3, 22, 2, 18, -1); eye(14, -4, 2.2, '#ffd23a');
+        shape('#6b3a1a', 4, 1, -9, 6 + flap * 14, -18, 3 + flap * 12, -9, -1);
+      } else { // dragonfly
+        g.globalAlpha *= 0.7;
+        for (const [x, s] of [[2, -1], [-5, -1], [2, 1], [-5, 1]]) oval(x, s * (8 + flap * 2), 4, 10, '#bff4ff');
+        g.globalAlpha = 1;
+        for (let i = 0; i < 6; i++) oval(-6 - i * 4, 1, 2.8, 2.8 - i * 0.25, i % 2 ? '#0f8f8a' : '#27d9c0');
+        oval(1, 0, 7, 5, '#19b8a8'); oval(9, -1, 5, 5, '#0f6f78'); eye(11, -3, 2.8, '#9dffb0');
+      }
     }
 
     function bats(game, sy) {
       for (const q of game.bats) {
-        const y = sy(q.y);
+        const y = sy(q.y), kind = q.kind || 'bat';
         if (q.warn > 0) { // where it is about to come from
-          if (Math.sin(clock * 20) > -0.3) text('!', WALL + (q.vx > 0 ? 14 : WIDTH - 14), y + 8, 24, '#d9b8ff');
+          if (Math.sin(clock * 20) > -0.3) text('!', WALL + (q.vx > 0 ? 14 : WIDTH - 14), y + 8, 24, CRITTER[kind]);
           continue;
         }
-        const x = WALL + q.x, flap = Math.sin(clock * 18) * 9;
-        light(x, y, 30, '#9a4dff', 0.8);
-        g.fillStyle = '#2a1240'; g.strokeStyle = '#c9a0ff'; g.lineWidth = 1.2;
-        for (const side of [-1, 1]) {
-          g.beginPath(); g.moveTo(x, y - 3);
-          g.quadraticCurveTo(x + side * 14, y - 12 - flap, x + side * 25, y - flap);
-          g.quadraticCurveTo(x + side * 17, y - 1 - flap / 2, x + side * 15, y + 6 - flap / 2);
-          g.quadraticCurveTo(x + side * 9, y + 1, x, y + 6);
-          g.fill(); g.stroke();
-        }
-        g.beginPath(); g.ellipse(x, y + 1, 6, 8, 0, 0, TAU); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(x - 5, y - 4); g.lineTo(x - 4, y - 12); g.lineTo(x - 1, y - 6); g.lineTo(x + 1, y - 6); g.lineTo(x + 4, y - 12); g.lineTo(x + 5, y - 4); g.fill();
-        g.fillStyle = '#ff4040'; g.fillRect(x - 3.5, y - 2, 2, 2); g.fillRect(x + 1.5, y - 2, 2, 2);
+        const x = WALL + q.x;
+        light(x, y, 30, CRITTER[kind], 0.55);
+        g.save(); g.translate(x, y); g.scale(q.vx < 0 ? -1 : 1, 1); critter(kind); g.restore();
       }
     }
 
@@ -521,6 +685,11 @@
         if (c.kind === 'magnet') {
           light(x, y, 34, '#7ff3ff', 0.9);
           magnetIcon(x, y);
+          continue;
+        }
+        if (c.kind === 'cloud') {
+          light(x, y, 40, '#bfe4ff', 0.95);
+          cloudShape(x, y, 0.8);
           continue;
         }
         if (c.kind === 'berry') {
@@ -659,11 +828,27 @@
       const b = game.boss;
       if (!b) return;
       // the boss gathers light just before it attacks
+      if (b.wind) { // streaks of wind
+        g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.globalAlpha = 0.45 * Math.min(1, b.wind.t);
+        for (let i = 0; i < 26; i++) {
+          const way = Math.sign(b.wind.push), along = ((hash(i, 41) * WIDTH + clock * (380 + hash(i, 42) * 220) * way) % WIDTH + WIDTH) % WIDTH;
+          const y = sy(b.floorY + 10 + hash(i, 43) * 440);
+          g.beginPath(); g.moveTo(WALL + along, y); g.lineTo(WALL + along - way * (20 + hash(i, 44) * 30), y); g.stroke();
+        }
+        g.globalAlpha = 1;
+      }
+      if (b.swoop && b.swoop.t < 0.9) { // the path he is about to take
+        const s = b.swoop, from = WIDTH / 2 - s.way * 180;
+        g.setLineDash([8, 9]); g.lineWidth = 3; g.strokeStyle = '#ff3a5a'; g.globalAlpha = 0.5 + 0.4 * Math.sin(clock * 18);
+        g.beginPath();
+        for (let x = 0; x <= 360; x += 12) { const at = from + s.way * x; g.lineTo(WALL + at, sy(b.floorY + 40 + 300 * Math.min(1, ((at - s.aim) / 190) ** 2))); }
+        g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      }
       art.boss(who, WALL + b.x, sy(b.y), b.t, bossHurt, 1 - b.hp / b.max, b.t > 1.8 ? Math.max(0, 1 - b.next / 0.55) : 0);
       if (bossRed > 0 && Math.sin(clock * 30) > -0.4) { light(WALL + b.x, sy(b.y), 120, '#ff1020', 1); light(WALL + b.x, sy(b.y), 60, '#ff1020', 1); }
       for (const h of b.hazards) {
         if (h.warn > 0) art.warning(who, h, WALL + h.x, sy(h.y), sy(b.floorY), clock);
-        else art.hazard(who, h, WALL + h.x, sy(h.y), clock);
+        else art.hazard(who, h, WALL + h.x, sy(h.y), clock, sy(b.floorY));
       }
       for (const q of b.shots) {
         const v = Math.hypot(q.vx, q.vy) || 1;
@@ -833,6 +1018,8 @@
 
       for (const q of ghosts) { g.globalAlpha = q.t * 2; body(WALL + q.x, sy(q.y), q.face, { grounded: false, vx: 0, vy: 0, x: q.x }, true); }
       g.globalAlpha = 1;
+      magnetField(game, sy, WALL + px, sy(py) - 16);
+      cloudRide(game, WALL + px, sy(py));
       hero(WALL + px, sy(py), game.player, game);
 
       g.save(); g.globalCompositeOperation = 'lighter';

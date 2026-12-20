@@ -41,6 +41,7 @@
   const COIN = { bronze: 10, silver: 25, gold: 150, ruby: 300, green: 350, blue: 400, violet: 450, diamond: 600 };
   // Gems and how often each turns up (out of 100 gems).
   const GEMS = [['ruby', 30], ['green', 24], ['blue', 20], ['violet', 16], ['diamond', 10]];
+  const CLOUD_TIME = 6; // seconds on the flying cloud
   const BERRIES_NEEDED = 3;
   const FLIGHT_FLOORS = 100, CHARGE_TIME = 0.9, CRUISE_TIME = 9;
   const BERRY_MAX = 6, MEGA_FLOORS = 300, MEGA_TIME = 15;
@@ -80,7 +81,7 @@
       dead: false,
       coins: [], coinScore: 0, bronze: 0, silver: 0, gold: 0,
       ruby: 0, green: 0, blue: 0, violet: 0, diamond: 0,
-      berries: 0, nextBerry: 6, nextMagnet: 25, nextChest: 14,
+      berries: 0, nextBerry: 6, nextMagnet: 80, nextCloud: 130, cloud: 0, magnetAt: -99, magnetOn: false, nextChest: 14,
       bats: [], batIn: 6, batRand: rng(seed ^ 0x5bd1e995), dazed: 0, keys: 0, lockNext: false, keyAt: Infinity,
       boost: null, pads: new Set(),
       boss: null, bossAt: BOSS_EVERY, bosses: 0,
@@ -121,7 +122,10 @@
       game.keyAt = null; // placed
     } else if (n >= game.nextMagnet) {
       addItem(game, (x0 + x0 + w) / 2, y + FLOATING, 'magnet');
-      game.nextMagnet = n + 50 + Math.floor(game.rand() * 40);
+      game.nextMagnet = n + 150 + Math.floor(game.rand() * 100);
+    } else if (n >= game.nextCloud) {
+      addItem(game, (x0 + x0 + w) / 2, y + FLOATING, 'cloud');
+      game.nextCloud = n + 220 + Math.floor(game.rand() * 120);
     } else if (n >= game.nextBerry) addBerry(game, plat);
     else addCoins(game, plat);
     return plat;
@@ -226,7 +230,7 @@
     game.boost = { t: 0, phase: 'charge', from: p.y, to: target * FLOOR_GAP + 48, target, mega, time: mega ? MEGA_TIME : CRUISE_TIME };
     p.grounded = false; p.cuttable = false; p.vy = 0;
     game.coyote = game.buffer = 0;
-    game.bats = []; // nothing gets in the way of a flight
+    game.bats = []; game.batIn = 0.2; // the ones about are left behind; new ones soon join the ride
     // A winding river of treasure along the flight path.
     const start = Math.floor(p.y / FLOOR_GAP);
     // Long, gentle swings that can be followed at flying speed, starting where you are.
@@ -236,7 +240,13 @@
       const kind = n % (mega ? 9 : 23) === 7 ? pickGem(game) : n % 17 === 0 ? 'gold' : n % 5 === 0 ? 'silver' : 'bronze';
       addItem(game, x, n * FLOOR_GAP + FLOATING, (n - start) % 40 === 30 ? 'berry' : kind);
     }
+    // A magnet rides the river of every mega flight, and of one short flight in four.
+    if (mega || game.rand() < 0.25) {
+      const early = game.coins.find((c) => !c.taken && c.y > p.y + FLOOR_GAP * 20);
+      if (early) early.kind = 'magnet';
+    }
     game.events.push({ type: 'charge', x: p.x, y: p.y, mega });
+    game.magnetOn = game.time - game.magnetAt < 5; // a fresh magnet comes along
   }
 
   // Berries and keys that you only just miss drift into your hands.
@@ -277,7 +287,7 @@
     const reach = game.boost ? 30 : game.P.grab;
     // keys matter, so they are easy to catch: a wide, tall grab
     for (const c of game.coins) {
-      const extra = c.kind === 'key' || c.kind === 'berry' || c.kind === 'magnet' ? 24 : 0;
+      const extra = c.kind === 'key' || c.kind === 'berry' || c.kind === 'magnet' || c.kind === 'cloud' ? 24 : 0;
       if (c.taken || c.delay > 0 || c.y < lo - extra || c.y > hi + extra || Math.abs(c.x - p.x) > reach + extra) continue;
       take(game, c);
     }
@@ -286,6 +296,7 @@
   function take(game, c) {
     c.taken = true;
     if (c.kind === 'magnet') return pull(game);
+    if (c.kind === 'cloud') return mount(game);
     if (c.kind === 'berry') {
       game.berries++;
       game.events.push({ type: 'berry', count: game.berries, x: c.x, y: c.y });
@@ -301,48 +312,128 @@
   }
 
   // The magnet works at once and is never carried: everything on the screen flies to you.
-  function pull(game) {
+  // In a berry flight it stays on to the end, catching whatever comes into view.
+  function sweep(game) {
     for (const c of game.coins) {
-      if (c.taken || c.kind === 'magnet' || c.y < game.camY - 60 || c.y > game.camY + VIEW_H * 1.25) continue;
+      if (c.taken || c.pulled !== undefined || c.kind === 'magnet' || c.kind === 'cloud' || c.y < game.camY - 60 || c.y > game.camY + VIEW_H * 1.25) continue;
       c.pulled = 0; c.loose = false; c.delay = 0;
     }
+  }
+
+  function pull(game) {
+    game.magnetAt = game.time;
+    if (game.boost) game.magnetOn = true;
+    sweep(game);
     game.events.push({ type: 'magnet', x: game.player.x, y: game.player.y + 16 });
   }
 
   function pullStep(game, dt) {
     const p = game.player;
+    if (game.magnetOn) sweep(game);
+    const chase = game.boost ? Math.abs(p.vy) : 0; // keep up with a flying hero
     for (const c of game.coins) {
       if (c.taken || c.pulled === undefined) continue;
       c.pulled += dt;
-      const dx = p.x - c.x, dy = p.y + 16 - c.y, far = Math.hypot(dx, dy), go = (250 + 2200 * c.pulled) * dt;
+      const dx = p.x - c.x, dy = p.y + 16 - c.y, far = Math.hypot(dx, dy), go = (250 + chase + 2200 * c.pulled) * dt;
       if (far <= go + 16) take(game, c);
       else { c.x += dx / far * go; c.y += dy / far * go; }
     }
   }
 
-  // Now and then a bat crosses your way. Touching it knocks you back down.
+  // Now and then an animal crosses your way. Touching it knocks you back down.
+  // Each world has three of its own: speed range, height as it goes, and reach.
+  const ANIMALS = {
+    bat: { speed: [100, 160], reach: 19, bob: (t) => Math.sin(t * 5) * 14 },
+    owl: { speed: [70, 100], reach: 22, bob: (t) => -55 * Math.abs(Math.sin(t * 1.5)) },
+    moth: { speed: [60, 90], reach: 18, bob: (t) => Math.sin(t * 9) * 10 + Math.sin(t * 4) * 22 },
+    swallow: { speed: [190, 240], reach: 17, bob: (t) => Math.sin(t * 2) * 6 },
+    goose: { speed: [80, 110], reach: 23, bob: (t) => Math.sin(t * 2) * 5 },
+    butterfly: { speed: [55, 80], reach: 20, bob: (t) => Math.sin(t * 2.5) * 45 },
+    bee: { speed: [110, 140], reach: 15, bob: (t) => Math.sin(t * 14) * 8 + Math.sin(t * 3) * 12 },
+    hawk: { speed: [130, 170], reach: 21, bob: (t) => -75 * Math.sin(Math.min(t * 1.8, Math.PI)) },
+    dragonfly: { speed: [200, 250], reach: 17, bob: (t) => Math.sin(t * 6) * 4, darts: true }, // stop and go
+  };
+  const WILDLIFE = [['bat', 'owl', 'moth'], ['swallow', 'goose', 'butterfly'], ['bee', 'hawk', 'dragonfly']];
+  // One world every boss; past the third, they all come along.
+  const animalsAt = (floor) => WILDLIFE[Math.floor(floor / BOSS_EVERY)] || WILDLIFE.flat();
+
+  // In a berry flight they come thick and fast, keeping pace so that you can see and dodge them.
   function batStep(game, dt) {
-    const p = game.player;
+    const p = game.player, flying = !!game.boost;
     game.dazed = Math.max(0, game.dazed - dt);
-    if (game.highest >= 30 && (game.batIn -= dt) <= 0) {
+    if (flying ? game.boost.phase === 'cruise' && (game.batIn -= dt) <= 0 : game.highest >= 30 && (game.batIn -= dt) <= 0) {
       const side = game.batRand() < 0.5 ? -1 : 1;
       const y = p.y + 90 + game.batRand() * 170;
-      game.bats.push({ x: side < 0 ? 10 : WIDTH - 10, y, base: y, vx: -side * (100 + game.batRand() * 60), t: 0, warn: 0.9 });
-      game.batIn = 7 + game.batRand() * 7;
-      game.events.push({ type: 'bat' });
+      const here = animalsAt(game.highest), kind = here[Math.floor(game.batRand() * here.length)];
+      const [slow, fast] = ANIMALS[kind].speed;
+      const animal = { kind, x: side < 0 ? 10 : WIDTH - 10, y, base: y, vx: -side * (slow + game.batRand() * (fast - slow)), t: 0, warn: 0.9 };
+      if (flying) Object.assign(animal, { rel: 150 + game.batRand() * 110, vx: -side * (150 + game.batRand() * 100), warn: 0.4 });
+      game.bats.push(animal);
+      game.batIn = flying ? 0.55 + game.batRand() * 0.45 : 7 + game.batRand() * 7;
+      game.events.push({ type: 'bat', kind });
     }
     for (const q of game.bats) {
-      if (q.warn > 0) { q.warn -= dt; continue; }
-      q.t += dt; q.x += q.vx * dt; q.y = q.base + Math.sin(q.t * 5) * 14;
+      if (q.rel !== undefined) q.base = p.y + q.rel; // sweeping down past a flying hero
+      if (q.warn > 0) { q.warn -= dt; q.y = q.base; continue; }
+      if (q.rel !== undefined) q.rel -= 130 * dt;
+      const a = ANIMALS[q.kind] || ANIMALS.bat;
+      q.t += dt; q.y = q.base + a.bob(q.t);
+      if (!a.darts || q.t % 1.2 < 0.65) q.x += q.vx * dt;
       const dy = q.y - Math.max(p.y + 8, Math.min(p.y + 24, q.y));
-      if (game.dazed > 0 || Math.hypot(q.x - p.x, dy) >= 19) continue;
-      if (p.grounded) p.y -= 1; // off the ledge you were standing on
-      p.vy = -460; p.vx = Math.sign(q.vx) * 240; p.grounded = false; p.cuttable = false;
-      game.coyote = game.buffer = 0; game.dazed = 1.2;
-      endCombo(game);
-      game.events.push({ type: 'batHit', x: p.x, y: p.y + 16 });
+      // Up on the cloud nothing can touch you.
+      if (game.cloud > 0 || game.dazed > 0 || Math.hypot(q.x - p.x, dy) >= a.reach) continue;
+      game.dazed = 1.2;
+      if (flying) p.vx = Math.sign(q.vx) * 460; // the flight goes on, but you are shoved aside
+      else {
+        if (p.grounded) p.y -= 1; // off the ledge you were standing on
+        p.vy = -460; p.vx = Math.sign(q.vx) * 240; p.grounded = false; p.cuttable = false;
+        game.coyote = game.buffer = 0;
+        endCombo(game);
+      }
+      game.events.push({ type: 'batHit', kind: q.kind || 'bat', x: p.x, y: p.y + 16 });
     }
-    game.bats = game.bats.filter((q) => q.x > -30 && q.x < WIDTH + 30 && q.y > game.camY - 60);
+    game.bats = game.bats.filter((q) => q.x > -30 && q.x < WIDTH + 30 && q.y > game.camY - 120);
+  }
+
+  // ---- the flying cloud: a short while to go wherever you like ----
+  function mount(game) {
+    game.cloud = CLOUD_TIME;
+    const p = game.player;
+    p.vx *= 0.3; p.vy = 0; p.grounded = false; p.cuttable = false;
+    game.coyote = game.buffer = 0;
+    endCombo(game);
+    game.events.push({ type: 'cloud', x: p.x, y: p.y });
+  }
+
+  function dismount(game) {
+    const p = game.player;
+    game.cloud = 0;
+    game.lastLanded = Math.max(0, Math.floor(p.y / FLOOR_GAP)); // the ride does not count as a combo
+    game.freeLanding = true;
+    game.airJumps = game.P.airJumps;
+    p.vy = 420; // a parting hop, time to find a ledge
+    game.events.push({ type: 'cloudEnd', x: p.x, y: p.y });
+  }
+
+  function ride(game, input, dt) {
+    const p = game.player, prevY = p.y;
+    game.jumpWas = input.jump; game.berryWas = !!input.berry;
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const lift = (input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    if (dir) p.face = dir;
+    p.vx = approach(p.vx, dir * 320, 1800 * dt);
+    p.vy = approach(p.vy, lift * 330, 1800 * dt);
+    p.x = Math.max(HALF_W, Math.min(WIDTH - HALF_W, p.x + p.vx * dt));
+    p.y = Math.max(game.camY + 90, p.y + p.vy * dt); // never off the bottom of the view
+    const over = p.y - (game.camY + VIEW_H * 0.55);
+    if (over > 0) game.camY += over * Math.min(1, 9 * dt); // and the dark waits
+    ensurePlatforms(game, game.camY + VIEW_H * 1.7);
+    collect(game, prevY);
+    batStep(game, dt);
+    attract(game, dt);
+    nearChests(game);
+    game.cloud -= dt;
+    if (game.cloud <= 0 || p.y >= game.bossAt * FLOOR_GAP) dismount(game);
   }
 
   // A chest struck from above flings its hoard up the tower; each piece stops at a random place.
@@ -393,6 +484,7 @@
     if (b.t < 1.8 || b.dive) return; // the boss is still on its way in: the berries are kept
     game.berries -= BERRIES_NEEDED;
     b.dive = { t: 0, x: p.x, y: p.y };
+    delete b.swoop; delete b.wind;
     p.vx = p.vy = 0; p.grounded = false; p.cuttable = false;
     game.coyote = game.buffer = 0;
     game.events.push({ type: 'strike', x: p.x, y: p.y + 16 });
@@ -450,12 +542,15 @@
     ensurePlatforms(game, p.y + VIEW_H * 2);
     magnet(game, dt);
     collect(game, prevY);
+    batStep(game, dt);
     const over = p.y - (game.camY + VIEW_H * 0.42);
     if (over > 0) game.camY += over * Math.min(1, 24 * dt);
     if (b.phase !== 'charge' && b.t >= b.time) {
       game.lastLanded = b.target; // the ride itself does not count as a combo
       game.freeLanding = true;
       game.boost = null;
+      game.magnetOn = false;
+      game.bats = []; game.batIn = 6; // the landing is clear
       p.vy = 0;
       game.airJumps = game.P.airJumps;
       game.coins = game.coins.filter((c) => !c.taken && c.y > game.camY - 200);
@@ -469,7 +564,7 @@
     game.bats = [];
     ensurePlatforms(game, floorY + VIEW_H);
     const hp = game.P.bossHealth + game.bosses * 12;
-    game.boss = { floorY, t: 0, hp, max: hp, hearts: game.P.bossHearts, full: game.P.bossHearts, safe: 0, x: WIDTH / 2, y: floorY + 640, next: 2.2, wave: 0, cool: 0, hazards: [], shots: [] };
+    game.boss = { kind: bossKind(floorY / FLOOR_GAP), floorY, t: 0, hp, max: hp, hearts: game.P.bossHearts, full: game.P.bossHearts, safe: 0, x: WIDTH / 2, y: floorY + 640, next: 2.2, wave: 0, cool: 0, hazards: [], shots: [] };
     game.boost = null;
     game.events.push({ type: 'bossStart' });
   }
@@ -485,25 +580,182 @@
     startBoss(game);
   }
 
-  // Three attacks in turn: aimed orbs, falling stones with a warning, a roller along the floor.
-  function attack(game) {
-    const b = game.boss, p = game.player, kind = b.wave++ % 3, anger = 1 - b.hp / b.max;
-    if (kind === 0) {
-      const aim = Math.atan2(p.y + 16 - b.y, p.x - b.x), speed = (190 + anger * 90) * game.P.bossAim;
-      for (const off of anger > 0.5 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.32, 0, 0.32]) {
-        b.hazards.push({ kind: 'orb', x: b.x, y: b.y, vx: Math.cos(aim + off) * speed, vy: Math.sin(aim + off) * speed, r: 9, warn: 0 });
+  // Every boss shares three attacks, each with a few variations, and has two moves of its own.
+  const BOSS_MOVES = {
+    pip: ['nightRing', 'shadows'], // the Night Warden
+    lyra: ['lightning', 'gale'], // the Storm Crow
+    nutmeg: ['swoop', 'acorns'], // the Old Owl
+  };
+  const MOVE_NAMES = { nightRing: 'RING OF NIGHT', shadows: 'HUNGRY SHADOWS', lightning: 'LIGHTNING', gale: 'GALE', swoop: 'SWOOP', acorns: 'ACORN STORM' };
+  const SLOW = 0.85; // everything thrown is a little slower than the tuned speed
+  // With all three beaten, the next one has learnt every trick.
+  const bossKind = (floor) => (floor < BOSS_EVERY * 4 ? ['pip', 'lyra', 'nutmeg'][Math.max(0, Math.floor(floor / BOSS_EVERY) - 1)] : 'trio');
+
+  const throwOrb = (b, x, y, angle, speed, more) => b.hazards.push({ kind: 'orb', x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r: 8, warn: 0, ...more });
+  const dropRock = (game, x, warn, speed) => game.boss.hazards.push({ kind: 'rock', x, y: game.boss.floorY + 570, vx: 0, vy: -speed, r: 12, warn });
+  const sendRoller = (b, side, warn, speed, hop) => b.hazards.push({ kind: 'roller', x: side > 0 ? 14 : WIDTH - 14, y: b.floorY + 13, vx: side * speed, vy: 0, r: 13, warn, hop, age: 0 });
+
+  const MOVES = {
+    orbs(game, anger, pace) {
+      const b = game.boss, p = game.player, aim = Math.atan2(p.y + 16 - b.y, p.x - b.x), speed = (190 + anger * 80) * pace;
+      const style = Math.floor(game.rand() * 3);
+      if (style === 0) { // a fan
+        for (const off of anger > 0.5 ? [-0.6, -0.3, 0, 0.3, 0.6] : [-0.34, 0, 0.34]) throwOrb(b, b.x, b.y, aim + off, speed);
+      } else if (style === 1) { // a stream, one after another, each a little to the side
+        for (let i = 0; i < 4 + Math.round(anger * 2); i++) throwOrb(b, b.x, b.y, aim + (game.rand() - 0.5) * 0.5, speed * 1.1, { warn: i * 0.18 });
+      } else { // a burst in every direction
+        const n = 9 + Math.round(anger * 3), turn = game.rand();
+        for (let i = 0; i < n; i++) throwOrb(b, b.x, b.y, (i + turn) / n * Math.PI * 2, speed * 0.75);
       }
-    } else if (kind === 1) {
-      const count = 4 + Math.round(anger * 3);
-      for (let i = 0; i < count; i++) {
-        const x = i === 0 ? p.x : 20 + game.rand() * (WIDTH - 40);
-        b.hazards.push({ kind: 'rock', x, y: b.floorY + 570, vx: 0, vy: -(250 + anger * 110) * game.P.bossAim, r: 12, warn: 0.75 + i * 0.12 });
+    },
+    rocks(game, anger, pace) {
+      const p = game.player, speed = (240 + anger * 100) * pace, count = 4 + Math.round(anger * 2);
+      const style = Math.floor(game.rand() * 3);
+      if (style === 0) { // scattered, the first one on your head
+        for (let i = 0; i < count; i++) dropRock(game, i === 0 ? p.x : 20 + game.rand() * (WIDTH - 40), 0.75 + i * 0.12, speed);
+      } else if (style === 1) { // a curtain sweeping across, with one hole in it
+        const from = game.rand() < 0.5 ? 1 : -1, hole = 1 + Math.floor(game.rand() * 5);
+        for (let i = 0; i < 7; i++) if (i !== hole) dropRock(game, WIDTH / 2 + from * (i - 3) * 55, 0.8 + i * 0.16, speed);
+      } else { // two that close in on you, then one in the middle
+        for (const [dx, late] of [[-80, 0], [80, 0], [-40, 0.35], [40, 0.35], [0, 0.7]]) dropRock(game, Math.max(16, Math.min(WIDTH - 16, p.x + dx)), 0.75 + late, speed);
       }
-    } else {
-      const side = p.x > WIDTH / 2 ? -1 : 1;
-      b.hazards.push({ kind: 'roller', x: side > 0 ? 14 : WIDTH - 14, y: b.floorY + 13, vx: side * (170 + anger * 100) * game.P.bossAim, vy: 0, r: 13, warn: 0.7 });
+    },
+    roller(game, anger, pace) {
+      const b = game.boss, side = game.player.x > WIDTH / 2 ? -1 : 1, speed = (160 + anger * 90) * pace;
+      const style = Math.floor(game.rand() * 3);
+      sendRoller(b, side, 0.75, speed, style === 1 ? 70 : 0); // 1: it hops
+      if (style === 2) sendRoller(b, side, 1.6, speed * 1.15, 0); // two in a row
+    },
+
+    nightRing(game, anger, pace) { // orbs gather around you and close in; the way out is the gap
+      const b = game.boss, p = game.player, n = 14, radius = 140, speed = (105 + anger * 40) * pace;
+      const gap = 2 + Math.floor(game.rand() * 3); // always somewhere above, where you can jump to
+      for (let i = 0; i < n; i++) {
+        if (i >= gap && i < gap + 3) continue;
+        const a = i / n * Math.PI * 2;
+        throwOrb(b, p.x + Math.cos(a) * radius, p.y + 16 + Math.sin(a) * radius, a + Math.PI, speed, { warn: 0.9, life: radius / speed + 0.15, ring: true });
+      }
+    },
+    shadows(game, anger, pace) { // slow ones that hunt you, and tire after a while
+      const b = game.boss;
+      for (const dx of anger > 0.5 ? [-90, 0, 90] : [-70, 70]) {
+        throwOrb(b, b.x + dx, b.y - 20, -Math.PI / 2, 60, { warn: 0.5, life: 3.4, hunt: (125 + anger * 40) * pace, r: 11 });
+      }
+    },
+    lightning(game, anger) { // marked columns, then the whole column burns at once
+      const b = game.boss, p = game.player;
+      for (let i = 0; i < 3 + Math.round(anger * 2); i++) {
+        const x = i === 0 ? p.x : 25 + game.rand() * (WIDTH - 50);
+        b.hazards.push({ kind: 'bolt', x, y: b.floorY, vx: 0, vy: 0, r: 13, warn: 0.9 + i * 0.28, life: 0.22 });
+      }
+    },
+    gale(game, anger, pace) { // the wind shoves you sideways while feathers drift down
+      const b = game.boss, way = game.rand() < 0.5 ? -1 : 1;
+      b.wind = { push: way * (95 + anger * 50), t: 2.6 };
+      for (let i = 0; i < 7 + Math.round(anger * 3); i++) {
+        b.hazards.push({ kind: 'feather', x: 20 + game.rand() * (WIDTH - 40), y: b.floorY + 430 + game.rand() * 60, vx: way * 25, vy: -(95 + game.rand() * 45) * pace, r: 9, warn: i * 0.2, age: game.rand() * 6 });
+      }
+    },
+    swoop(game) { // the boss himself dives through the arena, lowest where you were standing
+      const b = game.boss, p = game.player, way = p.x > WIDTH / 2 ? 1 : -1;
+      b.swoop = { t: 0, way, aim: p.x, fromX: b.x, fromY: b.y };
+    },
+    acorns(game, anger, pace) { // they bounce off the floor and the walls
+      const b = game.boss;
+      for (let i = 0; i < 3 + Math.round(anger * 2); i++) {
+        b.hazards.push({ kind: 'acorn', x: b.x, y: b.y - 20, vx: (i % 2 ? 1 : -1) * (60 + game.rand() * 110) * pace, vy: 40 + game.rand() * 120, r: 10, warn: i * 0.22, bounces: 3 });
+      }
+    },
+  };
+
+  // Shared and own moves take turns; the shared one is drawn by lot, never the same twice running.
+  function attack(game, forced) {
+    const b = game.boss, anger = 1 - b.hp / b.max, turn = b.wave++;
+    const own = b.kind === 'trio' ? Object.values(BOSS_MOVES).flat() : BOSS_MOVES[b.kind];
+    let move = forced;
+    if (!move && turn % 2) move = own[(turn >> 1) % own.length];
+    if (!move) {
+      const shared = ['orbs', 'rocks', 'roller'].filter((m) => m !== b.last);
+      move = b.last = turn ? shared[Math.floor(game.rand() * shared.length)] : 'orbs';
     }
-    game.events.push({ type: 'throw', attack: kind });
+    MOVES[move](game, anger, game.P.bossAim * SLOW);
+    // Now and then something extra, to keep it untidy.
+    if (!forced && turn > 1 && game.rand() < 0.2 + anger * 0.3) {
+      if (game.rand() < 0.5) dropRock(game, 20 + game.rand() * (WIDTH - 40), 1.2, 230 * SLOW);
+      else throwOrb(b, b.x, b.y, -Math.PI / 2 + (game.rand() - 0.5) * 1.4, 150 * SLOW, { warn: 0.6 });
+    }
+    game.events.push({ type: 'throw', attack: move, name: MOVE_NAMES[move] });
+  }
+
+  // Where the boss is during a swoop: off to one side, down through the arena, and back up.
+  function swoopStep(game, dt) {
+    const b = game.boss, s = b.swoop, x = b.x, y = b.y, WARN = 0.9, DIVE = 1.5, BACK = 0.6;
+    const smooth01 = (u) => u * u * (3 - 2 * u);
+    const startX = WIDTH / 2 - s.way * 180, high = b.floorY + 340, low = b.floorY + 40;
+    const height = (at) => low + (high - low) * Math.min(1, ((at - s.aim) / 190) ** 2);
+    s.t += dt;
+    if (s.t < WARN) {
+      const u = smooth01(s.t / WARN);
+      b.x = s.fromX + (startX - s.fromX) * u; b.y = s.fromY + (height(startX) - s.fromY) * u;
+    } else if (s.t < WARN + DIVE) {
+      b.x = startX + s.way * 360 * (s.t - WARN) / DIVE; b.y = height(b.x);
+    } else if (s.t < WARN + DIVE + BACK) {
+      const u = smooth01((s.t - WARN - DIVE) / BACK), endX = startX + s.way * 360;
+      b.x = endX + (x - endX) * u; b.y = height(endX) + (y - height(endX)) * u;
+    } else delete b.swoop;
+  }
+
+  function hurt(game, fromX) {
+    const b = game.boss, p = game.player;
+    b.hearts--; b.safe = 2.1;
+    p.vy = 380; p.vx = (p.x < fromX ? -1 : 1) * 220; p.grounded = false; p.cuttable = false;
+    game.events.push({ type: 'hurt', x: p.x, y: p.y + 16 });
+  }
+
+  function hazardStep(game, dt) {
+    const b = game.boss, p = game.player;
+    if (b.wind) {
+      p.x = Math.max(HALF_W, Math.min(WIDTH - HALF_W, p.x + b.wind.push * dt));
+      if ((b.wind.t -= dt) <= 0) delete b.wind;
+    }
+    for (const h of b.hazards) {
+      if (h.warn > 0) {
+        h.warn -= dt;
+        if (h.warn <= 0 && h.kind === 'bolt') game.events.push({ type: 'zap', x: h.x, y: b.floorY });
+        continue;
+      }
+      if (h.life !== undefined && (h.life -= dt) <= 0) { h.gone = true; continue; }
+      if (h.hunt) { // turns towards you, slowly enough to be led astray
+        const a = Math.atan2(p.y + 16 - h.y, p.x - h.x);
+        h.vx = approach(h.vx, Math.cos(a) * h.hunt, 260 * dt); h.vy = approach(h.vy, Math.sin(a) * h.hunt, 260 * dt);
+      }
+      if (h.kind === 'acorn') h.vy -= 620 * dt;
+      h.x += h.vx * dt; h.y += h.vy * dt;
+      if (h.kind === 'feather') h.x += Math.sin((h.age += dt) * 3) * 55 * dt;
+      if (h.hop) h.y = b.floorY + 13 + Math.abs(Math.sin((h.age += dt) * 4.5)) * h.hop;
+      if (h.kind === 'acorn') {
+        if ((h.x < h.r && h.vx < 0) || (h.x > WIDTH - h.r && h.vx > 0)) h.vx = -h.vx;
+        if (h.y < b.floorY + h.r && h.vy < 0) {
+          if (h.bounces-- <= 0) { h.gone = true; continue; }
+          h.y = b.floorY + h.r; h.vy = 300;
+        }
+      }
+      if ((h.kind === 'rock' || h.kind === 'feather') && h.y <= b.floorY + 8) { // shatters on the floor
+        h.gone = true;
+        game.events.push({ type: 'smash', x: h.x, y: b.floorY + 4 });
+        continue;
+      }
+      // the hero is a short upright capsule; lightning fills its whole column
+      const dy = h.kind === 'bolt' ? 0 : h.y - Math.max(p.y + 8, Math.min(p.y + 24, h.y));
+      if (b.safe <= 0 && Math.hypot(h.x - p.x, dy) < h.r + 6) {
+        if (h.kind !== 'bolt') h.gone = true;
+        hurt(game, h.x);
+      }
+    }
+    if (b.swoop && b.safe <= 0 && b.swoop.t > 0.9 && Math.hypot(b.x - p.x, b.y - (p.y + 16)) < 36) hurt(game, b.x);
+    // Gone once it has left the arena for good (not while still gathering, or on its way in).
+    b.hazards = b.hazards.filter((h) => !h.gone && (h.warn > 0 || h.ring ||
+      (!(h.x < -30 && h.vx <= 0) && !(h.x > WIDTH + 30 && h.vx >= 0) && !(h.y < b.floorY - 30 && h.vy <= 0))));
   }
 
   function bossStep(game, input, dt) {
@@ -514,6 +766,7 @@
     const arrive = Math.min(b.t / 1.8, 1);
     b.x = WIDTH / 2 + Math.sin(b.t * 0.9) * 130 * arrive;
     b.y = b.floorY + 405 + (1 - arrive) * (1 - arrive) * 300 + Math.sin(b.t * 2.1) * 12;
+    if (b.swoop) swoopStep(game, dt);
 
     if (input.shoot && b.cool <= 0 && arrive >= 1) {
       const aim = Math.atan2(b.y - (p.y + 16), b.x - p.x);
@@ -521,7 +774,7 @@
       b.cool = game.P.shotPause;
       game.events.push({ type: 'shot' });
     }
-    if ((b.next -= dt) <= 0) {
+    if (!b.swoop && (b.next -= dt) <= 0) {
       attack(game);
       b.next = game.P.bossPause * (1 - (1 - b.hp / b.max) * 0.4);
     }
@@ -533,24 +786,7 @@
       }
     }
     b.shots = b.shots.filter((q) => !q.gone && q.y < b.floorY + 660 && q.x > -20 && q.x < WIDTH + 20);
-    for (const h of b.hazards) {
-      if (h.warn > 0) { h.warn -= dt; continue; }
-      h.x += h.vx * dt; h.y += h.vy * dt;
-      if (h.kind === 'rock' && h.y <= b.floorY + 8) { // shatters on the floor
-        h.gone = true;
-        game.events.push({ type: 'smash', x: h.x, y: b.floorY + 4 });
-        continue;
-      }
-      // the hero is a short upright capsule
-      const dy = h.y - Math.max(p.y + 8, Math.min(p.y + 24, h.y));
-      if (b.safe <= 0 && Math.hypot(h.x - p.x, dy) < h.r + 7) {
-        h.gone = true; b.hearts--; b.safe = 1.6;
-        p.vy = 380; p.vx = (p.x < h.x ? -1 : 1) * 220; p.grounded = false; p.cuttable = false;
-        game.events.push({ type: 'hurt', x: p.x, y: p.y + 16 });
-      }
-    }
-    b.hazards = b.hazards.filter((h) => !h.gone && h.x > -30 && h.x < WIDTH + 30 && h.y > b.floorY - 30);
-
+    hazardStep(game, dt);
     if (b.hearts <= 0) { game.dead = true; game.events.push({ type: 'die' }); }
     else if (b.hp <= 0) winBoss(game);
   }
@@ -587,6 +823,11 @@
     if (game.boost) return fly(game, input, dt);
     if (game.boss && game.boss.dive) return rush(game, input, dt);
 
+    if (game.cloud > 0) {
+      if (input.berry && !game.berryWas && game.berries >= BERRIES_NEEDED) { game.cloud = 0; game.berryWas = true; return launch(game); }
+      return ride(game, input, dt);
+    }
+
     const pressed = input.jump && !game.jumpWas;
     game.jumpWas = input.jump;
     game.buffer = pressed ? P.buffer : Math.max(0, game.buffer - dt);
@@ -615,6 +856,7 @@
     const berryPressed = input.berry && !game.berryWas;
     game.berryWas = !!input.berry;
     if (berryPressed && game.berries >= BERRIES_NEEDED) {
+      game.cloud = 0;
       if (!game.boss) return launch(game);
       strike(game);
     }
@@ -706,7 +948,7 @@
 
   function score(game) { return game.highest * 10 + game.bonus + game.coinScore; }
 
-  const api = { STRIKE, BERRY_MAX, MEGA_FLOORS, BOSS_EVERY, ARENA_FLOORS, HEARTS, BOSS_BONUS, practiceBoss, COIN, BERRIES_NEEDED, FLIGHT_FLOORS, CHARGE_TIME, CRUISE_TIME, FLOW_FLOORS, GEMS, flow, jumpBoost, DEFAULTS, WIDTH, VIEW_H, FLOOR_GAP, HALF_W, STEP, COMBO_TIME, createGame, ensurePlatforms, step, score };
+  const api = { BOSS_MOVES, MOVE_NAMES, bossKind, attack, CLOUD_TIME, ANIMALS, WILDLIFE, animalsAt, STRIKE, BERRY_MAX, MEGA_FLOORS, BOSS_EVERY, ARENA_FLOORS, HEARTS, BOSS_BONUS, practiceBoss, COIN, BERRIES_NEEDED, FLIGHT_FLOORS, CHARGE_TIME, CRUISE_TIME, FLOW_FLOORS, GEMS, flow, jumpBoost, DEFAULTS, WIDTH, VIEW_H, FLOOR_GAP, HALF_W, STEP, COMBO_TIME, createGame, ensurePlatforms, step, score };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Sim = api;
 })(this);

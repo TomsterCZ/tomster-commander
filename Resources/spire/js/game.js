@@ -46,6 +46,9 @@
     if (e.code === 'KeyM') Chip.toggleMusic();
     if (e.code === 'KeyT') document.getElementById('panel').classList.toggle('open');
     if (e.code === 'KeyF') fullscreen();
+    // In the Mac app Escape shuts the window; in a browser it pauses.
+    const app = window.webkit?.messageHandlers?.app;
+    if (e.code === 'Escape' && app) return app.postMessage('close');
     if (mode === 'title') {
       if (e.code === 'Enter' || e.code === 'Space' || KEYS.jump.includes(e.code)) begin();
       else if (e.code === 'KeyB') { begin(); Sim.practiceBoss(game); snapshot(); handleEvents(); }

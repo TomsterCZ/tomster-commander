@@ -11,8 +11,8 @@
       bands: ['THE MOONLIT KINGDOM', 'ABOVE THE PINES', 'THE AURORA ROAD', 'WHERE STARS SLEEP'], washes: [null, '#0f6a5a', '#3a1a8a', '#05102e'],
     },
     lyra: {
-      sky: ['#5a7fd6', '#a99be8', '#f4b8d0', '#ffe2b0'], top: '#ff9ec4', glow: '#ffd6ef', boss: 'THE STORM CROW',
-      bands: ['THE SKY KINGDOM', 'THE RAINBOW REACH', 'THE ROSE CLOUDS', 'THE SINGING HEIGHTS'], washes: [null, '#4fb6e8', '#e86aa8', '#4a3aa8'],
+      sky: ['#0b1a4a', '#1f3578', '#4a4a92', '#a8628e'], top: '#ff9ec4', glow: '#ffd6ef', boss: 'THE STORM CROW',
+      bands: ['THE SKY KINGDOM', 'THE RAINBOW REACH', 'THE ROSE CLOUDS', 'THE SINGING HEIGHTS'], washes: [null, '#0a6a86', '#7a2a6a', '#05082a'],
     },
     nutmeg: {
       sky: ['#1d5f7a', '#4fa59a', '#f2c46a', '#ffdf9a'], top: '#b8e05a', glow: '#ffc04a', boss: 'THE OLD OWL',
@@ -81,21 +81,27 @@
         (x, w) => { for (let px = -10; px < w + 20; px += 17) pine(x, px + hash(px) * 8, 660 + Math.sin(px * 0.02) * 18, 46 + hash(px, 3) * 62, '#0b0920'); x.fillStyle = '#0b0920'; x.fillRect(0, 650, w, 250); },
       ],
       lyra: [
-        (x, w) => {
-          ridge(x, w, 560, 170, 0.45, 3, '#a58fd4', '#fdeefa');
-          for (let i = 0; i < 7; i++) tower(x, w / 2 - 190 + i * 24 + hash(i) * 9, 520, 13, 42 + Math.sin(i * 0.5) * 55, '#f6ecfb', '#c48ad8', '#ffd98a');
+        (x, w) => { // the far city, pale against the dusk
+          const c = w / 2 - 40;
+          poly('#34407e', [[c - 150, 520], [c + 150, 520], [c + 92, 566], [c + 34, 556], [c + 4, 628], [c - 40, 566], [c - 104, 560]], x);
+          [[-118, 16, 62], [-84, 22, 108], [-46, 18, 84], [-6, 30, 156], [40, 20, 96], [76, 24, 122], [116, 15, 58]].forEach(([dx, tw, th]) => {
+            x.fillStyle = '#7d86c4'; x.fillRect(c + dx - tw / 2, 522 - th, tw, th);
+            x.fillStyle = '#99a3de'; x.fillRect(c + dx - tw / 2, 522 - th, tw * 0.4, th);
+            poly('#c3b4ee', [[c + dx - tw * 0.7, 522 - th], [c + dx, 522 - th - tw * 2], [c + dx + tw * 0.7, 522 - th]], x);
+            disc(c + dx, 522 - th - tw * 2, 2.4, '#ffe9a8', x);
+            for (let y = 522 - th + 10; y < 505; y += 21) if (hash(y, dx) > 0.4) { x.fillStyle = '#ffd98a'; x.fillRect(c + dx - 1.5, y, 3, 8); }
+          });
         },
-        (x, w) => {
-          ridge(x, w, 640, 110, 0.35, 9, '#7aa9a4');
-          for (let px = 0; px < w; px += 46) { // blossom trees
-            const y = 600 + Math.sin(px * 0.017) * 26 + hash(px) * 30;
-            line('#7a4a5a', 4, [[px, y + 40], [px + 3, y]], x);
-            for (let i = 0; i < 9; i++) disc(px + (hash(px, i) - 0.5) * 38, y - 6 + (hash(i, px) - 0.5) * 30, 9, ['#f7a8cc', '#ffc6de', '#e98bbd'][i % 3], x);
+        (x, w) => { // cloud sea
+          for (let px = -40; px < w + 60; px += 44) disc(px, 668 + hash(px) * 24, 42 + hash(px, 2) * 26, '#565596', x);
+          x.fillStyle = '#565596'; x.fillRect(0, 680, w, 220);
+        },
+        (x, w) => { // the nearer bank, its crests catching the last light
+          for (let px = -20; px < w + 60; px += 58) {
+            const y = 742 + hash(px, 5) * 26, r = 40 + hash(px, 7) * 30;
+            disc(px, y - 3, r, '#8a6aa6', x); disc(px, y + 2, r, '#343670', x);
           }
-        },
-        (x, w) => {
-          ridge(x, w, 700, 70, 0.3, 1, '#4f8a6c');
-          for (let i = 0; i < w / 3; i++) disc(hash(i, 1) * w, 655 + hash(i, 2) * 90, 1.6, ['#fff', '#ffd1ea', '#ffe27a'][i % 3], x);
+          x.fillStyle = '#343670'; x.fillRect(0, 752, w, 150);
         },
       ],
       nutmeg: [
@@ -130,12 +136,11 @@
     }
 
     function island(x, y, s, clock) {
-      poly('#7b5a86', [[x - 34 * s, y], [x + 34 * s, y], [x + 14 * s, y + 26 * s], [x + 2 * s, y + 40 * s], [x - 16 * s, y + 22 * s]]);
-      oval(x, y, 36 * s, 8 * s, '#8fd08a');
-      line('#dff6ff', 3 * s, [[x + 20 * s, y + 3 * s], [x + 23 * s, y + 70 * s]]);
-      for (let i = 0; i < 3; i++) disc(x + 23 * s, y + (20 + ((clock * 50 + i * 24) % 66)) * s, 2 * s, '#fff');
-      line('#7a4a5a', 3 * s, [[x - 8 * s, y], [x - 6 * s, y - 20 * s]]);
-      for (let i = 0; i < 6; i++) disc(x - 6 * s + (hash(i, 3) - 0.5) * 24 * s, y - 24 * s + (hash(3, i) - 0.5) * 16 * s, 7 * s, i % 2 ? '#ffc6de' : '#f7a8cc');
+      poly('#2c3168', [[x - 34 * s, y], [x + 34 * s, y], [x + 14 * s, y + 24 * s], [x + 2 * s, y + 40 * s], [x - 16 * s, y + 20 * s]]);
+      oval(x, y, 35 * s, 6 * s, '#5a63a8');
+      const gy = y - 22 * s + Math.sin(clock * 1.4 + x) * 3;
+      light(x, gy, 26 * s, '#8fe8ff', 0.45);
+      poly('#9fd8f0', [[x, gy - 13 * s], [x + 6 * s, gy], [x, gy + 13 * s], [x - 6 * s, gy]]);
     }
 
     function background(id, { left, full, H, cam, clock, floor }) {
@@ -163,13 +168,22 @@
         light(mx, my, 130, '#fff0c4', 0.7); disc(mx, my, 40, '#fdf0cc');
         disc(mx - 12, my - 8, 9, '#e6d3a4'); disc(mx + 13, my + 11, 7, '#e6d3a4'); disc(mx + 6, my - 17, 4, '#e6d3a4');
       } else if (id === 'lyra') {
-        const sx = center + 120;
-        light(sx, 190, 190, '#fff3c0', 0.85); disc(sx, 190, 34, '#fffbe6');
-        g.lineWidth = 7;
-        ['#ff7a9a', '#ffb05a', '#ffe66a', '#8ae88a', '#6ac8ff', '#b48aff'].forEach((c, i) => {
-          g.globalAlpha = 0.34; g.strokeStyle = c; g.beginPath(); g.arc(center - 40, 520, 320 - i * 7, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
-        });
+        for (let i = 0; i < 70; i++) {
+          g.globalAlpha = 0.2 + 0.5 * Math.abs(Math.sin(clock * (0.4 + hash(i)) + i));
+          g.fillStyle = '#fff'; g.fillRect(left + hash(i, 31) * full, (hash(i, 32) * 420 + cam * 0.03) % 420, 1.5, 1.5);
+        }
         g.globalAlpha = 1;
+        const mx = center + 105, my = 190 + Math.min(cam * 0.008, 90);
+        light(mx, my, 170, '#b9a8ff', 0.45); disc(mx, my, 62, '#cfc6ee');
+        disc(mx - 18, my - 12, 13, '#bcb2e2'); disc(mx + 20, my + 16, 10, '#bcb2e2'); disc(mx + 8, my - 28, 6, '#bcb2e2');
+        g.save(); g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.5;
+        for (let i = 0; i < 5; i++) {
+          g.globalAlpha = 0.13; g.strokeStyle = ['#ffd98a', '#ff9ec4', '#c9a0ff', '#8fc8ff', '#8fffe0'][i];
+          g.beginPath();
+          for (let x = left; x <= left + full + 12; x += 12) g.lineTo(x, 330 + i * 15 - (x - left) * 0.16 + Math.sin(x * 0.011 + clock * 0.5 + i * 0.35) * 22);
+          g.stroke();
+        }
+        g.restore();
       } else {
         light(center + 90, 130, 240, '#fff0b0', 0.75);
         g.save(); g.globalCompositeOperation = 'lighter'; // sunbeams
@@ -180,10 +194,10 @@
         }
         g.restore();
       }
-      const cloudColor = id === 'pip' ? '#8a6ab8' : id === 'lyra' ? '#fff4fb' : '#fff0d0';
+      const cloudColor = id === 'pip' ? '#8a6ab8' : id === 'lyra' ? '#8f86c8' : '#fff0d0';
       for (let i = 0; i < 9; i++) {
         const x = left + ((hash(i, 4) * (full + 200) + clock * (4 + hash(i) * 9)) % (full + 200)) - 100;
-        cloud(x, (hash(i, 5) * 700 + cam * (0.08 + hash(i, 6) * 0.08)) % 760 - 60, 0.6 + hash(i, 7), cloudColor, id === 'pip' ? 0.2 : 0.55);
+        cloud(x, (hash(i, 5) * 700 + cam * (0.08 + hash(i, 6) * 0.08)) % 760 - 60, 0.6 + hash(i, 7), cloudColor, id === 'nutmeg' ? 0.55 : 0.2);
       }
       // floating wonders that keep coming for as long as you climb
       const far = cam * 0.16, gap = 250;
@@ -205,7 +219,8 @@
       for (let i = 0; i < 34; i++) {
         const t = clock * (0.3 + hash(i, 21)), x = left + ((hash(i, 22) * full + Math.sin(t + i) * 30) % full);
         if (id === 'pip') light(x, 380 + hash(i, 23) * 260 + Math.cos(t * 1.3) * 18, 6, '#ffe27a', 0.5 + 0.5 * Math.sin(t * 4 + i));
-        else oval(x, (hash(i, 23) * 700 + t * 40) % 700 - 30, 4, 2.4, id === 'lyra' ? '#ffc2dd' : ['#e9a23a', '#d8562a', '#c9c03a'][i % 3], t * 2 + i);
+        else if (id === 'lyra') { if (i < 14) light(x, 700 - (hash(i, 23) * 700 + t * 18) % 700, 5, '#ffe9a8', 0.35 + 0.35 * Math.sin(t * 3 + i)); }
+        else oval(x, (hash(i, 23) * 700 + t * 40) % 700 - 30, 4, 2.4, ['#e9a23a', '#d8562a', '#c9c03a'][i % 3], t * 2 + i);
       }
       const wash = world.washes[Math.floor(floor / 50) % 4];
       if (wash) { g.globalAlpha = 0.28; g.fillStyle = wash; g.fillRect(left, 0, full, H); g.globalAlpha = 1; }
@@ -235,15 +250,14 @@
           });
         } else if (id === 'lyra') {
           const marble = g.createLinearGradient(x, 0, x + WALL, 0);
-          marble.addColorStop(0, side ? '#fffaff' : '#c9b2e0'); marble.addColorStop(0.5, '#f4e9fb'); marble.addColorStop(1, side ? '#c9b2e0' : '#fffaff');
+          marble.addColorStop(0, side ? '#4a5296' : '#161c46'); marble.addColorStop(0.5, '#313a78'); marble.addColorStop(1, side ? '#161c46' : '#4a5296');
           g.fillStyle = marble; g.fillRect(x, vt, WALL, vb - vt);
-          for (const f of [11, 20, 29]) { g.fillStyle = '#b99fd633'; g.fillRect(x + f, vt, 2.5, vb - vt); }
-          each(150, side * 70, (i, y) => { g.fillStyle = '#f0cf8a'; g.fillRect(x - 2, y - 9, WALL + 4, 6); g.fillStyle = '#fff1c4'; g.fillRect(x - 2, y - 9, WALL + 4, 2); });
-          each(22, 0, (i, y) => {
-            const vx = inner - dir * (9 + Math.sin(i * 0.9 + side) * 8);
-            line('#4f9a5e', 2.5, [[vx, y], [inner - dir * (9 + Math.sin((i + 1) * 0.9 + side) * 8), y - 22]]);
-            oval(vx + 5, y - 6, 6, 3, '#6fbf72', 0.6); oval(vx - 5, y - 15, 6, 3, '#58a864', -0.6);
-            if (hash(i, side + 4) > 0.78) { for (let p = 0; p < 5; p++) disc(vx + Math.cos(p * TAU / 5) * 4, y - 10 + Math.sin(p * TAU / 5) * 4, 3, '#ff9ec4'); disc(vx, y - 10, 2.5, '#ffe27a'); }
+          for (const f of [11, 20, 29]) { g.fillStyle = '#0a0e2c66'; g.fillRect(x + f, vt, 2.5, vb - vt); }
+          each(150, side * 70, (i, y) => {
+            g.fillStyle = '#e2b866'; g.fillRect(x - 2, y - 11, WALL + 4, 8); g.fillStyle = '#fff1c4'; g.fillRect(x - 2, y - 11, WALL + 4, 2);
+            const gx = x + WALL / 2, gy = y - 75;
+            light(gx, gy, 24, '#8fe8ff', 0.5 + 0.2 * Math.sin(clock * 2 + i));
+            poly('#bff2ff', [[gx, gy - 9], [gx + 5, gy], [gx, gy + 9], [gx - 5, gy]]);
           });
         } else {
           g.fillStyle = '#5a3820'; g.fillRect(x, vt, WALL, vb - vt);
@@ -277,15 +291,11 @@
           box(0, 0, w, 5, 2, pl.ice ? '#e8fbff' : '#f7d98e');
           for (let bx = 22; bx < w - 10; bx += 26) line('#0006', 1.5, [[bx, 6], [bx - 3 + hash(pl.n, bx) * 6, 15]], x);
         } else if (id === 'lyra') {
-          box(0, 0, w, 15, [4, 4, 9, 9], '#f6e8f8');
-          box(0, 8, w, 7, [0, 0, 9, 9], '#caa8d8');
-          box(-2, -3, w + 4, 7, 4, pl.ice ? '#d6f4ff' : '#6fc57a');
-          for (let i = 0; i < w / 22; i++) {
-            const fx = 8 + hash(pl.n, i) * (w - 16);
-            for (let p = 0; p < 5; p++) disc(fx + Math.cos(p * TAU / 5) * 3, -3 + Math.sin(p * TAU / 5) * 3, 2.3, i % 2 ? '#ff8ab8' : '#ffffff', x);
-            disc(fx, -3, 1.8, '#ffd23a', x);
-          }
-          for (let i = 0; i < w / 30; i++) { const vx = 10 + hash(i, pl.n) * (w - 20), len = 6 + hash(pl.n, i + 3) * 12; line('#4f9a5e', 1.5, [[vx, 13], [vx + 3, 13 + len]], x); oval(vx + 3, 13 + len, 2.5, 3.5, '#ff9ec4', 0, x); }
+          box(-2, -3, w + 4, 21, [6, 6, 11, 11], '#141238'); // dark outline
+          box(0, -1, w, 17, [4, 4, 9, 9], '#fff6e6');
+          box(0, 9, w, 7, [0, 0, 9, 9], '#cbb6e4');
+          box(0, -1, w, 5, [4, 4, 0, 0], pl.ice ? '#8fe4ff' : '#ffc94d');
+          for (let bx = 18; bx < w - 10; bx += 24) poly('#d9a84a', [[bx, 6], [bx + 3, 9], [bx, 12], [bx - 3, 9]], x);
         } else {
           box(0, 0, w, 16, 8, '#8a5a30');
           box(0, 9, w, 7, [0, 0, 8, 8], '#5e3a1e');
@@ -488,8 +498,33 @@
       g.restore();
     }
 
-    function hazard(id, h, x, y, clock) {
+    function hazard(id, h, x, y, clock, floorY) {
       const [main, hot, pale] = SPELL[id];
+      if (h.kind === 'bolt') { // lightning from the top of the sky to the floor
+        g.save(); g.globalCompositeOperation = 'lighter';
+        const top = floorY - 700, tick = Math.floor(clock * 30);
+        const pts = Array.from({ length: 12 }, (_, i) => [x + (i === 11 ? 0 : (hash(i, tick) - 0.5) * 22), top + (floorY - top) * i / 11]);
+        line(main + '66', 26, pts); line(hot, 9, pts); line('#fff', 3.5, pts);
+        light(x, floorY, 60, hot, 1); g.restore(); return;
+      }
+      if (h.kind === 'feather') {
+        g.save(); g.translate(x, y); g.rotate(Math.sin((h.age || 0) * 3) * 0.7);
+        light(0, 0, 22, main, 0.8);
+        oval(0, 0, 6, 15, '#1b1030'); oval(0, 0, 3.6, 12, '#3a2a6a'); line(pale, 1.4, [[0, -14], [0, 17]]);
+        g.restore(); return;
+      }
+      if (h.kind === 'acorn') {
+        light(x, y, 24, main, 0.8);
+        g.save(); g.translate(x, y); g.rotate(clock * 8 * Math.sign(h.vx));
+        oval(0, 2, 8.5, 10, '#e0a040'); oval(-2.5, 4, 2, 4, '#ffe0a0'); oval(0, -5, 10, 5.5, '#6a3c18'); line('#6a3c18', 3, [[0, -9], [3, -14]]);
+        g.restore(); return;
+      }
+      if (h.hunt) { // a shadow with eyes
+        light(x, y, 34, main, 0.9);
+        for (let i = 3; i > 0; i--) disc(x - h.vx * i * 0.07 + Math.sin(clock * 9 + i) * 2, y + h.vy * i * 0.07, h.r - i * 2, '#2a1250aa');
+        disc(x, y, h.r, '#170a30'); oval(x - 4, y - 2, 2.6, 3.4, '#ffdd33'); oval(x + 4, y - 2, 2.6, 3.4, '#ffdd33');
+        return;
+      }
       const speed = Math.hypot(h.vx, h.vy) || 1, ux = h.vx / speed, uy = -h.vy / speed; // screen y points down
       if (h.kind === 'orb') { // a comet with orbiting shards
         tail(x, y, ux, uy, 62, h.r, main, hot, clock);
@@ -528,7 +563,14 @@
     function warning(id, h, x, y, floorY, clock) {
       const [main, hot] = SPELL[id], pulse = 0.5 + 0.5 * Math.sin(clock * 18);
       g.save();
-      if (h.kind === 'rock') {
+      if (h.kind === 'bolt') { // the column that is about to burn
+        g.globalAlpha = 0.12 + pulse * 0.2; g.fillStyle = hot; g.fillRect(x - h.r, floorY - 700, h.r * 2, 700);
+        g.globalAlpha = 0.5 + pulse * 0.5; line('#fff', 1.5, [[x - h.r, floorY - 700], [x - h.r, floorY]]); line('#fff', 1.5, [[x + h.r, floorY - 700], [x + h.r, floorY]]);
+        light(x, floorY, 34, hot, pulse);
+      } else if (h.kind === 'orb' || h.kind === 'feather' || h.kind === 'acorn') { // a spark gathering
+        light(x, y, 20, main, 0.4 + pulse * 0.5);
+        g.strokeStyle = hot; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6 + pulse * 3, 0, TAU); g.stroke();
+      } else if (h.kind === 'rock') {
         const beam = g.createLinearGradient(0, floorY - 520, 0, floorY);
         beam.addColorStop(0, '#ff2a4a00'); beam.addColorStop(1, '#ff2a4a');
         g.globalAlpha = 0.16 + pulse * 0.14; g.fillStyle = beam; g.fillRect(x - h.r, floorY - 520, h.r * 2, 520);

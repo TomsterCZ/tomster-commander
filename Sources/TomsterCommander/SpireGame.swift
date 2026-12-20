@@ -70,6 +70,7 @@ final class SpireWindow: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.body as? String == "fullscreen" { window?.toggleFullScreen(nil) }
+        if message.body as? String == "close" { window?.performClose(nil) }
     }
 }
 

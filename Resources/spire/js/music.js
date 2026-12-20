@@ -279,6 +279,9 @@
       if (name === 'strike') { tone(sfxBus, 'sawtooth', 160, t, 1.05, 0.14, 1600); tone(sfxBus, 'square', 320, t, 1.05, 0.07, 1280); hit(t + 0.35, 0.7, 0.22, 2400, sfxBus); }
       if (name === 'smite') { hit(t, 0.5, 0.55, 500, sfxBus); tone(sfxBus, 'triangle', 90, t, 0.45, 0.7, 30); tone(sfxBus, 'sawtooth', 520, t + 0.05, 0.6, 0.18, 90); tone(sfxBus, 'square', 392, t + 0.08, 0.5, 0.1, 70); }
       if (name === 'magnet') [0, 5, 7, 12, 17, 19, 24].forEach((n, i) => tone(sfxBus, 'triangle', 330 * Math.pow(2, n / 12), t + i * 0.04, 0.2, 0.16));
+      if (name === 'zap') { tone(sfxBus, 'sawtooth', 1800, t, 0.18, 0.14, 120); hit(t, 0.2, 0.3, 2600, sfxBus); }
+      if (name === 'cloud') [0, 4, 7, 11, 14].forEach((n, i) => tone(sfxBus, 'sine', 440 * Math.pow(2, n / 12), t + i * 0.07, 0.4, 0.14));
+      if (name === 'cloudEnd') tone(sfxBus, 'sine', 700, t, 0.35, 0.14, 220);
       if (name === 'bat') for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2200, t + i * 0.09, 0.04, 0.06, 3200);
       if (name === 'batHit') { tone(sfxBus, 'sawtooth', 600, t, 0.35, 0.18, 90); hit(t, 0.15, 0.25, 900, sfxBus); }
       if (name === 'chest') {
