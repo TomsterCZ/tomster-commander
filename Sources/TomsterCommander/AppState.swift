@@ -799,8 +799,11 @@ final class AppState: ObservableObject {
         alert.messageText = noTrash ? "This drive has no Trash. Delete \(what) permanently?" : "Permanently delete \(what)?"
         alert.informativeText = (urls.count == 1 ? first.path : "From \(first.deletingLastPathComponent().path)")
             + "\n\nThis cannot be undone."
-        alert.addButton(withTitle: "Delete Permanently").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancel")
+        let del = alert.addButton(withTitle: "Delete Permanently")
+        del.hasDestructiveAction = true
+        del.keyEquivalent = "\r"
+        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+        alert.window.defaultButtonCell = del.cell as? NSButtonCell
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         queue.add(kind: .erase, title: urls.count == 1 ? "Delete \(first.lastPathComponent)" : "Delete \(urls.count) items",
                   items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)

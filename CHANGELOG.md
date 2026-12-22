@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.23] - 2026-12-23
+
+- Permanent delete (Shift+F8) can be confirmed with Enter straight away
+
 ## [0.5.22] - 2026-12-22 22:37
 
 - The queue pop-up that opens by itself now goes after one second, fading away
