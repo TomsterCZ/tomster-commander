@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.25] - 2026-12-23
+## [0.5.25] - 2026-12-23 00:40
 
 - The queue pop-up shows the last finished job for its second before fading, instead of an empty queue
 
