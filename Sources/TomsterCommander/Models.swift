@@ -492,14 +492,13 @@ final class Pane: ObservableObject {
     /// Click on a column header: sort by it; clicking again reverses.
     func sort(by key: SortKey) {
         if sortKey == key { sortAscending.toggle() } else { sortKey = key; sortAscending = (key == .name) }
-        let id = selectedItem?.id
         if phoneReady {
             schedulePhoneRows()
             updateSummary(items, branch: false)
             if requiresAll && items.contains(where: \.phonePending) { return }
         }
         items = sortedItems(items)
-        if let id, let i = items.firstIndex(where: { $0.id == id }) { selected = i }
+        selected = 0     // a new order starts at the top
         anchor = nil
         generation += 1
     }

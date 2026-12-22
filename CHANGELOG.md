@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.24] - 2026-12-23
+
+- Sorting by a column puts the cursor and the view back at the top
+
 ## [0.5.23] - 2026-12-23 00:37
 
 - Permanent delete (Shift+F8) can be confirmed with Enter straight away
