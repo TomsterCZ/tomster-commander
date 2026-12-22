@@ -78,14 +78,28 @@ final class AppState: ObservableObject {
     private let dragSource = DragSource()
     private var refreshTimer: Timer?
 
-    /// Skipped while the app is in the background, a name is being edited, a panel is still loading, a job runs, or
-    /// the panel shows a phone, an archive or the ⌘B view, where reading is slow or would change what is shown.
-    private func quietRefresh() {
+    private var stamps: [String: Date] = [:]
+    private var lastFull = Date.distantPast
+
+    /// Every 10 s while the app is active each panel checks its folder's modified date (a very cheap look) and
+    /// re-reads it only if that changed; a full re-read also happens when the app is switched to, and at least
+    /// once a minute (the date does not change when a file inside only grows). Nothing runs in the background,
+    /// during a name edit, a job or a sheet, or on a phone, an archive or the ⌘B view.
+    private func quietRefresh(force: Bool = false) {
         guard NSApp.isActive, NSApp.modalWindow == nil, NSApp.keyWindow?.attachedSheet == nil, !queue.hasActive else { return }
-        volumes = Volumes.all()
+        let full = force || Date().timeIntervalSince(lastFull) >= 59
+        if full { lastFull = Date(); volumes = Volumes.all() }
         for p in [left, right] where !p.loading && p.renamingID == nil && !p.branch
             && !Phone.isPhone(p.dir) && Archive.realFolder(p.dir) == p.dir {
-            p.reload(select: p.selectedItem.flatMap { $0.isParent ? nil : $0.url })
+            let path = p.dir.path, key = (p === left ? "L" : "R") + path
+            Task { [weak self, weak p] in
+                let m = await Task.detached { (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date }.value
+                guard let self, let p, !p.loading, p.renamingID == nil, p.dir.path == path else { return }
+                if full || m != self.stamps[key] {
+                    self.stamps[key] = m
+                    p.reload(select: p.selectedItem.flatMap { $0.isParent ? nil : $0.url })
+                }
+            }
         }
     }
 
@@ -95,9 +109,12 @@ final class AppState: ObservableObject {
                 MainActor.assumeIsolated { self?.volumes = Volumes.all() }
             }
         }
-        // Quiet refresh: once a minute both panels re-read their folder, so changes made elsewhere show up.
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        // Quiet refresh while the app is active, so changes made elsewhere show up (see quietRefresh).
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.quietRefresh() }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.quietRefresh(force: true) }
         }
         Phone.shared.onChange = { [weak self] name in
             MainActor.assumeIsolated {

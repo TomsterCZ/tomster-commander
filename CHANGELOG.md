@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.15] - 2026-12-22
+
+- The panels refresh when you switch back to the app, and while it is active a folder that changed is re-read within 10 seconds (a full re-read at least once a minute); nothing runs while the app is in the background
+
 ## [0.5.14] - 2026-12-22 20:10
 
 - ⌘F1 / ⌘F2 opens the drive menu on the drive the other panel is on, so ⌘F1 and Return puts a panel on the same drive and folder as the other one

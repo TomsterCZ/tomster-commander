@@ -17,7 +17,7 @@ sections=[
 "Each panel remembers its folder, also separately for every drive",
 "A drive that can no longer be read is left at once and the panel returns to the computer’s drive",
 "Choosing the drive the other panel is on mirrors that panel’s folder; the drive menu opens on that drive, so <kbd>⌘F1</kbd> and <kbd>Return</kbd> is enough",
-"Both panels refresh themselves quietly once a minute",
+"Panels refresh themselves when you switch back to the app, and within seconds when a folder changes while you work",
 "Editable folder shortcuts above the panels, each with its own name and icon",
 "Sort by name, extension, size or date by clicking a column header",
 "Hidden files and folders on or off with the eye button or <kbd>⌘⇧.</kbd>; the top level of a drive always shows everything not starting with a dot",
