@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.19] - 2026-12-22
+## [0.5.19] - 2026-12-22 22:33
 
 - The name in the "New folder" and "Select special" prompts is already selected, so typing replaces it completely
 
