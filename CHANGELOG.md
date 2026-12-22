@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.14] - 2026-12-22
+## [0.5.14] - 2026-12-22 20:10
 
 - ⌘F1 / ⌘F2 opens the drive menu on the drive the other panel is on, so ⌘F1 and Return puts a panel on the same drive and folder as the other one
 - A click anywhere outside the name being edited closes the rename field and keeps the name
