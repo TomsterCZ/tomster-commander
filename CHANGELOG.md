@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.20] - 2026-12-22
+
+- Dragging files over a folder lights that folder up; letting go puts the files into it (copied, or moved while Shift is held), in either panel
+
 ## [0.5.19] - 2026-12-22 22:33
 
 - The name in the "New folder" and "Select special" prompts is already selected, so typing replaces it completely

@@ -483,6 +483,7 @@ final class Pane: ObservableObject {
     var sideStep: Int { compact ? columnRows : 1_000_000 }
     var pageStep: Int { compact ? columnRows * 2 : 15 }
     @Published var renamingID: String?
+    @Published var dropTarget: String?      // the folder row a drag is hovering over
     var lastClickID: String?
     var lastClickTime = Date.distantPast
 

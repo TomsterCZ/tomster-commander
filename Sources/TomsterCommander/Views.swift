@@ -405,6 +405,13 @@ struct PaneView: View {
                 onRename: { name in pane.renamingID = nil; state.active = side; state.performRename(item, name, in: pane) },
                 onCancelRename: { pane.renamingID = nil })
             .id(item.id)
+            .overlay {
+                if pane.dropTarget == item.id {
+                    Rectangle().fill(Color.accentColor.opacity(0.22))
+                        .overlay(Rectangle().stroke(Color.accentColor, lineWidth: 2)).allowsHitTesting(false)
+                }
+            }
+            .modifier(RowDropModifier(enabled: item.isDir, delegate: RowDrop(state: state, pane: pane, side: side, item: item)))
             .onAppear { if !item.isParent && Phone.isPhone(item.url) { pane.phoneRow(item.id, visible: true) } }
             .onDisappear { if !item.isParent && Phone.isPhone(item.url) { pane.phoneRow(item.id, visible: false) } }
             .onTapGesture(count: 2) { FastTip.shared.hide(); HoverPreview.shared.hide(); state.active = side; pane.click(idx); pane.open() }
@@ -694,22 +701,55 @@ struct PaneDrop: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         let move = NSEvent.modifierFlags.contains(.shift)
-        let providers = info.itemProviders(for: [.fileURL])
-        guard !providers.isEmpty else { return false }
-        let group = DispatchGroup()
-        let found = Locked<[URL]>([])
-        for p in providers {
-            group.enter()
-            p.loadItem(forTypeIdentifier: "public.file-url", options: nil) { data, _ in
-                if let d = data as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) { found.append(u) }
-                else if let u = data as? URL { found.append(u) }
-                group.leave()
-            }
+        return loadDroppedURLs(info) { urls in state.dropped(urls, onto: side, move: move) }
+    }
+}
+
+/// Reads the file URLs of a drop, then calls `done` on the main actor.
+func loadDroppedURLs(_ info: DropInfo, done: @escaping @MainActor ([URL]) -> Void) -> Bool {
+    let providers = info.itemProviders(for: [.fileURL])
+    guard !providers.isEmpty else { return false }
+    let group = DispatchGroup()
+    let found = Locked<[URL]>([])
+    for p in providers {
+        group.enter()
+        p.loadItem(forTypeIdentifier: "public.file-url", options: nil) { data, _ in
+            if let d = data as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) { found.append(u) }
+            else if let u = data as? URL { found.append(u) }
+            group.leave()
         }
-        group.notify(queue: .main) {
-            MainActor.assumeIsolated { state.dropped(found.value, onto: side, move: move) }
-        }
-        return true
+    }
+    group.notify(queue: .main) { MainActor.assumeIsolated { done(found.value) } }
+    return true
+}
+
+/// A folder row is a drop target of its own: it lights up while a drag hovers over it, and the files go into it
+/// (copied, or moved with Shift held when you let go).
+struct RowDrop: DropDelegate {
+    let state: AppState
+    let pane: Pane
+    let side: Side
+    let item: FileItem
+
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) }
+    func dropEntered(info: DropInfo) { MainActor.assumeIsolated { pane.dropTarget = item.id } }
+    func dropExited(info: DropInfo) { MainActor.assumeIsolated { if pane.dropTarget == item.id { pane.dropTarget = nil } } }
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: NSEvent.modifierFlags.contains(.shift) ? .move : .copy)
+    }
+    func performDrop(info: DropInfo) -> Bool {
+        let move = NSEvent.modifierFlags.contains(.shift)
+        MainActor.assumeIsolated { pane.dropTarget = nil }
+        let folder = item.url
+        return loadDroppedURLs(info) { urls in state.dropped(urls, onto: side, move: move, into: folder) }
+    }
+}
+
+struct RowDropModifier: ViewModifier {
+    let enabled: Bool
+    let delegate: RowDrop
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.onDrop(of: [.fileURL], delegate: delegate) } else { content }
     }
 }
 

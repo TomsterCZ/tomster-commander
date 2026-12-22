@@ -51,7 +51,7 @@ sections=[
 "<b>Play in VLC</b>: send one or twenty marked videos, music files or folders to VLC as one playlist (needs VLC)",
 "<kbd>F3</kbd> shows any file as text, as a hex dump or as a picture; <kbd>F4</kbd> edits a text file",
 "Copy to other panel, Move to other panel, Rename, New folder, Move to Trash",
-"Drag files onto the other panel to copy them, or hold <kbd>⇧</kbd> to move them; drops from Finder work too"]),
+"Drag files onto the other panel, or onto a folder that lights up, to copy them; hold <kbd>⇧</kbd> to move them instead; drops from Finder work too"]),
 ("Job queue and action log",[
 "Copies and moves run one after another in a queue, with progress for each item, speed and time left",
 "Jobs can be paused and cancelled; a cancelled copy leaves no half-written file",

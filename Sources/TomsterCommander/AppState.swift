@@ -683,7 +683,7 @@ final class AppState: ObservableObject {
     }
 
     /// Files dropped on a panel: copy into its folder, or move with Shift.
-    func dropped(_ urls: [URL], onto side: Side, move: Bool) {
+    func dropped(_ urls: [URL], onto side: Side, move: Bool, into folder: URL? = nil) {
         let target = side == .left ? left : right
         let items: [FileItem] = urls.compactMap { u in
             guard FileManager.default.fileExists(atPath: u.path) else { return nil }
@@ -692,7 +692,7 @@ final class AppState: ObservableObject {
                             size: r?.fileSize.map(Int64.init), modified: r?.contentModificationDate)
         }
         active = side
-        transfer(items, to: target.dir, move: move, from: [left, right].first { p in
+        transfer(items, to: folder ?? target.dir, move: move, from: [left, right].first { p in
             items.contains { p.marked.contains($0.id) } })
     }
 
