@@ -270,7 +270,7 @@ final class AnalyzerModel: ObservableObject {
 
 // MARK: Window
 
-final class AuxWindow: NSWindow {}
+class AuxWindow: NSWindow {}
 
 @MainActor
 final class AnalyzerWindow {

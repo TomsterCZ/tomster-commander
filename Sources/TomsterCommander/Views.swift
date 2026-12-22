@@ -216,6 +216,8 @@ struct ContentView: View {
                 PaneView(pane: state.right, side: .right)
             }
             HStack(spacing: 8) {
+                fButton("F3 View") { state.lister(edit: false) }
+                fButton("F4 Edit") { state.lister(edit: true) }
                 fButton("F5 Copy") { state.copyOrMove(move: false) }
                 fButton("F6 Move") { state.copyOrMove(move: true) }
                 fButton("F7 New folder") { state.newFolder() }

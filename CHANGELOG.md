@@ -4,6 +4,12 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.17] - 2026-12-22
+
+- F3 shows the file under the cursor in its own window: as text, as a hex dump (any file, in pages of 256 KB) or, for pictures, as the picture; Esc or F3 closes it
+- F4 edits a plain-text file in its own window (⌘S saves, UTF-8 or Windows-1250, asks before closing with unsaved changes)
+- "F3 View" and "F4 Edit" buttons in the bottom bar
+
 ## [0.5.16] - 2026-12-22 20:14
 
 - Drag files from one panel and drop them on the other: they are copied, or moved while Shift is held (files dropped from Finder work the same way)

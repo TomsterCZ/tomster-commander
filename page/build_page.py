@@ -49,6 +49,7 @@ sections=[
 ("Right-click menu",[
 "Open, Show in Finder, Copy path",
 "<b>Play in VLC</b>: send one or twenty marked videos, music files or folders to VLC as one playlist (needs VLC)",
+"<kbd>F3</kbd> shows any file as text, as a hex dump or as a picture; <kbd>F4</kbd> edits a text file",
 "Copy to other panel, Move to other panel, Rename, New folder, Move to Trash",
 "Drag files onto the other panel to copy them, or hold <kbd>⇧</kbd> to move them; drops from Finder work too"]),
 ("Job queue and action log",[

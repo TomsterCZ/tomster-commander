@@ -275,6 +275,8 @@ final class AppState: ObservableObject {
             return
         }
         switch n {
+        case 3: lister(edit: false)
+        case 4: lister(edit: true)
         case 5: copyOrMove(move: false)
         case 6: copyOrMove(move: true)
         case 7: newFolder()
@@ -334,6 +336,8 @@ final class AppState: ObservableObject {
         case 51: current.up()                // Backspace
         case 49: current.toggleMark()        // Space: mark, and size of a folder
         case 53: current.clearMarks()        // Esc
+        case 99: if !e.isARepeat { fkey(3) }
+        case 118: if !e.isARepeat { fkey(4) }
         case 96: if !e.isARepeat { fkey(5) }
         case 97: if !e.isARepeat { fkey(6) }
         case 98: if !e.isARepeat { fkey(7) }
