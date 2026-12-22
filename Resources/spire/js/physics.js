@@ -381,18 +381,20 @@
       if (!a.darts || q.t % 1.2 < 0.65) q.x += q.vx * dt;
       const dy = q.y - Math.max(p.y + 8, Math.min(p.y + 24, q.y));
       // Up on the cloud nothing can touch you.
-      if (game.cloud > 0 || game.dazed > 0 || Math.hypot(q.x - p.x, dy) >= a.reach) continue;
-      game.dazed = 1.2;
-      if (flying) p.vx = Math.sign(q.vx) * 460; // the flight goes on, but you are shoved aside
-      else {
-        if (p.grounded) p.y -= 1; // off the ledge you were standing on
-        p.vy = -460; p.vx = Math.sign(q.vx) * 240; p.grounded = false; p.cuttable = false;
-        game.coyote = game.buffer = 0;
-        endCombo(game);
+      if (game.cloud > 0 || (!flying && game.dazed > 0) || Math.hypot(q.x - p.x, dy) >= a.reach) continue;
+      if (flying) { // in a berry flight you smash through them: they burst, you fly on
+        q.dead = true;
+        game.events.push({ type: 'smash', kind: q.kind || 'bat', x: q.x, y: q.y });
+        continue;
       }
+      game.dazed = 1.2;
+      if (p.grounded) p.y -= 1; // off the ledge you were standing on
+      p.vy = -460; p.vx = Math.sign(q.vx) * 240; p.grounded = false; p.cuttable = false;
+      game.coyote = game.buffer = 0;
+      endCombo(game);
       game.events.push({ type: 'batHit', kind: q.kind || 'bat', x: p.x, y: p.y + 16 });
     }
-    game.bats = game.bats.filter((q) => q.x > -30 && q.x < WIDTH + 30 && q.y > game.camY - 120);
+    game.bats = game.bats.filter((q) => !q.dead && q.x > -30 && q.x < WIDTH + 30 && q.y > game.camY - 120);
   }
 
   // ---- the flying cloud: a short while to go wherever you like ----

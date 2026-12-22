@@ -184,6 +184,7 @@
         popup('MAGNET!', WIDTH / 2, e.y + 90, 30, '#7ff3ff', 1.3);
       }
       if (e.type === 'batHit') { flash = 0.4; shake = 14; burst(e.x, e.y, 30, CRITTER[e.kind], 200, 0.6); popup(e.kind.toUpperCase() + '!', e.x, e.y + 30, 22, CRITTER[e.kind], 0.9); }
+      if (e.type === 'smash') { shake = Math.max(shake, 5); burst(e.x, e.y, 26, CRITTER[e.kind], 260, 0.6); burst(e.x, e.y, 8, '#ffffff', 150, 0.4); popup('SMASH!', e.x, e.y + 26, 20, CRITTER[e.kind], 0.7); }
       if (e.type === 'cloud') {
         flash = Math.max(flash, 0.2); burst(e.x, e.y, 40, '#ffffff', 190, 0.8);
         rings.push({ x: e.x, y: e.y, t: 0.6, life: 0.6, r: 130, color: '#ffffff' });
@@ -576,13 +577,26 @@
       g.restore();
     }
 
-    // Under the hero while riding; it blinks when the ride is about to end.
+    // Under the hero while riding: a small, soft, see-through cloud; it blinks when the ride is about to end.
     function cloudRide(game, x, y) {
       if (!(game.cloud > 0)) return;
       if (game.cloud < 1.5 && Math.sin(clock * 24) < -0.2) return;
-      light(x, y + 4, 52, '#bfe4ff', 0.7);
-      cloudShape(x, y + 4, 1.35);
-      g.fillStyle = '#0006'; g.fillRect(x - 22, y + 20, 44, 4); g.fillStyle = '#fff'; g.fillRect(x - 22, y + 20, 44 * game.cloud / Sim.CLOUD_TIME, 4);
+      const bob = Math.sin(clock * 3) * 1.5;
+      g.save(); g.translate(x, y + 8 + bob);
+      light(0, 0, 34, '#d8ecff', 0.3);
+      const puffs = [[-21, 3, 8], [-11, -1, 11], [1, -4, 12], [13, -1, 10], [22, 3, 7], [-2, 4, 11]];
+      for (const [px, py, r] of puffs) {
+        const grad = g.createRadialGradient(px, py - r * 0.25, r * 0.1, px, py, r);
+        grad.addColorStop(0, 'rgba(255,255,255,0.8)'); grad.addColorStop(0.6, 'rgba(244,250,255,0.5)'); grad.addColorStop(1, 'rgba(225,240,255,0)');
+        g.fillStyle = grad; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
+      }
+      g.fillStyle = 'rgba(150,185,230,0.18)'; g.beginPath(); g.ellipse(0, 8, 24, 4, 0, 0, TAU); g.fill();   // faint shade underneath
+      for (let i = 0; i < 3; i++) {                                                                    // wisps drifting off behind
+        const t = (clock * 0.7 + i / 3) % 1;
+        g.fillStyle = `rgba(255,255,255,${0.35 * (1 - t)})`; g.beginPath(); g.arc(-26 - t * 14 + hash(i, 3) * 6, 4 + hash(i, 5) * 6, 3 - t * 1.5, 0, TAU); g.fill();
+      }
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(-14, 14, 28, 2.5); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(-14, 14, 28 * game.cloud / Sim.CLOUD_TIME, 2.5);
+      g.restore();
     }
 
     // Every animal is drawn facing right, around (0, 0).

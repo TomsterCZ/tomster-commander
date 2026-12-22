@@ -283,6 +283,7 @@
       if (name === 'cloud') [0, 4, 7, 11, 14].forEach((n, i) => tone(sfxBus, 'sine', 440 * Math.pow(2, n / 12), t + i * 0.07, 0.4, 0.14));
       if (name === 'cloudEnd') tone(sfxBus, 'sine', 700, t, 0.35, 0.14, 220);
       if (name === 'bat') for (let i = 0; i < 3; i++) tone(sfxBus, 'square', 2200, t + i * 0.09, 0.04, 0.06, 3200);
+      if (name === 'smash') { hit(t, 0.12, 0.3, 1400, sfxBus); tone(sfxBus, 'square', 520, t, 0.14, 0.14, 120); tone(sfxBus, 'triangle', 220, t + 0.02, 0.18, 0.2, 60); }
       if (name === 'batHit') { tone(sfxBus, 'sawtooth', 600, t, 0.35, 0.18, 90); hit(t, 0.15, 0.25, 900, sfxBus); }
       if (name === 'chest') {
         tone(sfxBus, 'triangle', 90, t, 0.3, 0.6, 40); hit(t, 0.35, 0.35, 900, sfxBus);
