@@ -42,6 +42,7 @@
   // Gems and how often each turns up (out of 100 gems).
   const GEMS = [['ruby', 30], ['green', 24], ['blue', 20], ['violet', 16], ['diamond', 10]];
   const CLOUD_TIME = 6; // seconds on the flying cloud
+  const MAGNET_GLIMPSE = 1.2; // seconds a magnet pulls in a berry flight
   const BERRIES_NEEDED = 3;
   const FLIGHT_FLOORS = 100, CHARGE_TIME = 0.9, CRUISE_TIME = 9;
   const BERRY_MAX = 6, MEGA_FLOORS = 300, MEGA_TIME = 15;
@@ -81,8 +82,8 @@
       dead: false,
       coins: [], coinScore: 0, bronze: 0, silver: 0, gold: 0,
       ruby: 0, green: 0, blue: 0, violet: 0, diamond: 0,
-      berries: 0, nextBerry: 6, nextMagnet: 80, nextCloud: 130, cloud: 0, magnetAt: -99, magnetOn: false, nextChest: 14,
-      bats: [], batIn: 6, batRand: rng(seed ^ 0x5bd1e995), dazed: 0, keys: 0, lockNext: false, keyAt: Infinity,
+      berries: 0, nextBerry: 6, nextMagnet: 80, nextCloud: 130, cloud: 0, magnetAt: -99, magnetOn: false, magnetLeft: 0, nextChest: 14,
+      bats: [], batIn: 6, batRand: rng(seed ^ 0x5bd1e995), dazed: 0, keys: 0, lockNext: true, keyAt: 8,
       boost: null, pads: new Set(),
       boss: null, bossAt: BOSS_EVERY, bosses: 0,
       events: [],
@@ -112,11 +113,11 @@
     const plat = { n, x0, x1: x0 + w, y, ice: n > 60 && Math.floor(n / 25) % 4 === 3 };
     if (n >= game.nextChest) {
       // Locked only if its key really was put on the way up.
-      plat.chest = { x: (x0 + x0 + w) / 2, open: false, locked: game.lockNext && game.keyAt === null };
+      // Every chest is locked. If its key was skipped (a flight went over it), the key lies on this very ledge.
+      if (game.keyAt !== null) addItem(game, x0 + Math.min(18, w / 4), y + FLOATING, 'key');
+      plat.chest = { x: (x0 + x0 + w) / 2, open: false, locked: true };
       game.nextChest = n + 30 + Math.floor(game.rand() * 30);
-      // The very first chest is free; after that about half are locked.
-      game.lockNext = game.rand() < 0.5;
-      game.keyAt = game.lockNext ? game.nextChest - 4 - Math.floor(game.rand() * 4) : Infinity;
+      game.keyAt = game.nextChest - 4 - Math.floor(game.rand() * 4); // its key waits a few floors below
     } else if (game.keyAt !== null && n >= game.keyAt) {
       addItem(game, (x0 + x0 + w) / 2, y + FLOATING, 'key');
       game.keyAt = null; // placed
@@ -247,6 +248,7 @@
     }
     game.events.push({ type: 'charge', x: p.x, y: p.y, mega });
     game.magnetOn = game.time - game.magnetAt < 5; // a fresh magnet comes along
+    game.magnetLeft = MAGNET_GLIMPSE;
   }
 
   // Berries and keys that you only just miss drift into your hands.
@@ -322,14 +324,17 @@
 
   function pull(game) {
     game.magnetAt = game.time;
-    if (game.boost) game.magnetOn = true;
+    if (game.boost) { game.magnetOn = true; game.magnetLeft = MAGNET_GLIMPSE; }
     sweep(game);
     game.events.push({ type: 'magnet', x: game.player.x, y: game.player.y + 16 });
   }
 
   function pullStep(game, dt) {
     const p = game.player;
-    if (game.magnetOn) sweep(game);
+    if (game.magnetOn) {
+      sweep(game);
+      if ((game.magnetLeft -= dt) <= 0) game.magnetOn = false; // in a flight the pull is only a glimpse
+    }
     const chase = game.boost ? Math.abs(p.vy) : 0; // keep up with a flying hero
     for (const c of game.coins) {
       if (c.taken || c.pulled === undefined) continue;
