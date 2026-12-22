@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.24] - 2026-12-23
+## [0.5.24] - 2026-12-23 00:38
 
 - Sorting by a column puts the cursor and the view back at the top
 
