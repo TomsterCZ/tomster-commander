@@ -55,7 +55,7 @@ struct QueueView: View {
                 if queue.hasActive {
                     Button(queue.paused ? "Resume" : "Pause") { queue.togglePause() }
                 }
-                Button("Clear finished") { queue.clearFinished() }.disabled(!queue.hasFinished)
+                Button("Clear failed") { queue.clearFinished() }.disabled(!queue.hasFinished)
             }
             .padding(12)
             Divider()

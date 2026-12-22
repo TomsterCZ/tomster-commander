@@ -391,6 +391,8 @@ final class JobQueue: ObservableObject {
         }
     }
 
+    func remove(_ job: Job) { jobs.removeAll { $0.id == job.id } }
+
     func clearFinished() { jobs.removeAll { !$0.state.isActive } }
 
     /// Starts the next copy/move (one at a time) and any delete that does not touch a running job.

@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.21] - 2026-12-22
+
+- The queue shows only what is running or waiting (and jobs that failed, until you clear them); finished and cancelled jobs go to the log
+
 ## [0.5.20] - 2026-12-22 22:35
 
 - Dragging files over a folder lights that folder up; letting go puts the files into it (copied, or moved while Shift is held), in either panel

@@ -176,11 +176,11 @@ final class AppState: ObservableObject {
             DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.confirmErase(stuck, noTrash: true) } }
         }
         switch job.state {
-        case .done: status = "\(job.kind.verb) finished: \(job.title)"
+        case .done: status = "\(job.kind.verb) finished: \(job.title)"; queue.remove(job)       // the log keeps it
         case .failed:
             status = "Error: \(job.error ?? "the job failed")"
             if job.control.noTrash.isEmpty { pinQueue(); showQueue = true }     // a failure stays on screen
-        case .cancelled: status = "\(job.kind.verb) cancelled"
+        case .cancelled: status = "\(job.kind.verb) cancelled"; queue.remove(job)
         default: break
         }
     }
