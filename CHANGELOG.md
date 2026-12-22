@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.18] - 2026-12-22
+
+- In the extra windows (Find, Disk Analyzer, the viewer and editor, the iPhone report) the top-row keys work as usual, such as brightness and volume, instead of acting as F-keys
+
 ## [0.5.17] - 2026-12-22 20:16
 
 - F3 shows the file under the cursor in its own window: as text, as a hex dump (any file, in pages of 256 KB) or, for pictures, as the picture; Esc or F3 closes it

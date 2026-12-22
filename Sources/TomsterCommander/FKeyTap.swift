@@ -57,7 +57,7 @@ final class FKeyTap {
 
     private func process(_ type: CGEventType, _ event: CGEvent) -> Unmanaged<CGEvent>? {
         let pass = Unmanaged.passUnretained(event)
-        guard NSApp.isActive, NSApp.modalWindow == nil else { return pass }
+        guard NSApp.isActive, NSApp.modalWindow == nil, !(NSApp.keyWindow is AuxWindow) else { return pass }   // extra windows keep the keys as they are
         if type.rawValue == 14 {
             guard let ns = NSEvent(cgEvent: event), ns.subtype.rawValue == 8 else { return pass }
             let code = (ns.data1 & 0xFFFF0000) >> 16
