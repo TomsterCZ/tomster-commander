@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.17] - 2026-12-22
+## [0.5.17] - 2026-12-22 20:16
 
 - F3 shows the file under the cursor in its own window: as text, as a hex dump (any file, in pages of 256 KB) or, for pictures, as the picture; Esc or F3 closes it
 - F4 edits a plain-text file in its own window (⌘S saves, UTF-8 or Windows-1250, asks before closing with unsaved changes)
