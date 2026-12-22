@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.22] - 2026-12-22
+## [0.5.22] - 2026-12-22 22:37
 
 - The queue pop-up that opens by itself now goes after one second, fading away
 
