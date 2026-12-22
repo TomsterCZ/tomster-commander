@@ -48,7 +48,15 @@ final class AppState: ObservableObject {
     @Published var volumes: [Volume] = Volumes.all()
     @Published var showSetup = false
     let queue = JobQueue()
-    @Published var showQueue = false
+    @Published var showQueue = false {
+        didSet { if !showQueue { flushFinished() } }
+    }
+    private var finishedShown: [Job] = []        // done jobs kept in the open pop-up until it closes
+    private func flushFinished() { for j in finishedShown { queue.remove(j) }; finishedShown = [] }
+    /// A finished job leaves the queue; while the pop-up is open it stays until the pop-up goes, so it never shows empty.
+    private func retire(_ job: Job) {
+        if showQueue { finishedShown.append(job); if queuePoppedUp { closeQueueSoon() } } else { queue.remove(job) }
+    }
     private var queueCloser: DispatchWorkItem?
     private(set) var queuePoppedUp = false          // it opened by itself, so it also goes away by itself
 
@@ -199,11 +207,11 @@ final class AppState: ObservableObject {
             DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.confirmErase(stuck, noTrash: true) } }
         }
         switch job.state {
-        case .done: status = "\(job.kind.verb) finished: \(job.title)"; queue.remove(job)       // the log keeps it
+        case .done: status = "\(job.kind.verb) finished: \(job.title)"; retire(job)       // the log keeps it
         case .failed:
             status = "Error: \(job.error ?? "the job failed")"
             if job.control.noTrash.isEmpty { pinQueue(); showQueue = true }     // a failure stays on screen
-        case .cancelled: status = "\(job.kind.verb) cancelled"; queue.remove(job)
+        case .cancelled: status = "\(job.kind.verb) cancelled"; retire(job)
         default: break
         }
     }
