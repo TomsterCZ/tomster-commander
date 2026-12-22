@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.15] - 2026-12-22
+## [0.5.15] - 2026-12-22 20:12
 
 - The panels refresh when you switch back to the app, and while it is active a folder that changed is re-read within 10 seconds (a full re-read at least once a minute); nothing runs while the app is in the background
 
