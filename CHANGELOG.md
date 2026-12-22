@@ -4,6 +4,12 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.14] - 2026-12-22
+
+- ⌘F1 / ⌘F2 opens the drive menu on the drive the other panel is on, so ⌘F1 and Return puts a panel on the same drive and folder as the other one
+- A click anywhere outside the name being edited closes the rename field and keeps the name
+- Both panels re-read their folder quietly once a minute, so changes made elsewhere show up by themselves
+
 ## [0.5.13] - 2026-12-20 18:40
 
 - A drive that cannot be read (unplugged or a dead connection) is no longer shown with an error: the panel goes back to the computer's drive

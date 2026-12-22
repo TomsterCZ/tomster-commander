@@ -76,12 +76,28 @@ final class AppState: ObservableObject {
     private var dragRow: (side: Side, id: String)?
     private var dragOrigin: NSPoint = .zero
     private let dragSource = DragSource()
+    private var refreshTimer: Timer?
+
+    /// Skipped while the app is in the background, a name is being edited, a panel is still loading, a job runs, or
+    /// the panel shows a phone, an archive or the ⌘B view, where reading is slow or would change what is shown.
+    private func quietRefresh() {
+        guard NSApp.isActive, NSApp.modalWindow == nil, NSApp.keyWindow?.attachedSheet == nil, !queue.hasActive else { return }
+        volumes = Volumes.all()
+        for p in [left, right] where !p.loading && p.renamingID == nil && !p.branch
+            && !Phone.isPhone(p.dir) && Archive.realFolder(p.dir) == p.dir {
+            p.reload(select: p.selectedItem.flatMap { $0.isParent ? nil : $0.url })
+        }
+    }
 
     private init() {
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.volumes = Volumes.all() }
             }
+        }
+        // Quiet refresh: once a minute both panels re-read their folder, so changes made elsewhere show up.
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.quietRefresh() }
         }
         Phone.shared.onChange = { [weak self] name in
             MainActor.assumeIsolated {
@@ -189,6 +205,7 @@ final class AppState: ObservableObject {
     private func handleMouse(_ e: NSEvent) {
         switch e.type {
         case .leftMouseDown:
+            endRenameIfClickedAway(e)
             dragRow = (NSApp.modalWindow == nil && NSApp.keyWindow?.attachedSheet == nil) ? hoverRow : nil
             dragOrigin = e.locationInWindow
         case .leftMouseDragged:
@@ -198,6 +215,16 @@ final class AppState: ObservableObject {
             startDrag(row, event: e)
         default:
             dragRow = nil
+        }
+    }
+
+    /// A click anywhere but in the name being edited closes the editor (the name is kept, as when pressing Return).
+    private func endRenameIfClickedAway(_ e: NSEvent) {
+        guard left.renamingID != nil || right.renamingID != nil, let win = e.window else { return }
+        if let hit = win.contentView?.hitTest(e.locationInWindow), hit is NSTextView || hit is NSTextField { return }
+        win.makeFirstResponder(nil)
+        DispatchQueue.main.async { [weak self] in
+            self?.left.renamingID = nil; self?.right.renamingID = nil      // in case the editor had lost focus already
         }
     }
 
@@ -321,6 +348,9 @@ final class AppState: ObservableObject {
         active = side
         let pane = side == .left ? left : right
         let here = volume(for: pane)
+        // The menu opens on the drive the opposite pane is on, so ⌘F1/⌘F2 + Return puts this pane on the same
+        // drive and folder as the other one. Falls back to this pane's own drive.
+        let opposite = volume(for: side == .left ? right : left) ?? here
         var keep: [MenuAction] = []
         let menu = NSMenu()
         for v in volumes {
@@ -337,7 +367,11 @@ final class AppState: ObservableObject {
         let x = win.frame.minX + (side == .left ? 0 : win.frame.width / 2) + 8
         let y = win.frame.maxY - titlebar - 4
         menuOpen = true
-        menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: nil)
+        // Popping up on an item highlights it; move the menu down by that item's row so it still hangs from the top.
+        let idx = volumes.firstIndex { $0.id == opposite?.id } ?? 0
+        let rowH = menu.items.count > 0 ? (menu.size.height - 10) / CGFloat(menu.items.count) : 0
+        menu.popUp(positioning: menu.items.isEmpty ? nil : menu.items[idx],
+                   at: NSPoint(x: x, y: y - CGFloat(idx) * rowH), in: nil)
         menuOpen = false
         _ = keep
     }
