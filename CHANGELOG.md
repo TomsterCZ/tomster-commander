@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.19] - 2026-12-22
+
+- The name in the "New folder" and "Select special" prompts is already selected, so typing replaces it completely
+
 ## [0.5.18] - 2026-12-22 22:16
 
 - In the extra windows (Find, Disk Analyzer, the viewer and editor, the iPhone report) the top-row keys work as usual, such as brightness and volume, instead of acting as F-keys

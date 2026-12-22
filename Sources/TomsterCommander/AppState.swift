@@ -543,6 +543,7 @@ final class AppState: ObservableObject {
         alert.addButton(withTitle: "Select")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
+        selectAllWhenShown(field)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let n = pane.mark(matching: field.stringValue)
         status = n == 1 ? "Selected 1 item" : "Selected \(n) items"
@@ -782,6 +783,16 @@ final class AppState: ObservableObject {
                   items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)
     }
 
+    /// The text in a prompt is already selected when it appears, so typing replaces it completely.
+    private func selectAllWhenShown(_ field: NSTextField) {
+        let t = Timer(timeInterval: 0.02, repeats: false) { _ in
+            field.window?.makeFirstResponder(field)
+            field.selectText(nil)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        RunLoop.main.add(t, forMode: .modalPanel)
+    }
+
     func newFolder() {
         let pane = current
         if refuseInArchive(pane.dir) { return }
@@ -794,6 +805,7 @@ final class AppState: ObservableObject {
         alert.addButton(withTitle: "Create")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
+        selectAllWhenShown(field)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !name.contains("/") else { status = "Invalid folder name"; return }
