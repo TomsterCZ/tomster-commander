@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.16] - 2026-12-22
+## [0.5.16] - 2026-12-22 20:14
 
 - Drag files from one panel and drop them on the other: they are copied, or moved while Shift is held (files dropped from Finder work the same way)
 - ⌘F1 / ⌘F2 always opens the drive menu with a drive already selected (the one the other panel is on), so ⌘F2 and Return is enough
