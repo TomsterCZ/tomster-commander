@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.18] - 2026-12-22
+## [0.5.18] - 2026-12-22 22:16
 
 - In the extra windows (Find, Disk Analyzer, the viewer and editor, the iPhone report) the top-row keys work as usual, such as brightness and volume, instead of acting as F-keys
 
