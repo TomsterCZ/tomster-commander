@@ -6,7 +6,7 @@ enum Side { case left, right }
 /// Lets the files dragged out of a pane be copied, linked or opened by the receiving app (VLC, Finder, mail…).
 final class DragSource: NSObject, NSDraggingSource {
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
-        [.copy, .link, .generic]
+        [.copy, .move, .link, .generic]
     }
 }
 
@@ -384,11 +384,21 @@ final class AppState: ObservableObject {
         let x = win.frame.minX + (side == .left ? 0 : win.frame.width / 2) + 8
         let y = win.frame.maxY - titlebar - 4
         menuOpen = true
-        // Popping up on an item highlights it; move the menu down by that item's row so it still hangs from the top.
+        // The menu opens with the opposite panel's drive already highlighted: once it is up, press Down that many times.
         let idx = volumes.firstIndex { $0.id == opposite?.id } ?? 0
-        let rowH = menu.items.count > 0 ? (menu.size.height - 10) / CGFloat(menu.items.count) : 0
-        menu.popUp(positioning: menu.items.isEmpty ? nil : menu.items[idx],
-                   at: NSPoint(x: x, y: y - CGFloat(idx) * rowH), in: nil)
+        let t = Timer(timeInterval: 0.05, repeats: false) { _ in
+            for _ in 0...idx {
+                for down in [true, false] {
+                    if let ev = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [.numericPad, .function],
+                                                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil,
+                                                 characters: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+                                                 charactersIgnoringModifiers: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+                                                 isARepeat: false, keyCode: 125) { NSApp.postEvent(ev, atStart: false) }
+                }
+            }
+        }
+        RunLoop.main.add(t, forMode: .common); RunLoop.main.add(t, forMode: .eventTracking)
+        menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: nil)
         menuOpen = false
         _ = keep
     }
@@ -664,14 +674,30 @@ final class AppState: ObservableObject {
     }
 
     func copyOrMove(move: Bool) {
-        let items = targets(current)
+        transfer(targets(current), to: other.dir, move: move, from: current)
+    }
+
+    /// Files dropped on a panel: copy into its folder, or move with Shift.
+    func dropped(_ urls: [URL], onto side: Side, move: Bool) {
+        let target = side == .left ? left : right
+        let items: [FileItem] = urls.compactMap { u in
+            guard FileManager.default.fileExists(atPath: u.path) else { return nil }
+            let r = try? u.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey])
+            return FileItem(url: u, name: u.lastPathComponent, isDir: r?.isDirectory ?? false,
+                            size: r?.fileSize.map(Int64.init), modified: r?.contentModificationDate)
+        }
+        active = side
+        transfer(items, to: target.dir, move: move, from: [left, right].first { p in
+            items.contains { p.marked.contains($0.id) } })
+    }
+
+    func transfer(_ items: [FileItem], to destDir: URL, move: Bool, from source: Pane?) {
         guard !items.isEmpty else { return }
         let verb = move ? "Move" : "Copy"
-        let destDir = other.dir
         if Phone.isPhone(destDir) { status = "Cannot \(verb.lowercased()) onto the iPhone — it is read-only here"; return }
-        if move && Phone.isPhone(current.dir) { status = "Cannot move off the iPhone — use F5 to copy"; return }
+        if move && items.contains(where: { Phone.isPhone($0.url) }) { status = "Cannot move off the iPhone — use F5 to copy"; return }
         if Archive.locate(destDir) != nil { status = "Cannot \(verb.lowercased()) into an archive — open a normal folder in the other panel"; return }
-        if move && Archive.locate(current.dir) != nil { status = "Cannot move out of an archive — use F5 to copy"; return }
+        if move && items.contains(where: { Archive.locate($0.url) != nil }) { status = "Cannot move out of an archive — use F5 to copy"; return }
         if !FileManager.default.isWritableFile(atPath: destDir.path) {
             let vol = Volumes.rootPath(of: destDir)
             let name = vol == "/" ? "this folder" : URL(fileURLWithPath: vol).lastPathComponent
@@ -699,7 +725,7 @@ final class AppState: ObservableObject {
         guard unlock(items.map { $0.url }) else { return }
         let what = items.count == 1 ? items[0].url.lastPathComponent : "\(items.count) items"
         let dest = destDir.lastPathComponent.isEmpty ? "/" : destDir.lastPathComponent
-        current.clearMarks()
+        source?.clearMarks()
         queue.add(kind: move ? .move : .copy, title: "\(verb) \(what) → \(dest)",
                   items: jobs.map { JobItem(src: $0.0, dst: $0.1, replace: $0.2) }, destDir: destDir)
         status = "Added to the queue: \(verb) \(what)"

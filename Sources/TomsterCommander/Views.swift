@@ -354,6 +354,7 @@ struct PaneView: View {
         }
         .card(radius: 12, border: Color.primary.opacity(isActive ? 0.30 : 0.10), width: 1)
         .frame(maxWidth: .infinity)
+        .onDrop(of: [.fileURL], delegate: PaneDrop(state: state, side: side))
     }
 
     /// A column header: the whole cell (full width and height) is the click target.
@@ -675,4 +676,47 @@ struct RenameField: NSViewRepresentable {
             if let value { parent.onCommit(value) } else { parent.onCancel() }
         }
     }
+}
+
+
+/// Files dropped on a panel (from the other panel, Finder …) are copied into its folder; with Shift held they are moved.
+struct PaneDrop: DropDelegate {
+    let state: AppState
+    let side: Side
+
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.fileURL]) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: NSEvent.modifierFlags.contains(.shift) ? .move : .copy)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let move = NSEvent.modifierFlags.contains(.shift)
+        let providers = info.itemProviders(for: [.fileURL])
+        guard !providers.isEmpty else { return false }
+        let group = DispatchGroup()
+        let found = Locked<[URL]>([])
+        for p in providers {
+            group.enter()
+            p.loadItem(forTypeIdentifier: "public.file-url", options: nil) { data, _ in
+                if let d = data as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) { found.append(u) }
+                else if let u = data as? URL { found.append(u) }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            MainActor.assumeIsolated { state.dropped(found.value, onto: side, move: move) }
+        }
+        return true
+    }
+}
+
+final class Locked<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var v: T
+    init(_ v: T) { self.v = v }
+    var value: T { lock.lock(); defer { lock.unlock() }; return v }
+}
+extension Locked where T == [URL] {
+    func append(_ u: URL) { lock.lock(); v.append(u); lock.unlock() }
 }

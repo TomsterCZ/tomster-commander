@@ -49,7 +49,8 @@ sections=[
 ("Right-click menu",[
 "Open, Show in Finder, Copy path",
 "<b>Play in VLC</b>: send one or twenty marked videos, music files or folders to VLC as one playlist (needs VLC)",
-"Copy to other panel, Move to other panel, Rename, New folder, Move to Trash"]),
+"Copy to other panel, Move to other panel, Rename, New folder, Move to Trash",
+"Drag files onto the other panel to copy them, or hold <kbd>⇧</kbd> to move them; drops from Finder work too"]),
 ("Job queue and action log",[
 "Copies and moves run one after another in a queue, with progress for each item, speed and time left",
 "Jobs can be paused and cancelled; a cancelled copy leaves no half-written file",
