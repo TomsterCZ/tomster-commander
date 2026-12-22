@@ -82,7 +82,7 @@
       dead: false,
       coins: [], coinScore: 0, bronze: 0, silver: 0, gold: 0,
       ruby: 0, green: 0, blue: 0, violet: 0, diamond: 0,
-      berries: 0, nextBerry: 6, nextMagnet: 80, nextCloud: 130, cloud: 0, magnetAt: -99, magnetOn: false, magnetLeft: 0, nextChest: 14,
+      berries: 0, nextBerry: 6, nextMagnet: 80, nextCloud: 130, cloud: 0, magnetAt: -99, magnetOn: false, magnetLeft: 0, fallTo: null, nextChest: 14,
       bats: [], batIn: 6, batRand: rng(seed ^ 0x5bd1e995), dazed: 0, keys: 0, lockNext: true, keyAt: 8,
       boost: null, pads: new Set(),
       boss: null, bossAt: BOSS_EVERY, bosses: 0,
@@ -515,7 +515,8 @@
     b.hp -= damage;
     delete b.dive;
     b.safe = 1.6;
-    p.vy = -60; p.vx = p.x < WIDTH / 2 ? 90 : -90;
+    p.vy = -60; p.vx = p.x < WIDTH / 2 ? 90 : -90; p.grounded = false; // up here you fall, there is nothing to stand on
+    game.fallTo = d.y; // no catching a ledge up here: drop back to where the strike began
     game.airJumps = game.P.airJumps; game.freeLanding = true;
     game.events.push({ type: 'smite', x: p.x, y: p.y + 16, tx: b.x, ty: b.y, damage });
     if (b.hp <= 0) winBoss(game);
@@ -866,6 +867,7 @@
       game.cloud = 0;
       if (!game.boss) return launch(game);
       strike(game);
+      if (game.boss.dive) return; // the rush takes over from the next step
     }
 
     // Holding jump hops again on landing; a tap just before landing is buffered.
@@ -911,11 +913,13 @@
           const plat = game.platforms[n];
           const t = (prevY - plat.y) / (prevY - p.y);
           const xAt = Math.abs(p.x - prevX) < 20 ? prevX + (p.x - prevX) * t : p.x;
+          if (game.fallTo !== null && plat.y > game.fallTo + 1) continue;
           if (overPlatform(game, plat, xAt)) { land(game, plat); break; }
         }
       }
     }
 
+    if (game.fallTo !== null && (p.grounded || p.y < game.fallTo - 1 || !game.boss)) game.fallTo = null;
     collect(game, prevY);
     if (!game.boss) batStep(game, dt);
     attract(game, dt);
