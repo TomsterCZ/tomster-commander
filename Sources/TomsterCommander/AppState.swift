@@ -52,14 +52,37 @@ final class AppState: ObservableObject {
     private var queueCloser: DispatchWorkItem?
     private(set) var queuePoppedUp = false          // it opened by itself, so it also goes away by itself
 
-    /// Closes the queue pop-up two seconds from now, unless the pointer is on it.
+    /// Closes the queue pop-up a second from now, fading it out, unless the pointer is on it.
     func closeQueueSoon() {
         keepQueueOpen()
-        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.showQueue = false; self?.queuePoppedUp = false } }
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.fadeOutQueue() } }
         queueCloser = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
     }
-    func keepQueueOpen() { queueCloser?.cancel(); queueCloser = nil }
+    private func queueWindows() -> [NSWindow] {
+        NSApp.windows.filter { String(describing: type(of: $0)).contains("Popover") && $0.isVisible }
+    }
+    private func fadeOutQueue() {
+        let wins = queueWindows()
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.5
+            for w in wins { w.animator().alphaValue = 0 }
+        }
+        let done = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                self?.showQueue = false; self?.queuePoppedUp = false
+                for w in wins { w.alphaValue = 1 }
+            }
+        }
+        queueCloser = done
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: done)
+    }
+    func keepQueueOpen() {
+        queueCloser?.cancel(); queueCloser = nil
+        for w in queueWindows() where w.alphaValue < 1 {      // the pointer came back during the fade
+            NSAnimationContext.runAnimationGroup { ctx in ctx.duration = 0.1; w.animator().alphaValue = 1 }
+        }
+    }
     /// Opened by the button or for a failure: it stays until it is dismissed.
     func pinQueue() { keepQueueOpen(); queuePoppedUp = false }
     @Published var showLog = false
