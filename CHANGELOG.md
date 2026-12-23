@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.27] - 2026-12-23
+
+- Each panel remembers its sort order after the app is closed and reopened
+
 ## [0.5.26] - 2026-12-23 01:11
 
 - Right-click menu has Share…, the Mac share sheet for the selected files

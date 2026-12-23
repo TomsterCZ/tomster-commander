@@ -208,7 +208,7 @@ enum Volumes {
     }
 }
 
-enum SortKey { case name, ext, size, date }
+enum SortKey: String { case name, ext, size, date }
 
 @MainActor
 final class Pane: ObservableObject {
@@ -231,8 +231,8 @@ final class Pane: ObservableObject {
     @Published var folderSizes: [String: Int64] = [:]
     @Published var computing: Set<String> = []
     private var anchor: Int?
-    @Published var sortKey: SortKey = .name
-    @Published var sortAscending = true
+    @Published var sortKey: SortKey = .name { didSet { UserDefaults.standard.set(sortKey.rawValue, forKey: "sortKey." + key) } }
+    @Published var sortAscending = true { didSet { UserDefaults.standard.set(sortAscending, forKey: "sortAsc." + key) } }
     @Published var summary = ""
     @Published var freeText = ""
     @Published var usedFraction: Double = 0
@@ -244,6 +244,10 @@ final class Pane: ObservableObject {
         fontLevel = UserDefaults.standard.integer(forKey: "fontLevel." + key)
         compact = UserDefaults.standard.bool(forKey: "compact." + key)
         self.key = key
+        if let k = UserDefaults.standard.string(forKey: "sortKey." + key), let sk = SortKey(rawValue: k) {
+            sortKey = sk
+            sortAscending = UserDefaults.standard.object(forKey: "sortAsc." + key) as? Bool ?? true
+        }
         self.dir = Pane.restoreDir(key)
         reload()
     }
