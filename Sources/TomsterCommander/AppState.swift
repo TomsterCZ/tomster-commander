@@ -395,6 +395,15 @@ final class AppState: ObservableObject {
         pane.switchDrive(to: v)
     }
 
+    /// The Mac share sheet (Mail, Messages, AirDrop…) for the marked files or the one under the cursor.
+    func share() {
+        let urls = targets(current).filter { !$0.isParent }.map { $0.url }
+        guard !urls.isEmpty, !Phone.isPhone(current.dir), let view = NSApp.keyWindow?.contentView else { return }
+        let picker = NSSharingServicePicker(items: urls)
+        let at = view.convert(view.window!.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+        picker.show(relativeTo: NSRect(x: at.x, y: at.y, width: 1, height: 1), of: view, preferredEdge: .minY)
+    }
+
     func showDrives(_ side: Side) {
         guard !menuOpen, let win = NSApp.keyWindow ?? NSApp.mainWindow else { return }
         active = side

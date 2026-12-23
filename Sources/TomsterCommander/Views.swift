@@ -384,6 +384,7 @@ struct PaneView: View {
             }
             Button("Show in Finder") { state.reveal(item.url) }
             Button("Copy Path") { state.copyPath(item.url) }
+            Button("Share…") { state.select(side, idx); state.share() }
             Divider()
             Button("Copy to Other Panel") { state.select(side, idx); state.copyOrMove(move: false) }
             Button("Move to Other Panel") { state.select(side, idx); state.copyOrMove(move: true) }
