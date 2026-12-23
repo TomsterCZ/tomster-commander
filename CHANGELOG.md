@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.27] - 2026-12-23
+## [0.5.27] - 2026-12-23 07:01
 
 - Each panel remembers its sort order after the app is closed and reopened
 
