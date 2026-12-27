@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.31] - 2026-12-28
+## [0.5.31] - 2026-12-28 04:42
 
 - Renaming to a name that already exists now asks whether to replace it; the old one goes to the Trash
 - Changing only the capitals in a name now works
