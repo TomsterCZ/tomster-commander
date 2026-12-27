@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.30] - 2026-12-28
+## [0.5.30] - 2026-12-28 04:04
 
 - Long folder names use the empty Ext column too, so less of them is cut off
 
