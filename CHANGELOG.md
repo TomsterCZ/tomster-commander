@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.32] - 2026-12-28
+
+- The app is about 10 MB smaller: the unused Intel half of the NTFS writing support is left out
+
 ## [0.5.31] - 2026-12-28 04:42
 
 - Renaming to a name that already exists now asks whether to replace it; the old one goes to the Trash

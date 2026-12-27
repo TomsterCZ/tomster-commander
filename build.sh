@@ -25,6 +25,10 @@ cp build/AppIcon.icns "$APP/Contents/Resources/"
 cp -R Resources/map "$APP/Contents/Resources/"
 cp -R Resources/spire "$APP/Contents/Resources/"
 cp -R Vendor/ntfs "$APP/Contents/Resources/"            # NTFS writing: ntfs-3g and FUSE-T, see Vendor/ntfs/NOTICE.txt
+# The app is for Apple Silicon only, so the Intel halves of FUSE-T are left out (each half keeps its own signature).
+for f in go-nfsv4 libfuse-t.dylib; do
+  lipo "Vendor/ntfs/$f" -thin arm64 -output "$APP/Contents/Resources/ntfs/$f"
+done
 # Stable self-signed identity keeps the Accessibility / Full Disk Access permissions across rebuilds.
 if security find-identity -p codesigning | grep -q "Tomster Commander Dev"; then
   codesign --force --sign "Tomster Commander Dev" "$APP"
