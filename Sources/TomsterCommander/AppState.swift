@@ -105,6 +105,7 @@ final class AppState: ObservableObject {
     private var menuOpen = false
     var hoverRow: (side: Side, id: String)?          // the row under the pointer (set by the row views)
     private var dragRow: (side: Side, id: String)?
+    private(set) var clickShift = false              // Shift held when the mouse went down
     private var dragOrigin: NSPoint = .zero
     private let dragSource = DragSource()
     private var refreshTimer: Timer?
@@ -254,6 +255,7 @@ final class AppState: ObservableObject {
         switch e.type {
         case .leftMouseDown:
             endRenameIfClickedAway(e)
+            clickShift = e.modifierFlags.contains(.shift)
             dragRow = (NSApp.modalWindow == nil && NSApp.keyWindow?.attachedSheet == nil) ? hoverRow : nil
             dragOrigin = e.locationInWindow
         case .leftMouseDragged:

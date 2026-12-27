@@ -418,6 +418,7 @@ struct PaneView: View {
             .onTapGesture(count: 2) { FastTip.shared.hide(); HoverPreview.shared.hide(); state.active = side; pane.click(idx); pane.open() }
             .onTapGesture {
                 FastTip.shared.hide(); HoverPreview.shared.hide()
+                if state.clickShift { state.active = side; pane.shiftClick(idx); pane.lastClickID = nil; return }
                 // slow second click on the already selected row: edit the name
                 let slow = pane.selected == idx && state.active == side && pane.lastClickID == item.id
                     && Date().timeIntervalSince(pane.lastClickTime) > NSEvent.doubleClickInterval

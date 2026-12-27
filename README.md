@@ -66,7 +66,7 @@ On a drive without a Trash, such as an NTFS one, `F8` says so and deletes perman
 | `Tab` | Switch panel |
 | `Return` / `Backspace` | Open / Go up |
 | `Space` | Mark item (and calculate folder size) |
-| `Shift` + arrows | Mark a range |
+| `Shift` + arrows or `Shift`-click | Mark a range |
 | `⌘A` / `Esc` | Mark all / Clear marks (also round buttons at the top) |
 | `⌘F` or `⌥F7` | Find files |
 | `⌘B` | Branch view |

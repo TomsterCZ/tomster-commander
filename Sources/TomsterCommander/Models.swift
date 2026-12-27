@@ -465,7 +465,7 @@ final class Pane: ObservableObject {
         else { NSWorkspace.shared.open(it.url) }
     }
 
-    /// Moves the cursor. With `extend` (Shift+arrows) the range from the anchor to the cursor gets marked.
+    /// Moves the cursor. With `extend` (Shift+arrows, Shift-click) the range from the anchor to the cursor gets marked.
     func move(_ delta: Int, extend: Bool = false) {
         guard !items.isEmpty else { return }
         if extend { if anchor == nil { anchor = selected } } else { anchor = nil }
@@ -492,6 +492,9 @@ final class Pane: ObservableObject {
     var lastClickTime = Date.distantPast
 
     func click(_ idx: Int) { selected = idx; anchor = nil }
+
+    /// Shift-click: marks everything from the cursor (or where the range started) to the clicked row.
+    func shiftClick(_ idx: Int) { move(idx - selected, extend: true) }
 
     /// Click on a column header: sort by it; clicking again reverses.
     func sort(by key: SortKey) {

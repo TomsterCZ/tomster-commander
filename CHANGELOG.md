@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.28] - 2026-12-28
+
+- Click a file, then Shift-click another to select it, the first one and everything in between
+
 ## [0.5.27] - 2026-12-23 07:01
 
 - Each panel remembers its sort order after the app is closed and reopened
