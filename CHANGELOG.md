@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.32] - 2026-12-28
+## [0.5.32] - 2026-12-28 04:50
 
 - The app is about 10 MB smaller: the unused Intel half of the NTFS writing support is left out
 
