@@ -676,14 +676,42 @@ final class AppState: ObservableObject {
         guard !name.isEmpty, !name.contains("/"), name != item.url.lastPathComponent else { return }
         if refuseInArchive(pane.dir) { return }
         let target = item.url.deletingLastPathComponent().appendingPathComponent(name)
-        if FileManager.default.fileExists(atPath: target.path) { status = "“\(name)” already exists"; return }
+        // Changing only the capitals finds the file itself under the new name: that is not a clash.
+        let sameItem = name.lowercased() == item.url.lastPathComponent.lowercased() && fileID(item.url) == fileID(target)
+        if !sameItem, fileID(target) != nil {
+            // Asked a moment later, so the name editor is gone before the pop-up opens.
+            DispatchQueue.main.async { [self] in
+                guard confirm("Replace “\(name)”?",
+                              "“\(name)” already exists here. If you replace it, the old one is moved to the Trash.",
+                              ok: "Replace") else { status = "Not renamed"; return }
+                move(item, to: target, replacing: true, in: pane)
+            }
+            return
+        }
+        move(item, to: target, replacing: false, in: pane)
+    }
+
+    /// Identifies what is at a path (a link itself, not what it points to); nil when there is nothing.
+    private func fileID(_ url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.systemFileNumber] as? Int
+    }
+
+    private func move(_ item: FileItem, to target: URL, replacing: Bool, in pane: Pane) {
+        let name = target.lastPathComponent
         do {
-            try FileManager.default.moveItem(at: item.url, to: target)
+            if replacing {
+                var trashed: NSURL?
+                try FileManager.default.trashItem(at: target, resultingItemURL: &trashed)
+                log.add(LogEntry(date: Date(), action: "Delete", what: name, from: target.path, to: (trashed as URL?)?.path ?? "Trash", result: "ok", detail: "Replaced by a rename", bytes: 0))
+            }
+            // POSIX rename, because FileManager refuses a change of capitals only.
+            guard Darwin.rename(item.url.path, target.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
             pane.reload(select: target)
             (pane === left ? right : left).reload()
             log.add(LogEntry(date: Date(), action: "Rename", what: item.url.lastPathComponent + " → " + name, from: item.url.path, to: target.path, result: "ok", detail: "", bytes: 0))
             status = "Renamed to \(name)"
         } catch {
+            pane.reload()
             status = "Error: \(error.localizedDescription)"
         }
     }

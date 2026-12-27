@@ -41,7 +41,7 @@ sections=[
 "<kbd>⇧F8</kbd> deletes permanently, after asking",
 "On a drive without a Trash, such as an NTFS one, <kbd>F8</kbd> says the files will be deleted permanently",
 "The MacBook top row works as F5–F8 without <kbd>fn</kbd> while the app is in front (needs Accessibility permission)",
-"Rename in place with a slow second click, or from the right-click menu",
+"Rename in place with a slow second click, or from the right-click menu; a taken name asks before replacing",
 "Drag files out to other apps such as Finder, VLC or Mail",
 "When a target already exists, the app asks first and moves the old one to the Trash",
 "Moving within one drive is instant",

@@ -4,6 +4,11 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.31] - 2026-12-28
+
+- Renaming to a name that already exists now asks whether to replace it; the old one goes to the Trash
+- Changing only the capitals in a name now works
+
 ## [0.5.30] - 2026-12-28 04:04
 
 - Long folder names use the empty Ext column too, so less of them is cut off
