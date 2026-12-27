@@ -215,6 +215,9 @@ struct ContentView: View {
                 PaneView(pane: state.left, side: .left)
                 PaneView(pane: state.right, side: .right)
             }
+            // messages float over the panels, so nothing in the window moves when they come and go
+            .overlay(alignment: .bottom) { message.padding(.bottom, state.fontSize * 1.8 + 8) }
+            .animation(.easeOut(duration: 0.2), value: state.status)
             HStack(spacing: 8) {
                 fButton("F3 View") { state.lister(edit: false) }
                 fButton("F4 Edit") { state.lister(edit: true) }
@@ -226,24 +229,26 @@ struct ContentView: View {
                 fButton("⌘B Branch") { state.current.toggleBranch() }
                 fButton("⌘F1 / ⌘F2 Drives") { state.showDrives(state.active) }
             }
-            if state.status != "Ready" || !state.fkeysOn {
-                HStack {
-                    if state.status != "Ready" { Text(state.status).lineLimit(1) }
-                    Spacer()
-                    if !state.fkeysOn {
-                        Button("F-keys need Accessibility permission — set up…") { state.showSetup = true }
-                            .buttonStyle(.plain).foregroundColor(.orange)
-                    }
-                }
-                .font(tcFont(state.fontSize - 1))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 4)
-            }
         }
         .modifier(CommanderChrome(title: "Tomster Commander"))
         .frame(minWidth: 900, minHeight: 500)
         .onAppear { state.installKeyMonitor() }
         .sheet(isPresented: $state.showSetup) { SetupView(perms: state.perms).environmentObject(state) }
+    }
+
+    @ViewBuilder
+    private var message: some View {
+        if state.status != "Ready" {
+            Text(state.status).lineLimit(2).multilineTextAlignment(.center)
+                .font(tcFont(state.fontSize))
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Color.white))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(tcBlue.opacity(0.6), lineWidth: 1))
+                .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
+                .padding(.horizontal, 30)
+                .allowsHitTesting(false)          // clicks go through to the files underneath
+                .transition(.opacity)
+        }
     }
 
     private func fButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -349,6 +354,10 @@ struct PaneView: View {
             HStack {
                 Text([pane.selectionText, pane.summary].compactMap { $0 }.joined(separator: "   |   "))
                 Spacer()
+                if side == .right && !state.fkeysOn {
+                    Button("F-keys need Accessibility permission — set up…") { state.showSetup = true }
+                        .buttonStyle(.plain).foregroundColor(.orange).lineLimit(1)
+                }
             }
             .font(tcFont(state.fontSize - 1))
             .foregroundColor(.secondary)

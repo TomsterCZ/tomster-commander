@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.29] - 2026-12-28
+
+- Messages float over the panels for a moment; the window no longer jumps up and down when one appears under the buttons
+
 ## [0.5.28] - 2026-12-28 03:52
 
 - Click a file, then Shift-click another to select it, the first one and everything in between
