@@ -577,6 +577,7 @@ struct RowView: View {
         let fg: Color = marked ? markRed : (hot ? .white : .black)
         let sec: Color = marked ? markRed : (hot ? .white : .black)
         let title = item.isDir ? "[\(item.name)]" : (compact ? item.name : item.baseName)
+        let hasExtColumn = !compact && !item.isDir && !item.isParent     // a folder's name runs on into the Ext column
         HStack(spacing: 2) {
             Group {
                 if item.isDir && !item.isParent {
@@ -591,7 +592,7 @@ struct RowView: View {
             if editing {
                 RenameField(text: item.name, fontSize: fontSize, onCommit: onRename, onCancel: onCancelRename)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if !compact { Color.clear.frame(width: extW(fontSize, baseFont)) }
+                if hasExtColumn { Color.clear.frame(width: extW(fontSize, baseFont)) }
             } else {
                 Text(title).foregroundColor(fg)
                     .lineLimit(1).truncationMode(.tail)
@@ -600,7 +601,7 @@ struct RowView: View {
                         Color.clear.onAppear { nameWidth = g.size.width }
                             .onChange(of: g.size.width) { nameWidth = $0 }
                     })
-                if !compact {
+                if hasExtColumn {
                     Text(item.ext).foregroundColor(sec).lineLimit(1).truncationMode(.tail)
                         .frame(width: extW(fontSize, baseFont), alignment: .leading)
                 }

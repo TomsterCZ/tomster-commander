@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.30] - 2026-12-28
+
+- Long folder names use the empty Ext column too, so less of them is cut off
+
 ## [0.5.29] - 2026-12-28 04:00
 
 - Messages float over the panels for a moment; the window no longer jumps up and down when one appears under the buttons
