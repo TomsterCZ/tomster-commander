@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.33] - 2026-12-28
+## [0.5.33] - 2026-12-28 12:19
 
 - Names and previews pop up only after you move the mouse, not when the keyboard or scrolling moves rows under it
 - They wait half a second before showing
