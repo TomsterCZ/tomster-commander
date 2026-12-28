@@ -1,6 +1,27 @@
 import AppKit
 
-/// Quick tooltip (about a quarter of a second) in place of the slow system one.
+/// Lets hover pop-ups open only when the mouse itself moves, not when rows slide under a resting pointer.
+@MainActor
+enum HoverGate {
+    private static var last = NSEvent.mouseLocation
+    static var shownFor: UUID?               // the row whose pop-ups are open or on their way
+
+    /// Whether the pointer is somewhere else than it was last time.
+    static func moved() -> Bool {
+        let now = NSEvent.mouseLocation
+        defer { last = now }
+        return now != last
+    }
+
+    /// The keyboard or the scroll wheel changes what is shown: close the pop-ups until the mouse moves again.
+    static func reset() {
+        last = NSEvent.mouseLocation
+        shownFor = nil
+        FastTip.shared.hide(); HoverPreview.shared.hide()
+    }
+}
+
+/// Quick tooltip (half a second) in place of the slow system one.
 @MainActor
 final class FastTip {
     static let shared = FastTip()
@@ -8,7 +29,7 @@ final class FastTip {
     private let label = NSTextField(labelWithString: "")
     private var work: DispatchWorkItem?
 
-    func show(_ text: String, after delay: Double = 0.25) {
+    func show(_ text: String, after delay: Double = 0.5) {
         cancel()
         let w = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.present(text) } }
         work = w

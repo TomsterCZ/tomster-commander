@@ -41,7 +41,7 @@ final class HoverPreview {
         return nil
     }
 
-    func show(_ url: URL, after delay: Double = 0.4) {
+    func show(_ url: URL, after delay: Double = 0.5) {
         hide()
         guard let kind = Self.kind(of: url) else { return }
         if Phone.isPhone(url) && kind == .video { return }          // a whole video would have to travel first

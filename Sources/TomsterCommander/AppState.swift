@@ -102,6 +102,7 @@ final class AppState: ObservableObject {
     let perms = Permissions()
     private var monitor: Any?
     private var mouseMonitor: Any?
+    private var scrollMonitor: Any?
     private var menuOpen = false
     var hoverRow: (side: Side, id: String)?          // the row under the pointer (set by the row views)
     private var dragRow: (side: Side, id: String)?
@@ -241,7 +242,11 @@ final class AppState: ObservableObject {
         guard monitor == nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
-            return MainActor.assumeIsolated { self.handle(e) } ? nil : e
+            return MainActor.assumeIsolated { HoverGate.reset(); return self.handle(e) } ? nil : e
+        }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { e in
+            MainActor.assumeIsolated { HoverGate.reset() }
+            return e
         }
         mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] e in
             if let self { MainActor.assumeIsolated { self.handleMouse(e) } }

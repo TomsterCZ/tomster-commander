@@ -571,6 +571,8 @@ struct RowView: View {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "dd.MM.yyyy HH:mm"; return f
     }()
 
+    @State private var hoverID = UUID()
+
     var body: some View {
         let hot = selected && active
         let markRed = hot ? Color(red: 1.0, green: 0.55, blue: 0.55) : Color.red
@@ -617,8 +619,18 @@ struct RowView: View {
         .frame(height: fontSize * 1.42)
         .background(rowBackground)
         .contentShape(Rectangle())
-        .onHover { inside in                          // full name on hover, quickly
-            if inside && !item.isParent { if isTruncated(title) { FastTip.shared.show(item.name) }; if !item.isDir && !Archive.isInside(item.url) { HoverPreview.shared.show(item.url) } } else { FastTip.shared.hide(); HoverPreview.shared.hide() }
+        .onContinuousHover { phase in                 // full name and preview, only after the mouse has moved
+            switch phase {
+            case .active:
+                guard HoverGate.moved(), HoverGate.shownFor != hoverID else { return }
+                HoverGate.shownFor = hoverID
+                FastTip.shared.hide(); HoverPreview.shared.hide()
+                guard !item.isParent else { return }
+                if isTruncated(title) { FastTip.shared.show(item.name) }
+                if !item.isDir && !Archive.isInside(item.url) { HoverPreview.shared.show(item.url) }
+            case .ended:
+                if HoverGate.shownFor == hoverID { HoverGate.shownFor = nil; FastTip.shared.hide(); HoverPreview.shared.hide() }
+            }
         }
     }
 
