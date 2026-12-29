@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.34] - 2026-12-29
+## [0.5.34] - 2026-12-29 19:29
 
 - The drive menu (⌘F1 / ⌘F2) opens with the top drive highlighted
 
