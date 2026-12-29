@@ -416,9 +416,6 @@ final class AppState: ObservableObject {
         active = side
         let pane = side == .left ? left : right
         let here = volume(for: pane)
-        // The menu opens on the drive the opposite pane is on, so ⌘F1/⌘F2 + Return puts this pane on the same
-        // drive and folder as the other one. Falls back to this pane's own drive.
-        let opposite = volume(for: side == .left ? right : left) ?? here
         var keep: [MenuAction] = []
         let menu = NSMenu()
         for v in volumes {
@@ -435,17 +432,14 @@ final class AppState: ObservableObject {
         let x = win.frame.minX + (side == .left ? 0 : win.frame.width / 2) + 8
         let y = win.frame.maxY - titlebar - 4
         menuOpen = true
-        // The menu opens with the opposite panel's drive already highlighted: once it is up, press Down that many times.
-        let idx = volumes.firstIndex { $0.id == opposite?.id } ?? 0
+        // The menu opens with its top row highlighted: once it is up, press Down once.
         let t = Timer(timeInterval: 0.05, repeats: false) { _ in
-            for _ in 0...idx {
-                for down in [true, false] {
-                    if let ev = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [.numericPad, .function],
-                                                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil,
-                                                 characters: String(UnicodeScalar(NSDownArrowFunctionKey)!),
-                                                 charactersIgnoringModifiers: String(UnicodeScalar(NSDownArrowFunctionKey)!),
-                                                 isARepeat: false, keyCode: 125) { NSApp.postEvent(ev, atStart: false) }
-                }
+            for down in [true, false] {
+                if let ev = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [.numericPad, .function],
+                                             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil,
+                                             characters: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+                                             charactersIgnoringModifiers: String(UnicodeScalar(NSDownArrowFunctionKey)!),
+                                             isARepeat: false, keyCode: 125) { NSApp.postEvent(ev, atStart: false) }
             }
         }
         RunLoop.main.add(t, forMode: .common); RunLoop.main.add(t, forMode: .eventTracking)

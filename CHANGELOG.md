@@ -4,6 +4,10 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
+## [0.5.34] - 2026-12-29
+
+- The drive menu (⌘F1 / ⌘F2) opens with the top drive highlighted
+
 ## [0.5.33] - 2026-12-28 12:19
 
 - Names and previews pop up only after you move the mouse, not when the keyboard or scrolling moves rows under it
