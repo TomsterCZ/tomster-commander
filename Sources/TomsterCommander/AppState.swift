@@ -850,6 +850,14 @@ final class AppState: ObservableObject {
         del.keyEquivalent = "\r"
         alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
         alert.window.defaultButtonCell = del.cell as? NSButtonCell
+        // macOS does not let Return press a destructive button by itself. Enter on the number pad counts too,
+        // also with Shift still held from Shift+F8.
+        let enter = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            guard e.keyCode == 36 || e.keyCode == 76, !e.isARepeat, e.window === alert.window else { return e }
+            MainActor.assumeIsolated { del.performClick(nil) }
+            return nil
+        }
+        defer { if let enter { NSEvent.removeMonitor(enter) } }
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         queue.add(kind: .erase, title: urls.count == 1 ? "Delete \(first.lastPathComponent)" : "Delete \(urls.count) items",
                   items: urls.map { JobItem(src: $0, dst: nil, replace: false) }, destDir: nil)
