@@ -4,7 +4,7 @@ One list of what is new or different in each version. Versions follow [Semantic 
 
 ## [Unreleased]
 
-## [0.5.35] - 2027-01-02
+## [0.5.35] - 2027-01-02 21:06
 
 - After Shift+F8, Enter confirms the permanent delete
 
